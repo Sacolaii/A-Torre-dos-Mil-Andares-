@@ -1,6 +1,14 @@
 // Cliente de A Torre dos Mil Andares — canvas, Socket.IO, mapa preto que clareia para sempre.
 let socket=null, token=localStorage.getItem('torre_token')||'', hero=null, cls='Guerreiro';
-let players={}, monsters=[], chests=[], auto=false, autoTimer=null, keys={};
+let players={}, monsters=[], chests=[], autoTimer=null, keys={};
+// AUTOMÁTICO LIGADO POR PADRÃO (e lembrado): o Magno quer o jogo automático —
+// o herói caça os monstros sozinho ao entrar. Antes o Automático nascia
+// DESLIGADO a cada login, e o herói ficava parado na entrada do andar,
+// "travado no cantinho, sem andar atrás dos monstros". A preferência fica
+// salva no aparelho ('torre_auto'): '0' = ele desligou de propósito.
+// autoManualOff = ele desligou o Automático com o botão NESTA sessão —
+// nesse caso entrar num andar não liga de novo (respeita a escolha dele).
+let auto=localStorage.getItem('torre_auto')!=='0', autoManualOff=false;
 let cleared=new Set(JSON.parse(localStorage.getItem('torre_cleared')||'[]'));
 let floaters=[];
 function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
@@ -169,8 +177,8 @@ function bfsPathTo(tx,ty){
   return null;
 }
 // Estado do caminho do Automático: lista de pontos e o destino atual.
-let autoPath=[], autoPathKey='', autoPathAt=0, autoPortalSent=false, stairsSent=false, lastSkillFx=0;
-function resetAutoPath(){autoPath=[];autoPathKey='';autoPortalSent=false}
+let autoPath=[], autoPathKey='', autoPathAt=0, autoPortalSent=false, portalSentAt=0, stairsSent=false, lastSkillFx=0;
+function resetAutoPath(){autoPath=[];autoPathKey='';autoPortalSent=false;portalSentAt=0}
 function followAutoPath(destTx,destTy,sp){
   // Recalcula o caminho se o destino mudou ou se o caminho acabou.
   const key=destTx+','+destTy;
@@ -484,8 +492,8 @@ function resize(){const s=gfxScale();cv.width=cv.clientWidth*s;cv.height=cv.clie
 addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
- socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;renderHero();toast('Bem-vindo, '+hero.username+'!')});
- socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;resetAutoPath();stairsSent=false;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
+ socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();toast('Bem-vindo, '+hero.username+'!')});
+ socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
  socket.on('hero',h=>{hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
  socket.on('playerMove',p=>{const q=players[p.username];if(q){const dx=p.x-q.x,dy=p.y-q.y;if(dx||dy){q._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');q._moving=true;q._lastMove=Date.now()}q.x=p.x;q.y=p.y}});
@@ -530,6 +538,11 @@ function renderHero(){
  updateAutoBtn(); refreshUpBtns();
 }
 function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?'LIGADO · caçando':'DESLIGADO'}
+// Na torre o Automático volta a caçar sozinho se a preferência salva é
+// LIGADO e o jogador não desligou o botão nesta sessão: entrar no andar
+// (ou voltar do portal depois de morrer) não pode deixar o herói parado.
+// Na cidade não liga sozinho — lá ele anda até o portal se já estava ligado.
+function applyAutoPref(){if(hero&&hero.location!=='city'&&localStorage.getItem('torre_auto')!=='0'&&!autoManualOff){auto=true;updateAutoBtn()}}
 function closePanel(){window._upTab=null;document.getElementById('panel').style.display='none'}
 function openPanel(t,html){document.getElementById('panelTitle').textContent=t;const g=document.getElementById('panelGold');if(g)g.textContent=hero?('🪙 '+fmt(hero.gold)):'';document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
 function fullSetAura(){
@@ -587,7 +600,7 @@ function openTab(tab){
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
 function goCity(){closeMenu();socket.emit('goCity');auto=false;resetAutoPath();updateAutoBtn()}
-function toggleAuto(){auto=!auto;if(!auto)resetAutoPath();updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
+function toggleAuto(){auto=!auto;if(auto){autoManualOff=false;localStorage.setItem('torre_auto','1')}else{autoManualOff=true;localStorage.setItem('torre_auto','0');resetAutoPath()}updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
 // ===== Menu rápido — painel PEQUENO no topo à direita, igual ao print da versão antiga =====
 // Fechado, só aparece o botão ☰ Menu. Aberto, mostra só o painelzinho compacto:
 // "Voltar à Cidade" em cima e a grade de ícones pequenos com nomezinho embaixo.
@@ -1053,8 +1066,10 @@ function loop(){
    // linha reta através das paredes e nunca trava num beco sem saída.
    if(hero.location==='city'){
      // Na cidade não há monstros: anda até o portal e entra na torre.
+     // Só manda entrar UMA vez por chegada (autoPortalSent): antes mandava
+     // o pedido a cada quadro até o servidor responder.
      const d=Math.hypot(400-hero.x,62-hero.y);
-     if(d<70){enterTower()}
+     if(d<70){if(!autoPortalSent){autoPortalSent=true;portalSentAt=Date.now();enterTower()}else if(Date.now()-portalSentAt>3000){autoPortalSent=false}}
      else{dx=(400-hero.x)/d*sp;dy=(62-hero.y)/d*sp}
    } else {
      const alive=monsters.filter(x=>x.hp>0);
@@ -1078,9 +1093,12 @@ function loop(){
          if(top&&Date.now()-lastSkillFx>4000){lastSkillFx=Date.now();addFloater(m.x,m.y-34,top.name,'#facc15')}
        }
      }
-     else if(chests.length){
-       // Vai ao baú MAIS PRÓXIMO (antes ia sempre ao primeiro da lista).
-       const c=chests.slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);
+     else if(chests.filter(c=>!c.opened).length){
+       // Vai ao baú MAIS PRÓXIMO que ainda está FECHADO: um baú já aberto
+       // não pode segurar o Automático (antes ele andava até o baú aberto e
+       // ficava parado lá para sempre, sem nunca ir para a escada).
+       const open=chests.filter(c=>!c.opened);
+       const c=open.slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);
        if(d<40)tryOpenChest(c.id);
        else{const [tx,ty]=tileOf(c.x,c.y);const mv=followAutoPath(tx,ty,sp);dx=mv.dx;dy=mv.dy}
      }
@@ -1140,9 +1158,9 @@ function loop(){
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110&&hasLOS(hero.x,hero.y,m.x,m.y));
  if(near&&!auto){heroDir=Math.abs(near.x-hero.x)>Math.abs(near.y-hero.y)?(near.x>hero.x?'right':'left'):(near.y>hero.y?'down':'up');doAttack(near.id)}
  // Baú no modo manual: encostar no baú abre ele (antes só o Automático
- // abria baú — o jogador manual nunca ganhava o loot).
- if(!auto&&chests.length){
-   const c=chests.slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
+ // abria baú — o jogador manual nunca ganhava o loot). Só baú fechado.
+ if(!auto&&chests.filter(c=>!c.opened).length){
+   const c=chests.filter(c=>!c.opened).slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
    if(Math.hypot(c.x-hero.x,c.y-hero.y)<44)tryOpenChest(c.id);
  }
  // clarear mapa para sempre (só na torre — a cidade nunca tem névoa).

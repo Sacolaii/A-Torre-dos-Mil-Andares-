@@ -315,6 +315,17 @@ function roomMonsters(room) {
   rooms.set(room, r);
   return r;
 }
+// O que o cliente recebe da sala: os monstros (vivos e mortos — o cliente
+// filtra os vivos) e SÓ os baús ainda FECHADOS. Um baú já aberto que volta
+// na lista ao re-entrar no andar fazia o Automático andar até ele e ficar
+// parado lá para sempre: o servidor ignora abrir baú aberto (sem resposta),
+// e o ramo do baú no Automático vem ANTES do ramo da escada — então o herói
+// nunca subia de andar e parecia "travado no cantinho da sala".
+// O estado interno (rooms) continua com todos os baús; só o envio filtra.
+function publicRoom(room) {
+  const r = roomMonsters(room);
+  return { monsters: r.monsters, chests: r.chests.filter(c => !c.opened) };
+}
 function makeItem(hero, rarity) {
   const r = G.RARITIES[rarity];
   const slot = G.SLOTS[Math.floor(Math.random() * G.SLOTS.length)];
@@ -400,11 +411,22 @@ io.on('connection', async (socket) => {
     setTimeout(() => { try { socket.disconnect(true); } catch (e) {} }, 100);
     return;
   }
+  // Se o herói salvo estiver dentro de uma parede (save antigo, de antes do
+  // labirinto mudar), volta para a entrada do labirinto — NO SERVIDOR
+  // também, não só no cliente (snapHeroToMaze): senão o servidor acha que
+  // o herói está dentro da parede, os monstros andam até lá e nunca atacam,
+  // e os ataques do cliente são ignorados (a distância é calculada da
+  // posição errada) — o herói parecia travado e sem matar nada.
+  if (hero.location !== 'city') {
+    const spawnRoom = hero.location === 'ancestral' ? 'ancestral:' + (hero.ancestralFloor || 1) : 'tower:' + (hero.floor || 1);
+    const mz0 = roomMaze(spawnRoom);
+    if (mz0 && G.mazeHitsWall(mz0, hero.x, hero.y, 10)) { hero.x = G.MAZE_SPAWN.x; hero.y = G.MAZE_SPAWN.y; await saveHero(username, hero); }
+  }
   const room = hero.location === 'city' ? 'city' : (hero.location === 'ancestral' ? 'ancestral:' + hero.ancestralFloor : 'tower:' + hero.floor);
   socket.join(room);
   const p = { username, hero, room, x: hero.x || 400, y: hero.y || 300, pvp: false };
   online.set(socket.id, p);
-  socket.emit('init', { hero, room: roomMonsters(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, wing: x.hero.wing, x: x.x, y: x.y })) });
+  socket.emit('init', { hero, room: publicRoom(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, wing: x.hero.wing, x: x.x, y: x.y })) });
   socket.to(room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, wing: hero.wing, x: p.x, y: p.y });
   socket.on('move', (d) => {
     let nx = Math.max(20, Math.min(780, d.x || p.x));
@@ -442,10 +464,10 @@ io.on('connection', async (socket) => {
     // Nasce na entrada do labirinto (laje de chão (11,11), embaixo no meio).
     hero.location = ancestral ? 'ancestral' : 'tower'; hero.x = G.MAZE_SPAWN.x; hero.y = G.MAZE_SPAWN.y; p.x = hero.x; p.y = hero.y;
     socket.join(p.room);
-    socket.emit('floor', { hero, room: roomMonsters(p.room) });
+    socket.emit('floor', { hero, room: publicRoom(p.room) });
     socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, wing: hero.wing, x: p.x, y: p.y });
   });
-  socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: roomMonsters('city') }); });
+  socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: publicRoom('city') }); });
   // Recompensa por matar um monstro (ouro, XP, drop, liberar próximo andar).
   // Usado pelo ataque normal e pelo splash das skills de área.
   function handleKill(mon) {
@@ -735,7 +757,7 @@ io.on('connection', async (socket) => {
           p.hero.location = 'city'; p.hero.x = 400; p.hero.y = 300; p.x = 400; p.y = 300; p.room = 'city';
           p.hero.hp = p.hero.maxHp; p.hero.mp = p.hero.maxMp;
           await saveHero(p.username, p.hero);
-          io.to(id).emit('floor', { hero: p.hero, room: roomMonsters('city') });
+          io.to(id).emit('floor', { hero: p.hero, room: publicRoom('city') });
           io.to(id).emit('hero', p.hero);
         }
         io.emit('chat', { from: 'Sistema', text: '⚠️ Servidor reiniciado pelo ADM: todos voltaram para a cidade (andar 1).', channel: 'global', to: null, at: Date.now(), isAdmin: false });
@@ -799,7 +821,7 @@ setInterval(() => {
           saveHero(target.username, hero);
           if (sid) {
             io.to(sid).emit('died', { username: target.username });
-            io.to(sid).emit('floor', { hero, room: roomMonsters('city') });
+            io.to(sid).emit('floor', { hero, room: publicRoom('city') });
           }
           io.to(oldRoom).emit('playerLeave', { username: target.username });
           continue;
