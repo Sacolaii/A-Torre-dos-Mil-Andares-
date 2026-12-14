@@ -4,7 +4,9 @@ let players={}, monsters=[], chests=[], auto=false, autoTimer=null, keys={};
 let cleared=new Set(JSON.parse(localStorage.getItem('torre_cleared')||'[]'));
 let floaters=[];
 function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
-let cam={x:0,y:0,zoom:0.56};
+let cam={x:0,y:0,zoom:0.72};
+// Zoom da câmera: cidade bem mais perto (0.95x) para encher a tela, torre 0.72x
+// (antes era 0.56x fixo — por isso a cidade parecia um quadradinho no meio da tela).
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
 function isAdmin(){return !!hero && String(hero.username).toLowerCase()==='sacola'}
@@ -403,6 +405,14 @@ function drawHeroSprite(x,y,className,scale,glow){
   else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(13,2);ctx.lineTo(20,-10);ctx.stroke();ctx.beginPath();ctx.moveTo(-13,2);ctx.lineTo(-20,-10);ctx.stroke()}
   else{ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(14,-2,5,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-2,2,0,7);ctx.fill();ctx.fillStyle='#fef3c7';rr(11,4,8,10,2);ctx.fill()}
   ctx.restore();
+  // detalhe extra por classe: armadura e arma com mais cara de cada classe
+  ctx.save();ctx.translate(0,Math.sin(Date.now()/300)*0.6);
+  if(className==='Guerreiro'){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(17.5,-4,2.2,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(16,-13);ctx.lineTo(20,-15);ctx.stroke();ctx.fillStyle='#7f1d1d';ctx.fillRect(-9,-10,18,2)}
+  else if(className==='Arqueiro'){ctx.fillStyle='#f5f5f4';ctx.fillRect(14,-14,2,7);ctx.fillRect(16,-12,2,7);ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(14,-14);ctx.lineTo(15,-18);ctx.lineTo(16,-14);ctx.fill();ctx.strokeStyle='#22c55e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-30,2,0,7);ctx.stroke()}
+  else if(className==='Mago'){const pulse=2+Math.sin(Date.now()/250)*0.8;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-18,-20,pulse,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.font='8px sans-serif';ctx.textAlign='center';ctx.fillText('✦',-5,4);ctx.fillText('✦',5,-6)}
+  else if(className==='Assassino'){ctx.fillStyle='#111827';ctx.fillRect(-6,-14,12,3);ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(0,-12.5,1.2,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(20,-10);ctx.lineTo(22,-13);ctx.stroke()}
+  else{ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=10;ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-2,2.4,0,7);ctx.fill();ctx.restore();ctx.strokeStyle='#fde68a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,9);ctx.lineTo(8,9);ctx.stroke()}
+  ctx.restore();
   ctx.restore();
 }
 function drawPetSprite(x,y){
@@ -419,7 +429,9 @@ function drawMonsterSprite(m){
   ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
   const R=m.boss?1.7:1;
-  ctx.scale(R,R);
+  const lvlScale=1+Math.min(0.25,(m.level||1)/200); // monstro de andar alto fica um pouco maior
+  ctx.scale(R*lvlScale,R*lvlScale);
+  if(m.hp/m.maxHp<0.3){ctx.save();ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.stroke();ctx.restore()}
   if(m.boss){
     // chefe: demônio coroado, asas, aura vermelha e rachaduras de lava
     ctx.fillStyle='rgba(127,29,29,.85)';ctx.beginPath();ctx.moveTo(-14,-6);ctx.lineTo(-30,-18);ctx.lineTo(-22,2);ctx.lineTo(-28,8);ctx.closePath();ctx.moveTo(14,-6);ctx.lineTo(30,-18);ctx.lineTo(22,2);ctx.lineTo(28,8);ctx.closePath();ctx.fill();
@@ -489,18 +501,92 @@ function drawChestSprite(c){
   ctx.restore();
 }
 function drawNPC(n){
-  ctx.save();ctx.translate(n.x,n.y);
+  // Cada NPC com cara própria (antes todos eram o mesmo manto genérico).
+  ctx.save();ctx.translate(n.x,n.y+Math.sin(Date.now()/500+n.x)*1);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,14,12,4,0,0,7);ctx.fill();
-  ctx.fillStyle=n.robe;ctx.beginPath();ctx.moveTo(-10,14);ctx.lineTo(0,-12);ctx.lineTo(10,14);ctx.closePath();ctx.fill();
-  ctx.fillStyle=n.trim;ctx.fillRect(-10,8,20,2);
-  ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
-  ctx.fillStyle=n.hair;ctx.beginPath();ctx.arc(0,-18,7,Math.PI,0);ctx.fill();
+  const isSer=n.name.startsWith('Seraphina'), isMes=n.name.startsWith('Mestre'),
+        isMar=n.name==='Marta', isBor=n.name==='Borin';
+  if(isSer){
+    // Seraphina: manto branco/dourado, asas grandes, auréola, cajado de luz
+    ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(-13,-4,6,12,-.5,0,7);ctx.ellipse(13,-4,6,12,.5,0,7);ctx.fill();
+    ctx.fillStyle='#f8f4ff';ctx.beginPath();ctx.moveTo(-11,14);ctx.lineTo(0,-12);ctx.lineTo(11,14);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#ffd700';ctx.fillRect(-11,8,22,2);ctx.beginPath();ctx.arc(0,-1,3,0,7);ctx.fill();
+    ctx.strokeStyle='#facc15';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(13,12);ctx.lineTo(16,-14);ctx.stroke();
+    ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=10;ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(16,-16,4,0,7);ctx.fill();ctx.restore();
+    ctx.save();ctx.strokeStyle='#facc15';ctx.globalAlpha=.9;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-29,9,2.5,0,0,7);ctx.stroke();ctx.restore();
+    ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
+    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(0,-19,7,Math.PI,0);ctx.fill();
+  } else if(isMes){
+    // Mestre das Torres: manto azul comprido, barba branca, chapéu alto, cajado com runa
+    ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.moveTo(-12,14);ctx.lineTo(0,-12);ctx.lineTo(12,14);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#60a5fa';ctx.fillRect(-12,8,24,2);ctx.beginPath();ctx.arc(0,-1,3,0,7);ctx.fill();
+    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-5,-10);ctx.lineTo(0,2);ctx.lineTo(5,-10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
+    ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.moveTo(-8,-19);ctx.lineTo(0,-36);ctx.lineTo(8,-19);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#facc15';ctx.fillRect(-5,-24,10,2);ctx.beginPath();ctx.arc(0,-36,2,0,7);ctx.fill();
+    ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,12);ctx.lineTo(-16,-10);ctx.stroke();
+    ctx.save();ctx.shadowColor='#60a5fa';ctx.shadowBlur=8;ctx.fillStyle='#93c5fd';ctx.beginPath();ctx.arc(-16,-12,3.5,0,7);ctx.fill();ctx.restore();
+  } else if(isMar){
+    // Marta: vestido marrom, avental, cesto de pães/frutas, lenço na cabeça
+    ctx.fillStyle='#7c2d12';ctx.beginPath();ctx.moveTo(-11,14);ctx.lineTo(0,-10);ctx.lineTo(11,14);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fef3c7';ctx.fillRect(-7,-2,14,12);
+    ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(0,-18,7,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#92400e';ctx.fillRect(11,2,9,7);ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(13,-1,2,0,7);ctx.arc(16,-1,2,0,7);ctx.fill();
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(0,-2,2.5,0,7);ctx.fill();
+  } else if(isBor){
+    // Borin: corpulento, avental de couro, barba preta, martelo grande, bigode
+    ctx.fillStyle='#3f3f46';rr(-13,-8,26,22,5);ctx.fill();
+    ctx.fillStyle='#57534e';ctx.fillRect(-9,-4,18,14);
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,8,0,7);ctx.fill();
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(0,-2);ctx.lineTo(6,-12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#111827';ctx.fillRect(-8,-22,16,5);
+    ctx.fillStyle='#6b7280';ctx.fillRect(12,-4,3,16);ctx.fillStyle='#9ca3af';ctx.fillRect(8,-10,11,6);
+    ctx.fillStyle='#f97316';ctx.beginPath();ctx.arc(0,4,2,0,7);ctx.fill();
+  } else {
+    ctx.fillStyle=n.robe;ctx.beginPath();ctx.moveTo(-10,14);ctx.lineTo(0,-12);ctx.lineTo(10,14);ctx.closePath();ctx.fill();
+    ctx.fillStyle=n.trim;ctx.fillRect(-10,8,20,2);
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
+    ctx.fillStyle=n.hair;ctx.beginPath();ctx.arc(0,-18,7,Math.PI,0);ctx.fill();
+  }
   ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-2.5,-16,1.1,0,7);ctx.arc(2.5,-16,1.1,0,7);ctx.fill();
-  if(n.name.startsWith('Seraphina')){ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(-11,-6,5,9,-.4,0,7);ctx.ellipse(11,-6,5,9,.4,0,7);ctx.fill();ctx.fillStyle='#ffd700';ctx.beginPath();ctx.arc(0,-26,2.5,0,7);ctx.fill()}
-  if(n.name.startsWith('Mestre')){ctx.fillStyle=n.robe;ctx.beginPath();ctx.moveTo(-8,-20);ctx.lineTo(0,-34);ctx.lineTo(8,-20);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.fillRect(-5,-24,10,2)}
-  if(n.name==='Borin'){ctx.fillStyle='#6b7280';ctx.fillRect(10,-2,3,14);ctx.fillStyle='#9ca3af';ctx.fillRect(7,-6,9,5)}
-  ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(n.name,0,-32);
-  ctx.fillStyle='#fbbf24';ctx.font='10px sans-serif';ctx.fillText(n.role,0,-21);
+  ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(n.name,0,-38);
+  ctx.fillStyle='#fbbf24';ctx.font='10px sans-serif';ctx.fillText(n.role,0,-27);
+  ctx.restore();
+}
+// Cidadãos da cidade (só na cidade, MMORPG top-down): cada um com cara própria.
+const CITIZENS=[
+ {x:260,y:170,kind:'guarda',name:'Guarda'},
+ {x:540,y:170,kind:'mercador',name:'Mercador'},
+ {x:300,y:320,kind:'crianca',name:'Lia'},
+ {x:520,y:320,kind:'anciao',name:'Ancião'},
+ {x:200,y:250,kind:'cidada',name:'Ana'},
+ {x:600,y:250,kind:'guarda',name:'Guarda'},
+];
+function drawCitizen(c){
+  ctx.save();ctx.translate(c.x,c.y+Math.sin(Date.now()/450+c.x)*1);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,12,9,3,0,0,7);ctx.fill();
+  if(c.kind==='guarda'){
+    ctx.fillStyle='#374151';rr(-9,-8,18,20,4);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.arc(0,-14,7,Math.PI,0);ctx.fill();ctx.fillStyle='#ef4444';ctx.fillRect(-1,-22,2,5);
+    ctx.strokeStyle='#6b7280';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(11,10);ctx.lineTo(13,-12);ctx.stroke();ctx.fillStyle='#d1d5db';ctx.beginPath();ctx.moveTo(13,-14);ctx.lineTo(16,-8);ctx.lineTo(10,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();
+  } else if(c.kind==='mercador'){
+    ctx.fillStyle='#92400e';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-8);ctx.lineTo(10,12);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.fillRect(-10,6,20,2);
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#b45309';ctx.fillRect(9,2,8,6);ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(11,-1,2,0,7);ctx.fill();ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(14,-1,2,0,7);ctx.fill();
+  } else if(c.kind==='crianca'){
+    ctx.save();ctx.scale(0.7,0.7);ctx.fillStyle='#f59e0b';rr(-8,-8,16,18,5);ctx.fill();ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();ctx.restore();
+  } else if(c.kind==='anciao'){
+    ctx.fillStyle='#475569';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-10);ctx.lineTo(10,12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-4,-8);ctx.lineTo(0,2);ctx.lineTo(4,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
+    ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-11,10);ctx.lineTo(-13,-8);ctx.stroke();
+  } else {
+    ctx.fillStyle='#be185d';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-8);ctx.lineTo(10,12);ctx.closePath();ctx.fill();ctx.fillStyle='#fbcfe8';ctx.fillRect(-8,4,16,3);
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-14,6,Math.PI,0);ctx.fill();ctx.fillStyle='#f9a8d4';ctx.beginPath();ctx.arc(0,-19,2,0,7);ctx.fill();
+  }
+  ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-2,-13,1,0,7);ctx.arc(2,-13,1,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(c.name,0,-24);
   ctx.restore();
 }
 function draw(){
@@ -508,6 +594,9 @@ function draw(){
  const W=cv.clientWidth,H=cv.clientHeight, t=Date.now()/1000;
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const fl=hero.location==='city'?0:(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
+ // aproxima a câmera aos poucos até o zoom do lugar (suave ao trocar de mapa)
+ const targetZoom=hero.location==='city'?0.95:0.72;
+ cam.zoom+=(targetZoom-cam.zoom)*0.08;
  cam.x=Math.max(0,Math.min(800-W/cam.zoom,hero.x-W/cam.zoom/2));
  cam.y=Math.max(0,Math.min(480-H/cam.zoom,hero.y-H/cam.zoom/2));
  ctx.save();ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
@@ -625,6 +714,7 @@ function draw(){
      ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=12;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(lx,ly-4,5,0,7);ctx.fill();ctx.restore();
    }
    for(const n of NPCS)drawNPC(n);
+   for(const c of CITIZENS)drawCitizen(c);
  }
  // --- tochas com chama tremeluzente + brasas subindo ---
  for(const tx of [60,740])for(const ty of [60,240,420]){
@@ -647,10 +737,11 @@ function draw(){
  // --- pet ---
  drawPetSprite(hero.x-26,hero.y+18);
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.25,false);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-46)}
- // --- herói ---
- drawHeroSprite(hero.x,hero.y,hero.className,1.35,true);
- ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,hero.y-50);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,hero.y-50);
+ for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.45,false);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-52)}
+ // --- herói (maior: 1.65x na cidade, 1.5x na torre — antes era 1.35x) ---
+ const heroScale=hero.location==='city'?1.65:1.5, heroLabelY=hero.y-(hero.location==='city'?60:56);
+ drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true);
+ ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
  // A cidade NUNCA tem névoa: fica sempre aberta e clara, normal.
  // Na torre, a laje clareada nunca escurece de novo: a chave é por andar
