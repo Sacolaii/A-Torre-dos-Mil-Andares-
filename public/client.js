@@ -463,9 +463,12 @@ function renderHero(){
  document.getElementById('mpText').textContent='MP '+Math.floor(hero.mp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxMp).toLocaleString('pt-BR');
  document.getElementById('xpText').textContent='XP '+xpPct.toFixed(1).replace('.',',')+'%';
  document.getElementById('place').textContent=(hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor))))+' ▾';
+ // Barra do Boss: NÃO fica no HUD — fica no meio da tela do mapa, um pouco
+ // para cima, menor. Só aparece na sala do Boss (torre, nunca na cidade).
  const boss=monsters.find(m=>m.boss&&m.hp>0);
- document.getElementById('bossbar').style.display=boss?'block':'none';
- if(boss){document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
+ const bb=document.getElementById('bossbar');
+ if(bb)bb.style.display=(boss&&hero.location!=='city')?'block':'none';
+ if(boss){const bn=document.getElementById('bossName');if(bn)bn.textContent=boss.name||'Boss';document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
  updateAutoBtn(); refreshUpBtns();
 }
 function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?'LIGADO · caçando':'DESLIGADO'}
@@ -1481,6 +1484,68 @@ function drawCitizen(c){
   ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(c.name,0,-24);
   ctx.restore();
 }
+
+// ===== Parede levantada do labirinto + casa / barraca / escada (para a ordenação por Y) =====
+// A parede agora é um BLOCO LEVANTADO, não um chão: topo de pedra clara
+// 12px acima da laje, face da frente escura embaixo e sombra ao sul.
+// Assim dá para ver de longe o que é parede e o que é chão.
+function drawMazeWallTile(tx,ty,fl){
+  const x=tx*40, y=ty*40, hv=hash2(tx*11+fl,ty*7);
+  // sombra da espessura no chão, ao sul
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x+2,y+40,36,6);
+  // face da frente (sul) — pedra bem escura
+  ctx.fillStyle='#1e2733';ctx.fillRect(x,y+24,40,20);
+  ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(x,y+24,40,2);
+  ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x+13,y+24);ctx.lineTo(x+13,y+44);ctx.moveTo(x+27,y+24);ctx.lineTo(x+27,y+44);ctx.stroke();
+  // face de cima (topo) — pedra clara, levantada 12px acima da laje
+  ctx.fillStyle='#55677a';ctx.fillRect(x,y-12,40,36);
+  ctx.fillStyle='#63758a';ctx.fillRect(x+2,y-10,36,10);
+  ctx.fillStyle='#46566a';ctx.fillRect(x+2,y+2,36,10);ctx.fillRect(x+2,y+14,36,10);
+  ctx.strokeStyle='#10161d';ctx.lineWidth=1;ctx.strokeRect(x+2.5,y-11.5,35,35);
+  ctx.beginPath();ctx.moveTo(x+20,y+2);ctx.lineTo(x+20,y+14);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+2,y+14);ctx.lineTo(x+38,y+14);ctx.stroke();
+  // luz no topo, sombra na lateral direita (volume)
+  ctx.fillStyle='rgba(255,255,255,.20)';ctx.fillRect(x+2,y-12,36,2);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x+36,y-12,4,56);
+  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x,y-12,3,56);
+  if(hv>.7){ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+10,y-6);ctx.lineTo(x+18,y+8);ctx.lineTo(x+12,y+20);ctx.stroke()}
+  if(hv>.85){ctx.fillStyle='rgba(74,222,128,.25)';ctx.beginPath();ctx.arc(x+30,y+18,5,0,7);ctx.fill()}
+  // bandeira pendurada na face da frente
+  if(hv>.55&&hv<=.7){ctx.fillStyle='#7f1d1d';ctx.fillRect(x+14,y+24,12,16);ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(x+14,y+40);ctx.lineTo(x+20,y+44);ctx.lineTo(x+26,y+40);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(x+20,y+30,3,0,7);ctx.fill()}
+}
+function drawHouse(hx,hy,roof){
+  ctx.fillStyle='#d6c9a8';ctx.fillRect(hx,hy,90,58);
+  ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(hx-8,hy+2);ctx.lineTo(hx+45,hy-26);ctx.lineTo(hx+98,hy+2);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#5b4636';ctx.fillRect(hx+36,hy+30,18,28);
+  ctx.fillStyle='#fbbf24';ctx.fillRect(hx+10,hy+14,14,12);ctx.fillRect(hx+66,hy+14,14,12);
+  ctx.strokeStyle='rgba(0,0,0,.3)';ctx.strokeRect(hx+10.5,hy+14.5,14,12);ctx.strokeRect(hx+66.5,hy+14.5,14,12);
+}
+function drawStall(sx){
+  ctx.fillStyle='#92400e';ctx.fillRect(sx-22,210,44,20);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(sx-26,212);ctx.lineTo(sx,196);ctx.lineTo(sx+26,212);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(sx-8,222,3,0,7);ctx.arc(sx+8,222,3,0,7);ctx.fill();
+}
+function drawStairs(st){
+  // Escada de pedra "Subir" — saída do andar, no topo do labirinto.
+  const clearedNow=monsters.filter(m=>m.hp>0).length===0;
+  const g2=ctx.createRadialGradient(st.x,st.y-6,4,st.x,st.y-6,52);
+  g2.addColorStop(0,clearedNow?'rgba(250,204,21,.4)':'rgba(148,163,184,.22)');
+  g2.addColorStop(1,'rgba(250,204,21,0)');
+  ctx.fillStyle=g2;ctx.beginPath();ctx.arc(st.x,st.y-6,52,0,7);ctx.fill();
+  ctx.fillStyle='#4a5866';ctx.beginPath();ctx.arc(st.x,st.y-2,22,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#2e3844';ctx.beginPath();ctx.arc(st.x,st.y-2,15,Math.PI,0);ctx.fill();
+  for(let s2=0;s2<4;s2++){
+    const w=30-s2*6, y=st.y+14-s2*7;
+    ctx.fillStyle=s2%2?'#6b7a8c':'#556471';ctx.fillRect(st.x-w/2,y,w,7);
+    ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(st.x-w/2,y,w,2);
+  }
+  ctx.fillStyle='#3d4753';ctx.fillRect(st.x-24,st.y-8,5,26);ctx.fillRect(st.x+19,st.y-8,5,26);
+  ctx.fillStyle='#facc15';ctx.fillRect(st.x-24,st.y-10,5,3);ctx.fillRect(st.x+19,st.y-10,5,3);
+  ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=clearedNow?14:6;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(st.x,st.y-26,3.5,0,7);ctx.fill();ctx.restore();
+  ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+  ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText('Subir ↑',st.x,st.y-34);
+  ctx.fillStyle='#facc15';ctx.fillText('Subir ↑',st.x,st.y-34);
+}
+
 function draw(){
  const w=cv.width,h=cv.height;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
  ctx.imageSmoothingEnabled=false; // sprites nítidos, sem borrar
@@ -1518,6 +1583,12 @@ function draw(){
  const tx1=cityMode?Math.min(28,Math.ceil((cam.x+W/cam.zoom)/40)):20;
  const ty0=cityMode?Math.max(-10,Math.floor(cam.y/40)):0;
  const ty1=cityMode?Math.min(22,Math.ceil((cam.y+H/cam.zoom)/40)):12;
+ // Ordenação por Y (profundidade): tudo que é alto — parede, casa, árvore,
+ // NPC, monstro, jogador — entra numa lista com a base (o pé) em Y e é
+ // desenhado do menor Y para o maior. Quem está mais ao sul (Y maior) é
+ // desenhado por cima: o herói some ATRÁS da parede quando passa por trás
+ // dela e fica NA FRENTE quando passa na frente dela. A colisão não muda.
+ const layers=[];const addL=(y,fn)=>layers.push({y,fn});
  for(let ty=ty0;ty<ty1;ty++)for(let tx=tx0;tx<tx1;tx++){
    const v=tileShade(tx,ty,fl);
    // Parede do LABIRINTO deste andar (seed por andar — sempre o mesmo).
@@ -1525,20 +1596,9 @@ function draw(){
    const wall=!cityMode&&mazeWallAt(tx,ty);
    const hv=hash2(tx*11+fl,ty*7);
    if(wall){
-     // parede do labirinto: bloco de pedra azul-acinzentada, face clara em
-     // cima, sombra embaixo, tijolos e rachadura (como no print do Muse)
-     ctx.fillStyle='#2e3844';ctx.fillRect(tx*40,ty*40,40,40);
-     ctx.fillStyle='#4a5866';ctx.fillRect(tx*40+2,ty*40+2,36,12);
-     ctx.fillStyle='#3d4753';ctx.fillRect(tx*40+2,ty*40+14,36,10);ctx.fillRect(tx*40+2,ty*40+26,36,12);
-     ctx.strokeStyle='#141a21';ctx.lineWidth=1;ctx.strokeRect(tx*40+2.5,ty*40+2.5,35,35);
-     ctx.beginPath();ctx.moveTo(tx*40+20,ty*40+14);ctx.lineTo(tx*40+20,ty*40+26);ctx.stroke();
-     ctx.beginPath();ctx.moveTo(tx*40+2,ty*40+26);ctx.lineTo(tx*40+38,ty*40+26);ctx.stroke();
-     ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(tx*40+2,ty*40+2,36,2);
-     ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(tx*40+2,ty*40+36,36,2);
-     if(hv>.7){ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(tx*40+10,ty*40+6);ctx.lineTo(tx*40+18,ty*40+20);ctx.lineTo(tx*40+12,ty*40+34);ctx.stroke()}
-     if(hv>.85){ctx.fillStyle='rgba(74,222,128,.25)';ctx.beginPath();ctx.arc(tx*40+30,ty*40+32,5,0,7);ctx.fill()}
-     // bandeira pendurada na parede (só em algumas paredes, para o labirinto ficar mais bonito)
-     if(hv>.55&&hv<=.7){ctx.fillStyle='#7f1d1d';ctx.fillRect(tx*40+14,ty*40+2,12,26);ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(tx*40+14,ty*40+28);ctx.lineTo(tx*40+20,ty*40+34);ctx.lineTo(tx*40+26,ty*40+28);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(tx*40+20,ty*40+12,3,0,7);ctx.fill();ctx.fillStyle='#fde68a';ctx.fillRect(tx*40+13,ty*40+1,14,2)}
+     // Base escura no chão: o bloco LEVANTADO da parede é desenhado depois,
+     // na ordenação por Y, para poder esconder o herói quando ele passa atrás.
+     ctx.fillStyle='#141a21';ctx.fillRect(tx*40,ty*40,40,40);
      continue;
    }
    if(hero.location==='city'){
@@ -1581,80 +1641,60 @@ function draw(){
      if(tx>=0&&tx<20&&ty>=0&&ty<12)continue; // dentro da cidade já tem conteúdo
      const h1=hash2(tx*31+7,ty*17+3), h2=hash2(tx*17,ty*29+11);
      const cx=tx*40+20, cy=ty*40+20;
-     if(h1>.94)drawTreeSprite(h2>.5?1:0,Math.floor(t*2.5)%6,cx,cy+30);
+     if(h1>.94)addL(cy+30,()=>drawTreeSprite(h2>.5?1:0,Math.floor(t*2.5)%6,cx,cy+30));
    }
  }
- // --- paredes de tijolo nas bordas: SÓ na torre. Na cidade não há parede de labirinto. ---
+ // --- bordas do mapa: laterais e topo no chão; a borda de BAIXO entra na
+ // ordenação por Y (parede na frente do herói quando ele está atrás dela). ---
  if(hero.location!=='city'){
- ctx.fillStyle='#2e3844';ctx.fillRect(0,0,800,16);ctx.fillRect(0,464,800,16);ctx.fillRect(0,0,16,480);ctx.fillRect(784,0,16,480);
- // ameias (merlões) no topo e embaixo
- ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,8);ctx.fillRect(x+4,472,24,8)}
- ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,2);ctx.fillRect(x+4,472,24,2)}
+ ctx.fillStyle='#2e3844';ctx.fillRect(0,0,800,16);ctx.fillRect(0,0,16,480);ctx.fillRect(784,0,16,480);
+ ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,8)}
+ ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,2)}
  ctx.strokeStyle='#120b26';ctx.lineWidth=1;
- for(let x=0;x<800;x+=28){ctx.strokeRect(x+0.5,0.5,27,15);ctx.strokeRect(x+14.5,464.5,27,15)}
+ for(let x=0;x<800;x+=28){ctx.strokeRect(x+0.5,0.5,27,15)}
  for(let y=0;y<480;y+=28){ctx.strokeRect(0.5,y+0.5,15,27);ctx.strokeRect(784.5,y+14.5,15,27)}
- ctx.fillStyle='#556471';for(let x=0;x<800;x+=28){ctx.fillRect(x+1,3,25,3);ctx.fillRect(x+15,467,25,3)}
- // torres nos 4 cantos
+ ctx.fillStyle='#556471';for(let x=0;x<800;x+=28){ctx.fillRect(x+1,3,25,3)}
  for(const [cx,cy] of [[8,8],[792,8],[8,472],[792,472]]){ctx.fillStyle='#3d2f66';ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();ctx.fillStyle='#5b4a8a';ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();ctx.fillStyle='#2a2145';ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill()}
  ctx.strokeStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.moveTo(0,16.5);ctx.lineTo(800,16.5);ctx.stroke();
+ addL(480,()=>{ctx.fillStyle='#2e3844';ctx.fillRect(0,464,800,16);ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,472,24,8)}ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,472,24,2)}ctx.strokeStyle='#120b26';ctx.lineWidth=1;for(let x=0;x<800;x+=28){ctx.strokeRect(x+14.5,464.5,27,15)}ctx.fillStyle='#556471';for(let x=0;x<800;x+=28){ctx.fillRect(x+15,467,25,3)}});
  } else {
    // cidade: só uma cerquinha baixa de pedra na borda — sem parede de labirinto
    ctx.fillStyle='#5d4a2f';ctx.fillRect(0,0,800,10);ctx.fillRect(0,470,800,10);ctx.fillRect(0,0,10,480);ctx.fillRect(790,0,10,480);
    ctx.fillStyle='#8a6d43';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,20,4);ctx.fillRect(x+4,476,20,4)}
  }
- // --- cidade MMORPG top-down: praça aberta, sem labirinto ---
+ // --- cidade MMORPG top-down: tudo que é alto entra na ordenação por Y ---
  if(hero.location==='city'){
-   // portal da torre no topo, no meio da rua principal
-   ctx.fillStyle='#4a3a5e';ctx.fillRect(360,8,80,54);
-   ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=18;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(400,62,20,Math.PI,0);ctx.fill();ctx.restore();
-   ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(400,62,12,Math.PI,0);ctx.fill();
-   ctx.fillStyle='#d6c9a8';ctx.fillRect(372,62,56,10);
-   ctx.fillStyle='#facc15';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Portal da Torre',400,88);
-   // fonte da praça central
-   ctx.fillStyle='#9a8c74';ctx.beginPath();ctx.arc(400,240,40,0,7);ctx.fill();
-   ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(400,240,32,0,7);ctx.fill();
-   ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(400,240,26,0,7);ctx.fill();
-   ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(400,240,10+Math.sin(t*2)*2,0,7);ctx.fill();
-   ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(400-14,240-8,4,0,7);ctx.arc(400+14,240+6,3,0,7);ctx.fill();
-   // casas com telhado, porta e janela acesa — 4 casas espalhadas, sem fechar caminho
-   const houses=[[90,80,'#7f1d1d'],[640,80,'#1e40af'],[90,340,'#92400e'],[640,340,'#065f46']];
-   for(const [hx,hy,roof] of houses){
-     ctx.fillStyle='#d6c9a8';ctx.fillRect(hx,hy,90,58);
-     ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(hx-8,hy+2);ctx.lineTo(hx+45,hy-26);ctx.lineTo(hx+98,hy+2);ctx.closePath();ctx.fill();
-     ctx.fillStyle='#5b4636';ctx.fillRect(hx+36,hy+30,18,28);
-     ctx.fillStyle='#fbbf24';ctx.fillRect(hx+10,hy+14,14,12);ctx.fillRect(hx+66,hy+14,14,12);
-     ctx.strokeStyle='rgba(0,0,0,.3)';ctx.strokeRect(hx+10.5,hy+14.5,14,12);ctx.strokeRect(hx+66.5,hy+14.5,14,12);
-   }
-   // placas da loja da Marta e da forja do Borin
+   // placas das lojas (texto no chão, não precisa de profundidade)
    ctx.fillStyle='#f5c542';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
    ctx.fillText('🛍 Loja da Marta',135,332);ctx.fillText('🔨 Forja do Borin',685,332);
+   // portal da torre no topo, no meio da rua principal
+   addL(72,()=>{ctx.fillStyle='#4a3a5e';ctx.fillRect(360,8,80,54);ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=18;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(400,62,20,Math.PI,0);ctx.fill();ctx.restore();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(400,62,12,Math.PI,0);ctx.fill();ctx.fillStyle='#d6c9a8';ctx.fillRect(372,62,56,10);ctx.fillStyle='#facc15';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Portal da Torre',400,88)});
+   // fonte da praça central
+   addL(280,()=>{ctx.fillStyle='#9a8c74';ctx.beginPath();ctx.arc(400,240,40,0,7);ctx.fill();ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(400,240,32,0,7);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(400,240,26,0,7);ctx.fill();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(400,240,10+Math.sin(t*2)*2,0,7);ctx.fill();ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(400-14,240-8,4,0,7);ctx.arc(400+14,240+6,3,0,7);ctx.fill()});
+   // casas com telhado, porta e janela acesa — 4 casas espalhadas, sem fechar caminho
+   const houses=[[90,80,'#7f1d1d'],[640,80,'#1e40af'],[90,340,'#92400e'],[640,340,'#065f46']];
+   for(const [hx,hy,roof] of houses)addL(hy+58,()=>drawHouse(hx,hy,roof));
    // barracas do mercado na praça
-   for(const sx of [300,500]){ctx.fillStyle='#92400e';ctx.fillRect(sx-22,210,44,20);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(sx-26,212);ctx.lineTo(sx,196);ctx.lineTo(sx+26,212);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(sx-8,222,3,0,7);ctx.arc(sx+8,222,3,0,7);ctx.fill()}
+   for(const sx of [300,500])addL(230,()=>drawStall(sx));
    // árvores da folha do Magno: 5 árvores na cidade, animadas.
    // linha 0 = folhas caindo, linha 1 = pássaro azul voando.
    const trees=[[150,190,0],[220,90,1],[580,90,0],[560,180,1],[220,430,0]];
    const treeFrame=Math.floor(t*2.5)%6;
-   for(const [tx2,ty2,trow] of trees){
-     if(!drawTreeSprite(trow,treeFrame,tx2,ty2)){
-       ctx.fillStyle='#5b4636';ctx.fillRect(tx2-3,ty2,6,14);
-       ctx.fillStyle='#166534';ctx.beginPath();ctx.arc(tx2,ty2-6,16,0,7);ctx.fill();
-       ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx2-6,ty2-12,9,0,7);ctx.arc(tx2+7,ty2-10,7,0,7);ctx.fill();
-     }
-   }
-   // cerca de madeira da folha nova do Magno ao redor da cidade (so grama, arvores e cerca)
-   // em cima e embaixo na horizontal (pulando o portal no topo) e nas laterais na vertical
-   for(let fx=40;fx<780;fx+=80){if(fx<330||fx>470)drawNatureFence(fx,22,80);drawNatureFence(fx,458,80)}
+   for(const [tx2,ty2,trow] of trees)addL(ty2,()=>{if(!drawTreeSprite(trow,treeFrame,tx2,ty2)){ctx.fillStyle='#5b4636';ctx.fillRect(tx2-3,ty2,6,14);ctx.fillStyle='#166534';ctx.beginPath();ctx.arc(tx2,ty2-6,16,0,7);ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx2-6,ty2-12,9,0,7);ctx.arc(tx2+7,ty2-10,7,0,7);ctx.fill()}});
+   // cerca de madeira da folha nova do Magno ao redor da cidade (só grama, árvores e cerca)
+   // em cima e embaixo na horizontal (pulando o portal no topo) — entra na ordenação por Y
+   for(let fx=40;fx<780;fx+=80){if(fx<330||fx>470)addL(37,()=>drawNatureFence(fx,22,80));addL(473,()=>drawNatureFence(fx,458,80))}
+   // laterais na vertical (na borda, sem profundidade relevante)
    for(let fy=60;fy<440;fy+=80){const fi=tileImgs.natureFence;if(fi){ctx.save();ctx.translate(22,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore();ctx.save();ctx.translate(778,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore()}}
    // postes de luz (lanterna da folha) ao longo das ruas
    for(const [lx,ly] of [[360,140],[440,140],[360,340],[440,340],[240,240],[560,240]]){
-     drawObj('lantern',lx,ly+8,40);
-     ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=12;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(lx,ly-4,5,0,7);ctx.fill();ctx.restore();
+     addL(ly+8,()=>{drawObj('lantern',lx,ly+8,40);ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=12;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(lx,ly-4,5,0,7);ctx.fill();ctx.restore()});
    }
-   for(const n of NPCS)drawNPC(n);
-   for(const c of CITIZENS)drawCitizen(c);
+   for(const n of NPCS)addL(n.y+14,()=>drawNPC(n));
+   for(const c of CITIZENS)addL(c.y+12,()=>drawCitizen(c));
  }
  // --- tochas com chama tremeluzente + brasas subindo ---
- for(const tx of [60,740])for(const ty of [60,240,420]){
+ for(const tx of [60,740])for(const ty of [60,240,420])addL((Math.floor(ty/40)+1)*40+1,()=>{
    const tg=ctx.createRadialGradient(tx,ty-4,2,tx,ty-4,44);tg.addColorStop(0,'rgba(255,190,90,.32)');tg.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=tg;ctx.beginPath();ctx.arc(tx,ty-4,44,0,7);ctx.fill();
    ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(tx,ty+12,7,0,7);ctx.fill();
    ctx.fillStyle='#4a2c14';ctx.fillRect(tx-5,ty+10,10,4);
@@ -1666,50 +1706,29 @@ function draw(){
    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(tx,ty-3,f*.45,0,7);ctx.fill();
    // brasas
    for(let e=0;e<3;e++){const ey=ty-10-((t*18+e*13+tx)%26);ctx.fillStyle='rgba(251,191,36,'+(0.9-(ty-10-ey)/26)+')';ctx.fillRect(tx-4+e*4,ey,1.8,1.8)}
- }
- // --- escada "Subir" — saída do andar, no topo do labirinto ---
- // Escada de pedra como no print da versão antiga (canto superior direito,
- // com "Subir ↑" em dourado). Brilha mais forte quando o andar está limpo.
+ });
+ // --- escada, paredes, baús, monstros, pet, jogadores e herói entram na ordenação por Y ---
  if(hero.location!=='city'){
    const st=stairsPos();
-   if(st){
-     const clearedNow=monsters.filter(m=>m.hp>0).length===0;
-     const g2=ctx.createRadialGradient(st.x,st.y-6,4,st.x,st.y-6,52);
-     g2.addColorStop(0,clearedNow?'rgba(250,204,21,.4)':'rgba(148,163,184,.22)');
-     g2.addColorStop(1,'rgba(250,204,21,0)');
-     ctx.fillStyle=g2;ctx.beginPath();ctx.arc(st.x,st.y-6,52,0,7);ctx.fill();
-     // arco de pedra
-     ctx.fillStyle='#4a5866';ctx.beginPath();ctx.arc(st.x,st.y-2,22,Math.PI,0);ctx.fill();
-     ctx.fillStyle='#2e3844';ctx.beginPath();ctx.arc(st.x,st.y-2,15,Math.PI,0);ctx.fill();
-     // degraus da escada (4 degraus subindo)
-     for(let s=0;s<4;s++){
-       const w=30-s*6, y=st.y+14-s*7;
-       ctx.fillStyle=s%2?'#6b7a8c':'#556471';ctx.fillRect(st.x-w/2,y,w,7);
-       ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(st.x-w/2,y,w,2);
-     }
-     // pilares laterais
-     ctx.fillStyle='#3d4753';ctx.fillRect(st.x-24,st.y-8,5,26);ctx.fillRect(st.x+19,st.y-8,5,26);
-     ctx.fillStyle='#facc15';ctx.fillRect(st.x-24,st.y-10,5,3);ctx.fillRect(st.x+19,st.y-10,5,3);
-     // brilho dourado no topo
-     ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=clearedNow?14:6;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(st.x,st.y-26,3.5,0,7);ctx.fill();ctx.restore();
-     ctx.font='bold 12px sans-serif';ctx.textAlign='center';
-     ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText('Subir ↑',st.x,st.y-34);
-     ctx.fillStyle='#facc15';ctx.fillText('Subir ↑',st.x,st.y-34);
-   }
+   if(st)addL(st.y+14,()=>drawStairs(st));
+   // paredes do labirinto: base (pé) em (ty+1)*40 — a parede esconde quem
+   // está atrás dela (ao norte) e fica atrás de quem está na frente (ao sul)
+   for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){if(mazeWallAt(tx,ty))addL((ty+1)*40+4,()=>drawMazeWallTile(tx,ty,fl))}
  }
  // --- baús ---
- for(const c of chests)drawChestSprite(c);
+ for(const c of chests)addL(c.y+10,()=>drawChestSprite(c));
  // --- monstros ---
- for(const m of monsters){if(m.hp<=0)continue;drawMonsterSprite(m)}
+ for(const m of monsters){if(m.hp<=0)continue;addL(m.y+12,()=>drawMonsterSprite(m))}
  // --- pet ---
- drawPetSprite(hero.x-26,hero.y+18);
+ addL(hero.y+25,()=>drawPetSprite(hero.x-26,hero.y+18));
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)}
- // --- herói um pouco menor de novo (0.88x na cidade, 0.80x na torre) ---
- // O tamanho é o multiplicador direto da célula 68x56 da folha: cidade ~60x49px.
+ for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)})}
+ // --- herói ---
  const heroScale=hero.location==='city'?0.88:0.80, heroLabelY=hero.y-(hero.location==='city'?42:40);
- drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});
- ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);
+ addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
+ // Desenha tudo na ordem da profundidade: quem está mais ao sul por cima.
+ layers.sort((a,b)=>a.y-b.y);
+ for(const L of layers)L.fn();
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
  // A cidade NUNCA tem névoa: fica sempre aberta e clara, normal.
  // Na torre, a laje clareada nunca escurece de novo: a chave é por andar
