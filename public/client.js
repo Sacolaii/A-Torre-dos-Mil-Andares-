@@ -77,23 +77,72 @@ function mazeWallAt(tx,ty){
   return !!mazeForFloor(fl,hero.location==='ancestral')[ty][tx];
 }
 // ---- Asas — mesmo conteúdo de src/game.js ----
-// 8 tipos; liberam com 7 ascensões. Cada asa: nível mínimo, % de sucesso,
+// 10 tipos; liberam com 7 ascensões. Cada asa: nível mínimo, % de sucesso,
 // bônus e materiais (Pena, Núcleo, Chaos, Essência, Zen = ouro).
 const WINGS=[ 
- { key: 'asaCeu', name: 'Asa do Céu', icon: '🪽', rarity: 'Comum', level: 10, chance: 0.80, dmgPct: 0.20, hp: 50, mp: 30, def: 12, spdPct: 0.10, cost: { pena: 5, nucleo: 1, chaos: 1, essencia: 0, joia: 0, artefato: 0, zen: 500 }, color: '#f8fafc' }, 
- { key: 'asaAlma', name: 'Asa da Alma', icon: '🪽', rarity: 'Incomum', level: 16, chance: 0.65, dmgPct: 0.38, hp: 90, mp: 60, def: 22, spdPct: 0.14, cost: { pena: 10, nucleo: 2, chaos: 2, essencia: 0, joia: 0, artefato: 0, zen: 1500 }, color: '#67e8f9' }, 
- { key: 'asaChaos', name: 'Asa do Chaos', icon: '🪽', rarity: 'Raro', level: 22, chance: 0.50, dmgPct: 0.65, hp: 140, mp: 100, def: 36, spdPct: 0.18, cost: { pena: 16, nucleo: 6, chaos: 3, essencia: 5, joia: 0, artefato: 0, zen: 3000 }, color: '#ef4444' }, 
- { key: 'asaFenix', name: 'Asa da Fênix', icon: '🔥', rarity: 'Épico', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, joia: 2, artefato: 0, zen: 6000 }, color: '#f97316' }, 
- { key: 'asaDragao', name: 'Asa do Dragão', icon: '🐉', rarity: 'Lendário', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, joia: 5, artefato: 1, zen: 10000 }, color: '#22c55e' }, 
- { key: 'asaCelestial', name: 'Asa Celestial', icon: '✨', rarity: 'Lendário', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, joia: 10, artefato: 3, zen: 16000 }, color: '#facc15' }, 
- { key: 'asaSombria', name: 'Asa Sombria', icon: '🌑', rarity: 'Mítico', level: 110, chance: 1.00, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, diamondPrice: 80, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#a855f7' }, 
- { key: 'asaDivina', name: 'Asa Divina', icon: '👼', rarity: 'Mítico', level: 150, chance: 1.00, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, diamondPrice: 120, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#ffd700' }, 
- { key: 'asaTrovao', name: 'Asa do Trovão', icon: '⚡', rarity: 'Mítico', level: 180, chance: 1.00, dmgPct: 2.60, hp: 900, mp: 650, def: 190, spdPct: 0.45, diamondPrice: 200, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#38bdf8' }, 
- { key: 'asaEterna', name: 'Asa Eterna', icon: '👑', rarity: 'Mítico', level: 200, chance: 1.00, dmgPct: 3.00, hp: 1100, mp: 800, def: 220, spdPct: 0.50, diamondPrice: 300, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#f0abfc' },
+ { key: 'asaCeu', shape: 'feather', color2: '#facc15', name: 'Asa do Céu', icon: '🪽', rarity: 'Comum', level: 10, chance: 0.80, dmgPct: 0.20, hp: 50, mp: 30, def: 12, spdPct: 0.10, cost: { pena: 5, nucleo: 1, chaos: 1, essencia: 0, joia: 0, artefato: 0, zen: 500 }, color: '#f8fafc' }, 
+ { key: 'asaAlma', shape: 'butterfly', color2: '#dbeafe', name: 'Asa da Alma', icon: '🪽', rarity: 'Incomum', level: 16, chance: 0.65, dmgPct: 0.38, hp: 90, mp: 60, def: 22, spdPct: 0.14, cost: { pena: 10, nucleo: 2, chaos: 2, essencia: 0, joia: 0, artefato: 0, zen: 1500 }, color: '#67e8f9' }, 
+ { key: 'asaChaos', shape: 'spiky', color2: '#7f1d1d', name: 'Asa do Chaos', icon: '🪽', rarity: 'Raro', level: 22, chance: 0.50, dmgPct: 0.65, hp: 140, mp: 100, def: 36, spdPct: 0.18, cost: { pena: 16, nucleo: 6, chaos: 3, essencia: 5, joia: 0, artefato: 0, zen: 3000 }, color: '#ef4444' }, 
+ { key: 'asaFenix', shape: 'flame', color2: '#dc2626', name: 'Asa da Fênix', icon: '🔥', rarity: 'Épico', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, joia: 2, artefato: 0, zen: 6000 }, color: '#f97316' }, 
+ { key: 'asaDragao', shape: 'dragon', color2: '#166534', name: 'Asa do Dragão', icon: '🐉', rarity: 'Lendário', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, joia: 5, artefato: 1, zen: 10000 }, color: '#22c55e' }, 
+ { key: 'asaCelestial', shape: 'celestial', color2: '#fff7cc', name: 'Asa Celestial', icon: '✨', rarity: 'Lendário', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, joia: 10, artefato: 3, zen: 16000 }, color: '#facc15' }, 
+ { key: 'asaSombria', shape: 'shadow', color2: '#4c1d95', name: 'Asa Sombria', icon: '🌑', rarity: 'Mítico', level: 110, chance: 1.00, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, diamondPrice: 80, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#a855f7' }, 
+ { key: 'asaDivina', shape: 'angel', color2: '#fffbeb', name: 'Asa Divina', icon: '👼', rarity: 'Mítico', level: 150, chance: 1.00, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, diamondPrice: 120, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#ffd700' }, 
+ { key: 'asaTrovao', shape: 'storm', color2: '#0ea5e9', name: 'Asa do Trovão', icon: '⚡', rarity: 'Mítico', level: 180, chance: 1.00, dmgPct: 2.60, hp: 900, mp: 650, def: 190, spdPct: 0.45, diamondPrice: 200, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#38bdf8' }, 
+ { key: 'asaEterna', shape: 'eternal', color2: '#c026d3', name: 'Asa Eterna', icon: '👑', rarity: 'Mítico', level: 200, chance: 1.00, dmgPct: 3.00, hp: 1100, mp: 800, def: 220, spdPct: 0.50, diamondPrice: 300, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#f0abfc' },
 ];
 const WING_MATS=[['pena','Pena 🪶'],['nucleo','Núcleo 💠'],['chaos','Chaos 🔮'],['essencia','Essência ✨'],['joia','Joia 🔷'],['artefato','Artefato 🏺'],['zen','Zen 🪙']];
 function wingBonusClient(h){const o={dmgPct:0,hp:0,mp:0,def:0,spdPct:0};if(!h||!h.wing)return o;const w=WINGS.find(x=>x.key===h.wing);if(!w)return o;const lvl=(h.wingLevels&&h.wingLevels[h.wing])||1;const m=1+0.05*(lvl-1);o.dmgPct=w.dmgPct*m;o.hp=Math.floor(w.hp*m);o.mp=Math.floor(w.mp*m);o.def=Math.floor(w.def*m);o.spdPct=w.spdPct*m;return o}
 function wingUpCost(lvl){return Math.floor(1000*Math.pow(1.5,(lvl||1)-1))}
+
+// ===== Desenho de cada asa (modelo do print do Magno) =====
+// Cada asa tem o SEU desenho, não um formato genérico: Céu = penas
+// douradas, Alma = borboleta azul clara, Chaos = espinhos vermelhos,
+// Fênix = chamas, Dragão = morcego verde, Celestial = penas radiantes,
+// Sombria = morcego roxo, Divina = anjo branco/dourado, Trovão =
+// raios azuis, Eterna = penas rosa/roxas. O mesmo desenho aparece no
+// painel (SVG) e nas costas do herói (canvas, drawWingShapes).
+function wingSVG(w){
+  const c=w.color||'#fff', c2=w.color2||'#888';
+  const open='<svg viewBox="0 0 120 84" width="84" height="59" xmlns="http://www.w3.org/2000/svg">';
+  const orb=`<circle cx="60" cy="46" r="7" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="3" fill="#fff"/>`;
+  let one='';
+  switch(w.shape||'feather'){
+    case 'butterfly': // borboleta azul clara: 2 lóbulos redondos por lado
+      one=`<ellipse cx="38" cy="26" rx="20" ry="16" fill="${c}" opacity=".85" stroke="#7dd3fc" stroke-width="1.5"/><ellipse cx="40" cy="56" rx="14" ry="11" fill="${c}" opacity=".7" stroke="#7dd3fc" stroke-width="1.5"/><ellipse cx="38" cy="26" rx="9" ry="7" fill="#fff" opacity=".45"/><path d="M56 30 L40 28 M56 52 L42 52" stroke="#38bdf8" stroke-width="1.5" fill="none"/>`;
+      break;
+    case 'spiky': // espinhos vermelhos / demoníacos
+      one=`<path d="M58 48 L22 12 L34 34 L16 30 L30 48 L12 52 L34 58 L26 72 L44 60 L52 74 L58 56 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 48 L30 26 L40 44" stroke="${c2}" stroke-width="1.5" fill="none"/>`;
+      break;
+    case 'flame': // chamas laranja/vermelhas
+      one=`<path d="M56 52 C30 44 22 28 34 14 C38 24 44 26 44 16 C54 26 58 34 58 52 Z" fill="${c}" stroke="${c2}" stroke-width="1.5"/><path d="M56 52 C40 46 36 34 44 26 C48 34 52 40 56 52 Z" fill="#fde68a"/>`;
+      break;
+    case 'dragon': // dragão: membrana de morcego verde, larga
+      one=`<path d="M58 50 L20 18 L34 36 L28 52 L42 46 L46 62 L56 54 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 50 L36 34 M58 50 L44 48" stroke="${c2}" stroke-width="1.2"/>`;
+      break;
+    case 'shadow': // sombria: asa estreita e pontuda, varrida para trás
+      one=`<path d="M58 52 L16 10 L30 34 L24 56 L40 44 L38 68 L50 52 L58 58 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 52 L32 30 M58 52 L40 48" stroke="${c2}" stroke-width="1.2"/>`;
+      break;
+    case 'celestial': // penas radiantes longas, douradas/brancas
+      one=`<ellipse cx="34" cy="30" rx="7" ry="24" fill="${c}" stroke="#fde68a" stroke-width="1" transform="rotate(28 34 30)"/><ellipse cx="44" cy="34" rx="6" ry="20" fill="${c2}" transform="rotate(14 44 34)"/><ellipse cx="52" cy="40" rx="5" ry="15" fill="#fff" opacity=".9"/><circle cx="60" cy="46" r="5" fill="#fde68a"/>`;
+      break;
+    case 'angel': // anjo: penas brancas grandes com borda dourada
+      one=`<ellipse cx="36" cy="30" rx="10" ry="22" fill="${c}" stroke="#facc15" stroke-width="1.5" transform="rotate(24 36 30)"/><ellipse cx="46" cy="36" rx="8" ry="17" fill="#fff" stroke="#facc15" transform="rotate(12 46 36)"/><ellipse cx="53" cy="42" rx="6" ry="12" fill="#fff" opacity=".9"/>`;
+      break;
+    case 'storm': // raios azuis em zigue-zague
+      one=`<path d="M58 52 L30 20 L42 22 L34 6 L56 30 L46 32 L58 52 Z" fill="${c}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M58 52 L44 30 L52 32" stroke="#e0f2fe" stroke-width="1.5" fill="none"/>`;
+      break;
+    case 'eternal': // penas longas rosa/roxas em camadas
+      one=`<ellipse cx="34" cy="30" rx="7" ry="24" fill="${c}" stroke="${c2}" stroke-width="1" transform="rotate(28 34 30)"/><ellipse cx="44" cy="34" rx="6" ry="20" fill="${c2}" transform="rotate(14 44 34)"/><ellipse cx="52" cy="40" rx="5" ry="15" fill="#f0abfc" opacity=".9"/>`;
+      break;
+    default: // feather: penas douradas em leque, como a Asa do Céu do print
+      one=`<ellipse cx="36" cy="28" rx="9" ry="20" fill="${c}" stroke="#f59e0b" stroke-width="1" transform="rotate(30 36 28)"/><ellipse cx="46" cy="32" rx="8" ry="17" fill="${c}" stroke="#f59e0b" transform="rotate(14 46 32)"/><ellipse cx="53" cy="38" rx="6" ry="13" fill="#fff" opacity=".85"/><path d="M36 12 L38 44 M46 18 L47 46" stroke="#f59e0b" stroke-width="1"/>`;
+  }
+  // espelho: desenha o mesmo lado virado (scale -1 em torno de x=60)
+  const other=`<g transform="translate(120,0) scale(-1,1)">${one}</g>`;
+  return open+one+other+orb+'</svg>';
+}
+
 // ---- Skills por classe (aba Magias) — mesmo conteúdo de src/game.js ----
 // 'dmg' = +% de dano por nível; 'def' = +defesa por nível; area = acerta
 // monstros próximos (splash no servidor). O efeito vale em todo ataque,
@@ -274,7 +323,7 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+13*scale,13*scale,4.5*scale,0,0,7);ctx.fill();
   // Asas nas costas do Guerreiro (atrás do sprite da folha).
-  if(st.wing){const _w=WINGS.find(v=>v.key===st.wing);if(_w){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);drawWingShapes(_w.color,st.dir||'down');ctx.restore()}}
+  if(st.wing){const _w=WINGS.find(v=>v.key===st.wing);if(_w){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);drawWingShapes(_w,st.dir||'down');ctx.restore()}}
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
   ctx.drawImage(guerreiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
@@ -672,7 +721,7 @@ function showPet(){
  openPanel('Pet — 4 ascensões',PETS_LIST.map(p=>`<div class="item"><span>${hero.pet===p?'✅ ':''}${p}</span><button onclick="choosePet('${p}')">Escolher</button></div>`).join(''));
 }
 function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
-// ===== Asas (8 tipos, liberam com 7 ascensões) =====
+// ===== Asas (10 tipos, liberam com 7 ascensões) =====
 // Modelo do print do Magno: cada asa mostra o nível mínimo, a % de sucesso,
 // os bônus (dano %, vida, mana, defesa, velocidade %) e os materiais
 // (o que o jogador tem / o que precisa), com o botão "Criar Asa...".
@@ -694,12 +743,33 @@ function showWings(){
  const cards=WINGS.filter(w=>_rarFilter==='Todas'||w.rarity===_rarFilter).map(w=>{
   const isOwned=owned.includes(w.key), isEq=hero.wing===w.key;
   const isMythic=w.rarity==='Mítico';
-  const matHtml=isMythic?`<span style="color:${(hero.diamonds||0)>=(w.diamondPrice||0)?'#4ade80':'#f87171'}">💎 Diamantes ${(hero.diamonds||0)}/${w.diamondPrice||0}</span> · <span style="color:#e6e0f5">Comprada com diamantes — sem materiais, sem chance de falhar</span>`:WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);return `<span style="color:${have>=need?'#4ade80':'#f87171'}">${label} ${have}/${need}</span>`}).join(' · ');
-  const btn=locked?`<button disabled>🔒 Trancada</button>`:isEq?`<button disabled>✅ Equipada</button>`:isOwned?`<button onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:isMythic?`<button onclick="socket.emit('createWing',{key:'${w.key}'})">💎 Comprar — ${w.diamondPrice||0} diamantes</button>`:`<button onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
+  // Materiais em 2 colunas, como no print: ícone + nome + tem/precisa (verde = tem, vermelho = falta).
+  const matCells=isMythic
+    ?`<div class="wing-mat"><span>💎 Diamantes</span><b style="color:${(hero.diamonds||0)>=(w.diamondPrice||0)?'#4ade80':'#f87171'}">${fmt(hero.diamonds||0)}/${w.diamondPrice||0}</b></div><div class="wing-mat"><span>💎 Preço</span><b>sem materiais</b></div>`
+    :WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);const nm=label.replace(/ [^ ]+$/,'');return `<div class="wing-mat"><span>${label}</span><b style="color:${have>=need?'#4ade80':'#f87171'}">${fmt(have)}/${fmt(need)}${need?'x':''}</b></div>`}).join('');
+  // O que falta para criar (linha "Falta: ..." do print).
+  const missing=[];
+  if(hero.level<w.level)missing.push('Nv '+w.level);
+  if(!isMythic)WING_MATS.forEach(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);if(have<need)missing.push(label.replace(/ [^ ]+$/,'')+' x'+need)});
+  if(isMythic&&(hero.diamonds||0)<(w.diamondPrice||0))missing.push('💎 '+(w.diamondPrice||0));
+  if(locked)missing.unshift('7 ascensões');
+  const btn=locked?`<button class="wing-btn" disabled>🔒 Trancada</button>`:isEq?`<button class="wing-btn" disabled>✅ Equipada</button>`:isOwned?`<button class="wing-btn" onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:isMythic?`<button class="wing-btn" onclick="socket.emit('createWing',{key:'${w.key}'})">💎 Comprar — ${w.diamondPrice||0} diamantes</button>`:`<button class="wing-btn" onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
   const rarCol=RAR[w.rarity]||'#fff';
-  return `<div class="up-row${locked?' wing-locked':''} ${isMythic?'glow glow-mitico':''}" style="border-color:${w.color}"><span class="up-ic" style="color:${w.color}">${w.icon}</span><div class="up-info"><b style="color:${w.color}">${locked?'🔒 ':''}${w.name}</b> <span style="color:${rarCol};font-weight:800">· ${w.rarity}</span> · Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%<div class="up-cur">Dano +${Math.round(w.dmgPct*100)}% · Vida +${w.hp} · Mana +${w.mp} · Defesa +${w.def} · Vel +${Math.round(w.spdPct*100)}%</div><div class="up-cur">${matHtml}</div></div>${btn}</div>`;
+  return `<div class="wing-card${locked?' wing-locked':''} ${isMythic?'glow glow-mitico':''}" style="border-color:${w.color}">
+    <div class="wing-head"><div class="wing-name" style="color:${w.color}">${w.name.toUpperCase()}</div><div class="wing-art">${wingSVG(w)}</div></div>
+    <div class="wing-lvl">🔒 Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}% <span style="color:${rarCol}">· ${w.rarity}</span></div>
+    <div class="wing-stats">
+      <div><span>🔮 Dano +${Math.round(w.dmgPct*100)}%</span><span>🛡️ Defesa +${w.def}</span></div>
+      <div><span>❤️ Vida +${w.hp}</span><span>💧 Mana +${w.mp}</span></div>
+      <div><span>🥾 Vel. +${Math.round(w.spdPct*100)}%</span><span>${isEq?'✅ Equipada':isOwned?'🎒 Criada':'🔒 '+(locked?'Trancada':'Disponível')}</span></div>
+    </div>
+    <div class="wing-mats">${matCells}</div>
+    ${btn}
+    ${missing.length?`<div class="wing-missing">Falta: ${missing.join(' · ')}</div>`:''}
+  </div>`;
  }).join('')||'<p class="panel-intro">Nenhuma asa dessa raridade.</p>';
- openPanel('🪽 Asas',lockLine+matLine+curLine+cards);
+ const cardsHtml=`<div class="wing-grid">${cards}</div>`;
+ openPanel('🪽 Asas',lockLine+matLine+curLine+cardsHtml);
 }
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);
@@ -1285,27 +1355,59 @@ function drawHeroBackOrSide(className,C,dir){
 // ===== Asas no herói  — desenhadas nas costas do personagem =====
 // Desenha nas coordenadas locais do herói (origem no centro, escala já aplicada).
 // Bate as asas devagar; de costas elas abrem mais (spread maior).
-function drawWingShapes(color,dir){
-  // Brilho da asa (vista de cima): contorno luminoso na cor da asa.
+// Desenha a asa EQUIPADA nas costas do herói — o MESMO desenho do painel
+// (wingSVG), só que em canvas: cada asa tem o seu formato e as suas cores.
+// w = objeto da asa (WINGS); aceita também só a cor, por compatibilidade.
+function drawWingShapes(w,dir){
+  const wing=(typeof w==='object'&&w)?w:{color:w||'#fff',color2:'#888',shape:'feather'};
+  const color=wing.color, c2=wing.color2||'#888', shape=wing.shape||'feather';
   ctx.save();ctx.shadowColor=color;ctx.shadowBlur=8+Math.sin(Date.now()/300)*4;
   const flap=Math.sin(Date.now()/220)*2.5;
   const spread=dir==='up'?1.2:1;
-  ctx.save();ctx.scale(spread,1);
-  for(const sgn of [-1,1]){
-    ctx.save();
-    ctx.translate(sgn*9,-8);
-    ctx.rotate(sgn*0.45+sgn*flap*0.02);
-    ctx.fillStyle=color;ctx.globalAlpha=.92;
-    ctx.beginPath();ctx.ellipse(0,-6,11,5,0,0,7);ctx.fill();
-    ctx.beginPath();ctx.ellipse(sgn*2,-1,9,4.5,0,0,7);ctx.fill();
-    ctx.beginPath();ctx.ellipse(sgn*3,4,7,4,0,0,7);ctx.fill();
-    ctx.globalAlpha=.45;ctx.fillStyle='#fff';
-    ctx.beginPath();ctx.ellipse(0,-6,5,2.2,0,0,7);ctx.fill();
-    // penas separadas (vista de cima: cada pena da asa aparece)
-    ctx.globalAlpha=.55;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(-4,-10);ctx.lineTo(-6,-2);ctx.moveTo(0,-11);ctx.lineTo(0,-2);ctx.moveTo(4,-10);ctx.lineTo(6,-2);ctx.stroke();
+  // Um lado da asa (esquerda); o outro é espelhado com scale(-1,1).
+  function oneSide(sgn){
+    ctx.save();ctx.translate(sgn*9,-8);ctx.rotate(sgn*0.45+sgn*flap*0.02);
+    ctx.fillStyle=color;ctx.strokeStyle=c2;ctx.lineWidth=1.2;
+    if(shape==='butterfly'){ // borboleta azul clara: lóbulos redondos
+      ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(-sgn*4,-8,13,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-sgn*3,3,9,7,sgn*0.2,0,7);ctx.fill();ctx.stroke();
+      ctx.globalAlpha=.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*4,-8,6,4,sgn*0.3,0,7);ctx.fill();
+    }else if(shape==='spiky'){ // espinhos vermelhos
+      ctx.globalAlpha=.95;ctx.beginPath();
+      ctx.moveTo(0,6);ctx.lineTo(-sgn*16,-12);ctx.lineTo(-sgn*8,-2);ctx.lineTo(-sgn*18,-4);ctx.lineTo(-sgn*8,2);ctx.lineTo(-sgn*12,10);ctx.lineTo(-sgn*2,6);ctx.closePath();ctx.fill();ctx.stroke();
+    }else if(shape==='flame'){ // chamas
+      ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(0,6);
+      ctx.bezierCurveTo(-sgn*14,0,-sgn*12,-14,-sgn*6,-10);ctx.bezierCurveTo(-sgn*8,-4,-sgn*4,-2,0,-8);
+      ctx.bezierCurveTo(-sgn*2,-2,0,0,0,6);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.globalAlpha=.8;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(-sgn*4,0,4,6,sgn*0.3,0,7);ctx.fill();
+    }else if(shape==='dragon'){ // dragão: membrana de morcego larga
+      ctx.globalAlpha=.92;ctx.beginPath();
+      ctx.moveTo(0,4);ctx.lineTo(-sgn*17,-10);ctx.lineTo(-sgn*10,0);ctx.lineTo(-sgn*14,6);ctx.lineTo(-sgn*6,4);ctx.lineTo(-sgn*8,12);ctx.lineTo(0,8);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.globalAlpha=.5;ctx.strokeStyle=c2;ctx.beginPath();ctx.moveTo(-sgn*2,2);ctx.lineTo(-sgn*12,-6);ctx.moveTo(-sgn*2,4);ctx.lineTo(-sgn*10,4);ctx.stroke();
+    }else if(shape==='shadow'){ // sombria: asa estreita e pontuda
+      ctx.globalAlpha=.92;ctx.beginPath();
+      ctx.moveTo(0,6);ctx.lineTo(-sgn*18,-14);ctx.lineTo(-sgn*10,-2);ctx.lineTo(-sgn*14,8);ctx.lineTo(-sgn*6,4);ctx.lineTo(-sgn*8,14);ctx.lineTo(0,8);ctx.closePath();ctx.fill();ctx.stroke();
+    }else if(shape==='storm'){ // raios em zigue-zague
+      ctx.globalAlpha=.95;ctx.beginPath();
+      ctx.moveTo(0,6);ctx.lineTo(-sgn*12,-12);ctx.lineTo(-sgn*6,-10);ctx.lineTo(-sgn*14,-20);ctx.lineTo(-sgn*2,-6);ctx.lineTo(-sgn*6,-2);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.globalAlpha=.7;ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(-sgn*4,-2);ctx.lineTo(-sgn*8,-10);ctx.stroke();
+    }else if(shape==='angel'){ // anjo: penas brancas grandes, borda dourada
+      ctx.globalAlpha=.95;ctx.fillStyle='#fff';ctx.strokeStyle='#facc15';
+      ctx.beginPath();ctx.ellipse(-sgn*6,-6,7,13,sgn*0.5,0,7);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-sgn*3,0,6,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-sgn*1,5,4,7,0,0,7);ctx.fill();
+    }else{ // feather / celestial / eternal: penas em leque
+      ctx.globalAlpha=.92;
+      ctx.beginPath();ctx.ellipse(-sgn*7,-6,6,12,sgn*0.5,0,7);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-sgn*4,0,5,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-sgn*1,5,4,7,0,0,7);ctx.fill();
+      ctx.globalAlpha=.6;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(-sgn*8,-14);ctx.lineTo(-sgn*6,-2);ctx.moveTo(-sgn*4,-12);ctx.lineTo(-sgn*3,2);ctx.stroke();
+    }
     ctx.restore();
   }
+  ctx.save();ctx.scale(spread,1);
+  oneSide(-1);oneSide(1);
   ctx.restore();ctx.restore();
 }
 function drawHeroSprite(x,y,className,scale,glow,state){
@@ -1322,7 +1424,7 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(0,13,18,6,0,0,7);ctx.stroke();ctx.restore()}
   // Asas nas costas (atrás do corpo, antes do desenho da frente/costas/perfil).
   const _wk=(state&&state.wing)||(glow&&hero?hero.wing:null);
-  if(_wk){const _w=WINGS.find(v=>v.key===_wk);if(_w)drawWingShapes(_w.color,(state&&state.dir)||'down')}
+  if(_wk){const _w=WINGS.find(v=>v.key===_wk);if(_w)drawWingShapes(_w,(state&&state.dir)||'down')}
   // ===== Virar para os 4 lados =====
   // Era o bug do Magno: as classes desenhadas em canvas SEMPRE mostravam a
   // frente, mesmo andando para cima, para a direita ou para a esquerda — ele
