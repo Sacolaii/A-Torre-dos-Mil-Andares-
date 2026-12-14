@@ -5,15 +5,30 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
+const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const { Server } = require('socket.io');
 const G = require('./src/game');
+// Versão do app (public/version.json) — o cliente compara e recarrega quando muda.
+let APP_VERSION = { version: '2026-12-14-v3', build: 3 };
+try { const v = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'version.json'), 'utf8')); if (v && v.version) APP_VERSION = v; } catch (e) {}
 
 const PORT = process.env.PORT || 10000;
 const SECRET = process.env.SESSION_SECRET || 'torre-dev-secret-troque-no-render';
 const app = express();
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Arquivos do jogo NÃO podem ficar em cache do navegador/instalado:
+// senão o app instalado abre a versão velha. HTML/JS/CSS/JSON/manifest/sw
+// sempre no-store; ícones podem ficar em cache curto.
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, filePath) => {
+    if (/\.(html|js|css|json)$/.test(filePath) || filePath.endsWith('sw.js')) {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+    }
+  }
+}));
 
 // ---------- Banco (Postgres ou memória) ----------
 let pool = null;
@@ -95,7 +110,8 @@ app.get('/api/hero', authMw, async (req, res) => res.json({ hero: await loadHero
 app.post('/api/save', authMw, async (req, res) => { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); });
 app.get('/api/ranking', async (req, res) => res.json({ ranking: await computeRanking() }));
 app.get('/api/health', (req, res) => res.json({ ok: true, db: pool ? 'postgres' : 'memoria', players: online.size, resetAt: serverResetAt }));
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('/api/version', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'); res.json(APP_VERSION); });
+app.get('*', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'); res.sendFile(path.join(__dirname, 'public', 'index.html')); });
 
 async function computeRanking() {
   let heroes = [];

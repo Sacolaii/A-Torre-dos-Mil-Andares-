@@ -167,9 +167,49 @@ function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);
 }
 // ===== Tela cheia + instalar (PWA) =====
+// ===== Tela cheia + instalar (PWA) + ATUALIZAÇÃO AUTOMÁTICA =====
+// O app instalado antes ficava na versão velha porque o service worker antigo
+// servia o cache. Agora: ao abrir, o cliente checa /api/version (no-store) e,
+// se a versão do servidor mudou, mostra "Nova versão disponível" e recarrega
+// sozinho. O service worker novo também assume na hora (skipWaiting).
 let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
+let _swReloading=false;
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('/sw.js').then(reg=>{
+      reg.update();
+      setInterval(()=>reg.update(),60000);
+      reg.addEventListener('updatefound',()=>{
+        const nw=reg.installing; if(!nw) return;
+        nw.addEventListener('statechange',()=>{
+          if(nw.state==='installed' && navigator.serviceWorker.controller){
+            toast('Nova versão disponível – atualizando...');
+            setTimeout(()=>nw.postMessage({type:'SKIP_WAITING'}),400);
+          }
+        });
+      });
+    }).catch(()=>{});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloading)return;_swReloading=true;location.reload()});
+}
+let _seenVersion=localStorage.getItem('torre_seen_version')||'';
+async function checkAppVersion(){
+  try{
+    const r=await fetch('/api/version',{cache:'no-store'});
+    const j=await r.json(); if(!j.version) return;
+    if(!_seenVersion){_seenVersion=j.version;localStorage.setItem('torre_seen_version',j.version);return}
+    if(j.version!==_seenVersion){
+      _seenVersion=j.version;localStorage.setItem('torre_seen_version',j.version);
+      toast('Nova versão disponível – atualizando...');
+      setTimeout(()=>location.reload(),1200);
+    }
+  }catch(e){}
+}
+checkAppVersion();
+setInterval(checkAppVersion,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAppVersion()});
+window.addEventListener('focus',checkAppVersion);
 function toggleFullscreen(){
  const el=document.documentElement;
  if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
@@ -245,7 +285,7 @@ function admBan(){const t=admVal('admTarget5');if(!t){toast('Digite o jogador.')
 let admResetArmed=false;
 function admReset(){if(!admResetArmed){admResetArmed=true;const b=document.getElementById('admResetBtn');if(b)b.textContent='CONFIRMAR RESET — todos voltam ao andar 1';toast('Toque de novo para CONFIRMAR o reset.');setTimeout(()=>{admResetArmed=false;const b2=document.getElementById('admResetBtn');if(b2)b2.textContent='Resetar servidor'},5000);return}admResetArmed=false;socket.emit('admin',{cmd:'resetServer',confirm:true});closePanel()}
 
-function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p><div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button></div>`)}
+function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p><p>Atualização: o jogo instalado busca a versão nova sozinho ao abrir. Se não atualizar, toque abaixo:</p><div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button><button onclick="checkAppVersion();toast('Verificando atualização...')">↻ Verificar atualização</button></div>`)}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 // ===== Chat: só o ícone 💬 na tela. Tocar abre o painel; mensagem nova com ele fechado soma no selo. =====
