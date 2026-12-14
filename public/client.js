@@ -7,6 +7,7 @@ function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
 let cam={x:0,y:0,zoom:0.56};
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
+function isAdmin(){return !!hero && String(hero.username).toLowerCase()==='sacola'}
 const RAR={Normal:'#bdc3c7',Incomum:'#2ecc71',Raro:'#3b82f6','Épico':'#a855f7','Lendário':'#f59e0b','Mítico':'#ef4444',Divino:'#ffd700'};
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
@@ -36,7 +37,9 @@ function connect(){
  socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m){m.hp=d.hp;addFloater(m.x,m.y-28,'-'+d.dmg,'#ff8080')}});
  socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
- socket.on('chat',m=>{const l=document.getElementById('chatlog');l.innerHTML+=`<div><b>${m.from}:</b> ${m.text.replace(/</g,'&lt;')}</div>`;l.scrollTop=9999});
+ socket.on('chat',m=>{const l=document.getElementById('chatlog');const who=m.isAdmin?`<b class="chat-adm">✦ ADM ${m.from}</b>`:`<b>${m.from}</b>`;l.innerHTML+=`<div>${who}: ${m.text.replace(/</g,'&lt;')}</div>`;l.scrollTop=9999});
+ socket.on('adminResult',d=>{toast(d.msg||'Feito.');if(d.msg)renderHero()});
+ socket.on('adminHero',d=>{showAdminItems(d.target,d.hero)});
  socket.on('ranking',r=>{window._ranking=r});
  socket.on('toast',toast);
  socket.on('levelUp',d=>{toast('🎉 Parabéns, '+d.name+'! ⭐ Level up!')});
@@ -47,6 +50,9 @@ function connect(){
 function renderHero(){
  if(!hero)return;
  document.getElementById('hName').textContent=hero.username;
+ document.getElementById('hName').classList.toggle('adm',isAdmin());
+ document.getElementById('admBadge').style.display=isAdmin()?'inline-block':'none';
+ document.getElementById('admBtn').style.display=isAdmin()?'flex':'none';
  document.getElementById('hClass').textContent=hero.className;
  document.getElementById('hClassIcon').textContent=(CLASSES[hero.className]||{}).e||'🛡️';
  document.getElementById('hGold').textContent=fmt(hero.gold);
@@ -83,7 +89,7 @@ function goCity(){socket.emit('goCity');auto=false;updateAutoBtn()}
 function toggleAuto(){auto=!auto;updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
 function openMenu(){
  openPanel('☰ Menu',`<div class="tabs">
- <button onclick="goCity();closePanel()">🏰 Cidade</button><button onclick="showHero()">Herói</button><button onclick="showBag()">Mochila</button><button onclick="showZodiac()">Zodíaco</button><button onclick="showRanking()">Ranking</button><button onclick="showFloors()">Andares Liberados</button><button onclick="showForge()">Forja (andar 55)</button><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button><button onclick="showSeraphina()">Seraphina ✦ Ascensão</button><button onclick="showConfig()">Config / Publicar</button></div>`);
+ ${isAdmin()?`<button onclick="showAdmin()" style="background:#7f1d1d;border:1px solid #f5c542">👑 ADM</button>`:''}<button onclick="goCity();closePanel()">🏰 Cidade</button><button onclick="showHero()">Herói</button><button onclick="showBag()">Mochila</button><button onclick="showZodiac()">Zodíaco</button><button onclick="showRanking()">Ranking</button><button onclick="showFloors()">Andares Liberados</button><button onclick="showForge()">Forja (andar 55)</button><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button><button onclick="showSeraphina()">Seraphina ✦ Ascensão</button><button onclick="showConfig()">Config / Publicar</button></div>`);
 }
 function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
@@ -107,6 +113,48 @@ function showFriends(){openPanel('Amigos',`<p>Online agora: ${Object.keys(player
 function addFriend(){const n=document.getElementById('fname').value.trim();if(!n)return;hero.friends.push(n);socket.emit('save',{hero});toast('Pedido enviado para '+n)}
 function showSeraphina(){openPanel('Seraphina ✦ Guardiã da Ascensão',hero.location==='city'?`<p>Para ascender, precisa do nível 200. Você está no nível ${hero.level}.</p><button onclick="ascend()">Ascender agora</button><p>Ascensão reseta o nível e dá pontos de zodíaco a partir da 6ª ascensão.</p>`:'<p>Seraphina só está na cidade. Use o botão 🏰 Cidade.</p>')}
 function ascend(){socket.emit('ascend')}
+
+const ADM_SLOTS=['Elmo','Peito','Luvas','Botas','Arma','Escudo','Amuleto','Anel','Capa'];
+function admVal(id){const e=document.getElementById(id);return e?e.value.trim():''}
+function showAdmin(){
+ if(!isAdmin()){toast('Só o ADM (sacola) entra aqui.');return}
+ openPanel('👑 ADM — SacoLa',`
+ <p style="color:#f5c542">Só a conta <b>sacola</b> vê este painel. Todos os comandos são checados no servidor.</p>
+ <div class="adm-sec"><h3>🗡️ Criar item e dar para um jogador</h3>
+ <input id="admTarget1" placeholder="Jogador (vazio = você)" value="${hero.username}">
+ <select id="admRarity">${Object.keys(RAR).map(r=>`<option>${r}</option>`).join('')}</select>
+ <select id="admSlot">${ADM_SLOTS.map(s=>`<option>${s}</option>`).join('')}</select>
+ <input id="admPower" type="number" value="100" min="1" max="100000" placeholder="Poder">
+ <button onclick="admCreate()">Criar item e dar</button></div>
+ <div class="adm-sec"><h3>🪙 Dar ouro</h3>
+ <input id="admTarget2" placeholder="Jogador"><input id="admGold" type="number" value="10000" min="1" placeholder="Quantidade">
+ <button onclick="admGive('giveGold','admTarget2','admGold')">Dar ouro</button></div>
+ <div class="adm-sec"><h3>💎 Dar diamantes</h3>
+ <input id="admTarget3" placeholder="Jogador"><input id="admGems" type="number" value="100" min="1" placeholder="Quantidade">
+ <button onclick="admGive('giveGems','admTarget3','admGems')">Dar diamantes</button></div>
+ <div class="adm-sec"><h3>🗑️ Remover item de um jogador</h3>
+ <input id="admTarget4" placeholder="Jogador"><button onclick="admLoadItems()">Carregar itens dele</button>
+ <div id="admItems"><p>Carregue os itens para ver a mochila dele.</p></div></div>
+ <div class="adm-sec adm-danger"><h3>⛔ Banir conta</h3>
+ <input id="admTarget5" placeholder="Jogador a banir"><button onclick="admBan()">Banir conta</button>
+ <p style="font-size:12px;color:#aaa">Bane a conta: não entra mais e, se estiver online, é expulso na hora.</p></div>
+ <div class="adm-sec adm-danger"><h3>🔄 Resetar o servidor</h3>
+ <p style="font-size:12px">Volta todos os heróis online para a cidade (andar 1) e limpa as salas. O banco NÃO é apagado.</p>
+ <button id="admResetBtn" onclick="admReset()">Resetar servidor</button></div>`);
+}
+function showAdminItems(target,h){
+ const el=document.getElementById('admItems');if(!el)return;
+ el.innerHTML=(h.inventory||[]).map(it=>`<div class="item"><span>${it.name} · ${it.rarity} · poder ${it.power}</span><button onclick="admRemove('${target}','${it.id}')">Remover</button></div>`).join('')||'<p>Mochila vazia.</p>';
+}
+function admCreate(){socket.emit('admin',{cmd:'createItem',target:admVal('admTarget1')||hero.username,rarity:admVal('admRarity'),slot:admVal('admSlot'),power:admVal('admPower')})}
+function admGive(cmd,tid,aid){const t=admVal(tid);if(!t){toast('Digite o jogador.');return}socket.emit('admin',{cmd,target:t,amount:admVal(aid)})}
+function admLoadItems(){const t=admVal('admTarget4');if(!t){toast('Digite o jogador.');return}socket.emit('admin',{cmd:'getHero',target:t})}
+function admRemove(target,itemId){socket.emit('admin',{cmd:'removeItem',target,itemId});setTimeout(admLoadItems,600)}
+let admBanArmed=false;
+function admBan(){const t=admVal('admTarget5');if(!t){toast('Digite o jogador.');return}if(!admBanArmed){admBanArmed=true;toast('Toque de novo para CONFIRMAR o ban de '+t);setTimeout(()=>admBanArmed=false,5000);return}admBanArmed=false;socket.emit('admin',{cmd:'ban',target:t})}
+let admResetArmed=false;
+function admReset(){if(!admResetArmed){admResetArmed=true;const b=document.getElementById('admResetBtn');if(b)b.textContent='CONFIRMAR RESET — todos voltam ao andar 1';toast('Toque de novo para CONFIRMAR o reset.');setTimeout(()=>{admResetArmed=false;const b2=document.getElementById('admResetBtn');if(b2)b2.textContent='Resetar servidor'},5000);return}admResetArmed=false;socket.emit('admin',{cmd:'resetServer',confirm:true});closePanel()}
+
 function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p>`)}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});

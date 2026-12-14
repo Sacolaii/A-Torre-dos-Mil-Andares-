@@ -24,12 +24,19 @@ if (process.env.DATABASE_URL) {
   } catch (e) { console.log('pg indisponível, usando memória:', e.message); }
 }
 const mem = { accounts: new Map(), heroes: new Map(), guilds: new Map(), trades: new Map() };
+// ---------- ADM: só a conta 'sacola' (case-insensitive) é admin. Nunca confie no cliente. ----------
+const ADMIN_USER = 'sacola';
+const isAdmin = (u) => String(u || '').toLowerCase() === ADMIN_USER;
+const banned = new Set();
+let serverResetAt = null;
 async function dbInit() {
   if (!pool) return;
   try {
     await pool.query(`CREATE TABLE IF NOT EXISTS accounts (id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, passhash TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS heroes (account_id INT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, data JSONB NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW());
-    CREATE TABLE IF NOT EXISTS guilds (id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, leader TEXT NOT NULL, members JSONB NOT NULL DEFAULT '[]', power INT NOT NULL DEFAULT 0);`);
+    CREATE TABLE IF NOT EXISTS guilds (id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, leader TEXT NOT NULL, members JSONB NOT NULL DEFAULT '[]', power INT NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS banned (username TEXT PRIMARY KEY);`);
+    const br = await pool.query('SELECT username FROM banned'); br.rows.forEach(r => banned.add(String(r.username).toLowerCase()));
     console.log('Postgres pronto');
   } catch (e) { console.log('Postgres falhou, usando memória:', e.message); pool = null; }
 }
@@ -66,6 +73,7 @@ async function findAccount(username) {
 app.post('/api/register', async (req, res) => {
   const { username, password, className } = req.body || {};
   if (!username || !password || password.length < 4) return res.status(400).json({ error: 'Usuário e senha (mín. 4) obrigatórios.' });
+  if (banned.has(String(username).toLowerCase())) return res.status(403).json({ error: 'Essa conta está banida.' });
   if (!G.CLASSES[className]) return res.status(400).json({ error: 'Classe inválida.' });
   if (await findAccount(username)) return res.status(400).json({ error: 'Esse usuário já existe.' });
   const hash = await bcrypt.hash(password, 10);
@@ -75,6 +83,7 @@ app.post('/api/register', async (req, res) => {
 });
 app.post('/api/login', async (req, res) => {
   const { username, password } = req.body || {};
+  if (banned.has(String(username).toLowerCase())) return res.status(403).json({ error: 'Essa conta está banida.' });
   const acc = await findAccount(username);
   if (!acc || !(await bcrypt.compare(password, acc.passhash))) return res.status(401).json({ error: 'Usuário ou senha errados.' });
   let hero = await loadHero(username);
@@ -85,7 +94,7 @@ function authMw(req, res, next) { const u = userFromToken(req.headers.authorizat
 app.get('/api/hero', authMw, async (req, res) => res.json({ hero: await loadHero(req.user) }));
 app.post('/api/save', authMw, async (req, res) => { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); });
 app.get('/api/ranking', async (req, res) => res.json({ ranking: await computeRanking() }));
-app.get('/api/health', (req, res) => res.json({ ok: true, db: pool ? 'postgres' : 'memoria', players: online.size }));
+app.get('/api/health', (req, res) => res.json({ ok: true, db: pool ? 'postgres' : 'memoria', players: online.size, resetAt: serverResetAt }));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 async function computeRanking() {
@@ -138,7 +147,24 @@ function gainXp(hero, amount) {
   while (hero.xp >= G.xpForLevel(hero.level)) { hero.xp -= G.xpForLevel(hero.level); hero.level++; leveled = true; hero.maxHp += 8; hero.hp = hero.maxHp; hero.maxMp += 4; hero.mp = hero.maxMp; }
   return leveled;
 }
-io.use((socket, next) => { const u = userFromToken(socket.handshake.auth?.token); if (!u) return next(new Error('login')); socket.username = u; next(); });
+io.use((socket, next) => { const u = userFromToken(socket.handshake.auth?.token); if (!u) return next(new Error('login')); if (banned.has(String(u).toLowerCase())) return next(new Error('banido')); socket.username = u; next(); });
+
+// ---------- Comandos ADM (só 'sacola', checado no servidor) ----------
+function onlineSock(target) { for (const [id, p] of online) if (p.username.toLowerCase() === String(target).toLowerCase()) return { id, p }; return null; }
+async function loadAnyHero(target) { const o = onlineSock(target); if (o) return o.p.hero; return loadHero(target); }
+async function persistHero(target, hero) {
+  const o = onlineSock(target);
+  await saveHero(target, hero);
+  if (o) io.to(o.id).emit('hero', hero);
+}
+async function banAccount(target) {
+  const low = String(target).toLowerCase();
+  banned.add(low);
+  if (pool) { try { await pool.query('INSERT INTO banned(username) VALUES($1) ON CONFLICT DO NOTHING', [low]); } catch (e) { console.log('ban persist falhou:', e.message); } }
+  const o = onlineSock(target);
+  if (o) { io.to(o.id).emit('toast', 'Sua conta foi banida pelo ADM.'); io.to(o.id).disconnectSockets(true); }
+}
+
 io.on('connection', async (socket) => {
   const username = socket.username;
   let hero = await loadHero(username);
@@ -184,7 +210,7 @@ io.on('connection', async (socket) => {
   });
   socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; const item = makeItem(hero, G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(item); io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('toast', 'Baú aberto! +' + gold + ' ouro e 1 item.'); });
   socket.on('chat', (d) => {
-    const msg = { from: username, text: String(d.text || '').slice(0, 200), channel: d.channel || 'global', to: d.to || null, at: Date.now() };
+    const msg = { from: username, text: String(d.text || '').slice(0, 200), channel: d.channel || 'global', to: d.to || null, at: Date.now(), isAdmin: isAdmin(username) };
     if (msg.channel === 'private' && msg.to) { for (const [id, q] of online) if (q.username === msg.to) io.to(id).emit('chat', msg); socket.emit('chat', msg); }
     else if (msg.channel === 'guild') { for (const [id, q] of online) if (q.hero.guild === hero.guild) io.to(id).emit('chat', msg); }
     else io.emit('chat', msg);
@@ -205,6 +231,67 @@ io.on('connection', async (socket) => {
     hero.ascensions++; hero.level = 1; hero.xp = 0;
     if (hero.ascensions >= 6) hero.zodiacPoints++;
     saveHero(username, hero); socket.emit('hero', hero); socket.emit('toast', 'Ascensão ' + hero.ascensions + ' feita com Seraphina!');
+  });
+  socket.on('admin', async (d) => {
+    if (!isAdmin(username)) return socket.emit('toast', 'Sem permissão de ADM.');
+    const cmd = d.cmd, target = String(d.target || username).trim();
+    try {
+      if (cmd === 'getHero') {
+        const h = await loadAnyHero(target);
+        if (!h) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        return socket.emit('adminHero', { target, hero: h });
+      }
+      if (cmd === 'createItem' || cmd === 'giveItem') {
+        const rarity = G.RARITIES[d.rarity] ? d.rarity : 'Raro';
+        const slot = G.SLOTS.includes(d.slot) ? d.slot : 'Arma';
+        const power = Math.max(1, Math.min(100000, parseInt(d.power, 10) || 50));
+        const h = await loadAnyHero(target);
+        if (!h) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        if ((h.inventory || []).length >= 40) return socket.emit('toast', 'Mochila de ' + target + ' cheia (40).');
+        const item = { id: 'adm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: rarity + ' ' + slot + ' ADM', slot, rarity, power, plus: 0 };
+        h.inventory.push(item); await persistHero(target, h);
+        return socket.emit('adminResult', { ok: true, msg: 'Item ' + item.name + ' (poder ' + power + ') dado para ' + target + '.' });
+      }
+      if (cmd === 'giveGold' || cmd === 'giveGems') {
+        const amount = Math.max(1, Math.min(1000000000, parseInt(d.amount, 10) || 0));
+        if (!amount) return socket.emit('toast', 'Quantidade inválida.');
+        const h = await loadAnyHero(target);
+        if (!h) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        if (cmd === 'giveGold') h.gold = (h.gold || 0) + amount; else h.stones = (h.stones || 0) + amount;
+        await persistHero(target, h);
+        return socket.emit('adminResult', { ok: true, msg: (cmd === 'giveGold' ? amount + ' de ouro' : amount + ' diamantes 💎') + ' dados para ' + target + '.' });
+      }
+      if (cmd === 'removeItem') {
+        const h = await loadAnyHero(target);
+        if (!h) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        const before = (h.inventory || []).length;
+        h.inventory = (h.inventory || []).filter(x => x.id !== d.itemId);
+        if (h.inventory.length === before) return socket.emit('toast', 'Item não encontrado na mochila de ' + target + '.');
+        await persistHero(target, h);
+        return socket.emit('adminResult', { ok: true, msg: 'Item removido de ' + target + '.' });
+      }
+      if (cmd === 'ban') {
+        if (isAdmin(target)) return socket.emit('toast', 'Não dá para banir o ADM.');
+        await banAccount(target);
+        return socket.emit('adminResult', { ok: true, msg: 'Conta ' + target + ' banida.' });
+      }
+      if (cmd === 'resetServer') {
+        if (!d.confirm) return socket.emit('toast', 'Confirme o reset do servidor.');
+        serverResetAt = Date.now();
+        rooms.clear();
+        for (const [id, p] of online) {
+          p.hero.floor = 1; p.hero.returnFloor = 1; p.hero.ancestralFloor = 0;
+          p.hero.location = 'city'; p.hero.x = 400; p.hero.y = 300; p.x = 400; p.y = 300; p.room = 'city';
+          p.hero.hp = p.hero.maxHp; p.hero.mp = p.hero.maxMp;
+          await saveHero(p.username, p.hero);
+          io.to(id).emit('floor', { hero: p.hero, room: roomMonsters('city') });
+          io.to(id).emit('hero', p.hero);
+        }
+        io.emit('chat', { from: 'Sistema', text: '⚠️ Servidor reiniciado pelo ADM: todos voltaram para a cidade (andar 1).', channel: 'global', to: null, at: Date.now(), isAdmin: false });
+        return socket.emit('adminResult', { ok: true, msg: 'Servidor resetado: heróis online voltaram ao andar 1 / cidade. O banco NÃO foi apagado.' });
+      }
+      return socket.emit('toast', 'Comando ADM desconhecido.');
+    } catch (e) { console.log('admin erro:', e.message); socket.emit('toast', 'Erro no comando ADM.'); }
   });
   socket.on('disconnect', async () => { online.delete(socket.id); socket.to(room).emit('playerLeave', { username }); await saveHero(username, hero); });
 });
