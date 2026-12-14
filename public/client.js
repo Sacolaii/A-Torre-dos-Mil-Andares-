@@ -5,6 +5,62 @@ let cleared=new Set(JSON.parse(localStorage.getItem('torre_cleared')||'[]'));
 let floaters=[];
 function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
 let cam={x:0,y:0,zoom:0.72};
+// ---- Labirinto: um por andar, igual ao do servidor (src/game.js) ----
+// Mesma seed, mesmo DFS, mesma grade 20x12 — cliente e servidor desenham
+// e validam o MESMO labirinto. 1 = parede, 0 = chão. Entrada: laje (11,11).
+const FLOOR_NAMES=['Andar da Lua','Andar Noturno','Andar das Sombras','Andar do Fogo','Andar do Gelo','Andar da Floresta','Andar do Vento','Andar da Tempestade','Andar do Cristal','Andar do Abismo','Andar da Luz','Andar do Trovão','Andar da Névoa','Andar do Deserto','Andar do Mar','Andar da Montanha','Andar do Espelho','Andar do Silêncio','Andar do Caos','Andar da Aurora'];
+function floorName(floor){return FLOOR_NAMES[((floor-1)%FLOOR_NAMES.length+FLOOR_NAMES.length)%FLOOR_NAMES.length]}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MAZE_SPAWN={x:460,y:460};
+const _mazeCache=new Map();
+function mazeForFloor(floor,ancestral){
+  const key=(ancestral?'a':'t')+floor;
+  if(_mazeCache.has(key))return _mazeCache.get(key);
+  const rng=mulberry32(((ancestral?100000+floor:floor)*2654435761)>>>0);
+  const walls=[];for(let y=0;y<12;y++)walls.push(new Array(20).fill(1));
+  const visited=[];for(let y=0;y<6;y++)visited.push(new Array(10).fill(false));
+  const stack=[[5,5]];visited[5][5]=true;walls[11][11]=0;
+  while(stack.length){
+    const cur=stack[stack.length-1],cx=cur[0],cy=cur[1],nb=[];
+    if(cx>0&&!visited[cy][cx-1])nb.push([cx-1,cy]);
+    if(cx<9&&!visited[cy][cx+1])nb.push([cx+1,cy]);
+    if(cy>0&&!visited[cy-1][cx])nb.push([cx,cy-1]);
+    if(cy<5&&!visited[cy+1][cx])nb.push([cx,cy+1]);
+    if(!nb.length){stack.pop();continue}
+    const n=nb[Math.floor(rng()*nb.length)],nx=n[0],ny=n[1];
+    walls[cy+ny+1][cx+nx+1]=0;walls[2*ny+1][2*nx+1]=0;visited[ny][nx]=true;stack.push([nx,ny]);
+  }
+  _mazeCache.set(key,walls);return walls;
+}
+function mazeHitsWall(walls,x,y,r){
+  const pts=[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
+  for(const p of pts){const tx=Math.floor(p[0]/40),ty=Math.floor(p[1]/40);if(tx<0||tx>=20||ty<0||ty>=12)return true;if(walls[ty][tx])return true}
+  return false;
+}
+function mazeWallAt(tx,ty){
+  if(!hero||hero.location==='city')return false;
+  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
+  return !!mazeForFloor(fl,hero.location==='ancestral')[ty][tx];
+}
+// Se o herói salvo estiver dentro de uma parede (ex.: save antigo em (400,420),
+// que no labirinto novo é parede), volta para a entrada do labirinto.
+function snapHeroToMaze(){
+  if(!hero||hero.location==='city')return;
+  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
+  if(mazeHitsWall(mazeForFloor(fl,hero.location==='ancestral'),hero.x,hero.y,13)){hero.x=MAZE_SPAWN.x;hero.y=MAZE_SPAWN.y}
+}
+// Névoa salva no SERVIDOR (hero.cleared, por andar) + no aparelho.
+// Ao entrar, junta o que o servidor tem com o que o aparelho tem — por isso
+// um andar já aberto continua aberto para sempre, mesmo trocando de aparelho
+// ou apagando o save local: o servidor devolve as lajes clareadas.
+function mergeClearedFromHero(){
+  if(!hero||!hero.cleared)return;
+  let changed=false;
+  for(const fk of Object.keys(hero.cleared)){
+    for(const tile of (hero.cleared[fk]||[])){const k=fk+':'+tile;if(!cleared.has(k)){cleared.add(k);changed=true}}
+  }
+  if(changed)localStorage.setItem('torre_cleared',JSON.stringify([...cleared]));
+}
 // Zoom da câmera: cidade bem mais perto (0.95x) para encher a tela, torre 0.72x
 // (antes era 0.56x fixo — por isso a cidade parecia um quadradinho no meio da tela).
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -230,8 +286,8 @@ function resize(){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHe
 addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
- socket.on('init',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);renderHero();toast('Bem-vindo, '+hero.username+'!')});
- socket.on('floor',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor);toast(f)});
+ socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);renderHero();toast('Bem-vindo, '+hero.username+'!')});
+ socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
  socket.on('hero',h=>{hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
  socket.on('playerMove',p=>{const q=players[p.username];if(q){const dx=p.x-q.x,dy=p.y-q.y;if(dx||dy){q._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');q._moving=true;q._lastMove=Date.now()}q.x=p.x;q.y=p.y}});
@@ -264,7 +320,7 @@ function renderHero(){
  document.getElementById('hpText').textContent='HP '+Math.floor(hero.hp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxHp).toLocaleString('pt-BR');
  document.getElementById('mpText').textContent='MP '+Math.floor(hero.mp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxMp).toLocaleString('pt-BR');
  document.getElementById('xpText').textContent='XP '+xpPct.toFixed(1).replace('.',',')+'%';
- document.getElementById('place').textContent=(hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor))+' ▾';
+ document.getElementById('place').textContent=(hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor))))+' ▾';
  const boss=monsters.find(m=>m.boss&&m.hp>0);
  document.getElementById('bossbar').style.display=boss?'block':'none';
  if(boss){document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
@@ -456,7 +512,7 @@ function installApp(){
  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;return}
  openPanel('Instalar o jogo',`<p>Para deixar o jogo na tela inicial e abrir em tela cheia:</p><p><b>Android (Chrome):</b> toque nos ⋮ do navegador → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p><p><b>iPhone (Safari):</b> toque em Compartilhar → <b>Adicionar à Tela de Início</b>.</p><p>Depois é só abrir o ícone da Torre: ele já abre em tela cheia, sem as barras do navegador.</p><button onclick="toggleFullscreen()">Abrir em tela cheia agora</button>`);
 }
-function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
+function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
 function showBag(){
  const eq=hero.equipment||{};
@@ -468,7 +524,7 @@ function sellRarity(r){const sel=(hero.inventory||[]).filter(x=>x.rarity===r);if
 function showZodiac(){if((hero.ascensions||0)<6){openPanel('Zodíaco','Trancado: precisa de 6 ascensões. Depois, 1 ponto por ascensão.');return}openPanel('Zodíaco — '+hero.zodiacPoints+' pontos',['Áries','Touro','Gêmeos','Câncer','Leão','Virgem','Libra','Escorpião','Sagitário','Capricórnio','Aquário','Peixes'].map(z=>`<div class="item"><span>${z} Nv ${hero.zodiac[z]||0}</span><button onclick="zod('${z}')">+1 ponto</button></div>`).join(''))}
 function zod(z){if(!hero.zodiacPoints)return toast('Sem pontos de zodíaco.');hero.zodiacPoints--;hero.zodiac[z]=(hero.zodiac[z]||0)+1;socket.emit('save',{hero});showZodiac()}
 function showRanking(){const r=window._ranking||[];openPanel('Ranking Mundial',r.map((x,i)=>`<div class="item"><span>${i+1}. ${x.name} — ${x.className}</span><span>Nv ${x.level} · Poder ${fmt(x.power)}</span></div>`).join('')||'<p>Carregando... atualiza a cada 5 segundos.</p>')}
-function showFloors(){let h='';for(let f=1;f<=hero.maxFloor;f++)h+=`<button onclick="goFloor(${f})" style="margin:2px">Andar ${f}</button>`;openPanel('Andares Liberados',h||'Só o andar 1.')}
+function showFloors(){let h='';for(let f=1;f<=hero.maxFloor;f++)h+=`<button onclick="goFloor(${f})" style="margin:2px">Andar ${f} – ${floorName(f)}</button>`;openPanel('Andares Liberados',h||'Só o andar 1.')}
 function goFloor(f){socket.emit('changeFloor',{floor:f});closePanel()}
 function showForge(){if(hero.floor<55&&hero.maxFloor<55){openPanel('Forja','Trancada: chegue no andar 55.');return}openPanel('Forja — andar 55',`<p>Escolha um item da mochila para forjar. Custo em ouro + pedras.</p><button onclick="forge()">Forjar item aleatório (Comum)</button> <button onclick="forge()">Forjar Rara (garante Raro+)</button> <button onclick="forge()">Forjar Lendária (garante Lendário+)</button>`)}
 function forge(){const r=['Raro','Épico','Lendário'][Math.floor(Math.random()*3)];const it={id:'f'+Date.now(),name:r+' Espada da Forja',slot:'Arma',rarity:r,power:20+hero.floor*2,plus:0};hero.inventory.push(it);hero.gold=Math.max(0,hero.gold-100);socket.emit('save',{hero});toast('Forja: '+it.name);showForge()}
@@ -569,7 +625,7 @@ function enterAncestral(){
 }
 function showMaster(){
   const asc=hero.ascensions||0;
-  openPanel('Mestre das Torres',`<p>A Torre tem 1000 andares. Você está no andar ${hero.floor} (máx. ${hero.maxFloor}).</p><button onclick="enterTower()">⛩ Entrar na Torre — andar ${hero.returnFloor||hero.floor}</button><p style="margin-top:10px">Torre Ancestral: 100 andares, monstros muito mais fortes. ${asc>=15?'Liberada!':'Precisa de 15 ascensões (você tem '+asc+').'}</p><button onclick="enterAncestral()">Torre Ancestral</button>`);
+  openPanel('Mestre das Torres',`<p>A Torre tem 1000 andares. Você está no andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}).</p><button onclick="enterTower()">⛩ Entrar na Torre — andar ${hero.returnFloor||hero.floor} – ${floorName(hero.returnFloor||hero.floor)}</button><p style="margin-top:10px">Torre Ancestral: 100 andares, monstros muito mais fortes. ${asc>=15?'Liberada!':'Precisa de 15 ascensões (você tem '+asc+').'}</p><button onclick="enterAncestral()">Torre Ancestral</button>`);
 }
 const SHOP_ITEMS=[['Normal',100],['Incomum',300],['Raro',800],['Épico',2500],['Lendário',8000],['Mítico',20000],['Divino',50000]];
 function showShop(){
@@ -608,7 +664,22 @@ function loop(){
  }
  if(dx||dy){heroMoving=true;heroDir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}else heroMoving=false;
  if(hero.hp<=0){if(!heroDeadStart)heroDeadStart=Date.now()}else heroDeadStart=0;
- if(dx||dy){hero.x=Math.max(20,Math.min(780,hero.x+dx));hero.y=Math.max(20,Math.min(460,hero.y+dy));socket.emit('move',{x:hero.x,y:hero.y})}
+ if(dx||dy){
+   // Colisão com as paredes do labirinto (só na torre; a cidade é aberta).
+   // Eixo X e depois eixo Y, para o herói deslizar ao longo da parede em vez
+   // de travar. O servidor valida o mesmo labirinto — não dá para atravessar
+   // parede nem com teleporte.
+   const ox=hero.x, oy=hero.y;
+   if(hero.location==='city'){hero.x=Math.max(20,Math.min(780,hero.x+dx));hero.y=Math.max(20,Math.min(460,hero.y+dy))}
+   else{
+     const mz=mazeForFloor(hero.location==='ancestral'?hero.ancestralFloor:hero.floor,hero.location==='ancestral');
+     const nx=Math.max(20,Math.min(780,hero.x+dx));
+     if(!mazeHitsWall(mz,nx,hero.y,13))hero.x=nx;
+     const ny=Math.max(20,Math.min(460,hero.y+dy));
+     if(!mazeHitsWall(mz,hero.x,ny,13))hero.y=ny;
+   }
+   if(hero.x!==ox||hero.y!==oy)socket.emit('move',{x:hero.x,y:hero.y});
+ }
  updateInteract();
  // tiro automático (1 ascensão) e ataque automático perto
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
@@ -628,7 +699,16 @@ function loop(){
      const key=floorKey+tx+','+ty;
      if(!cleared.has(key)){cleared.add(key);changed=true}
    }
-   if(changed)localStorage.setItem('torre_cleared',JSON.stringify([...cleared]));
+   if(changed){
+     localStorage.setItem('torre_cleared',JSON.stringify([...cleared]));
+     // Salva as lajes clareadas NO SERVIDOR, junto com o herói (o auto-save
+     // de 2s manda o hero inteiro): por andar, para sempre. Assim o andar
+     // aberto nunca fecha de novo — nem saindo e voltando, nem em outro
+     // aparelho, nem apagando o save local.
+     if(!hero.cleared)hero.cleared={};
+     const fk=hero.location+':'+(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
+     hero.cleared[fk]=[...cleared].filter(k=>k.startsWith(fk+':')).map(k=>k.slice(fk.length+1));
+   }
  }
  draw();
 }
@@ -913,7 +993,9 @@ function draw(){
  ctx.save();ctx.scale(cam.zoom,cam.zoom);ctx.translate(-cam.x,-cam.y);
  // --- chão: lajes de pedra com muita variação por andar (tom muda a cada 10 andares) ---
  const band=Math.floor(fl/10)%4;
- const palettes=[['#2a2145','#2f2550','#251d3f','#332a58'],['#241f42','#2b2149','#1f1a3d','#2e2652'],['#2d1f45','#33234d','#271a3d','#382a55'],['#1f2a45','#252f4d','#1a2238','#2b3658']];
+ // Chão de pedra azul-acinzentada, como no print da torre do Muse (Andar 43):
+ // lajes de pedra fria, juntas escuras, cristais e tochas com luz.
+ const palettes=[['#3a4756','#414e5e','#333d4a','#485665'],['#37424f','#3e4a58','#2f3844','#435061'],['#3d4a5a','#455263','#35404d','#4b5a6b'],['#323e4c','#39465a','#2b3440','#404e5e']];
  const pal=hero.location==='ancestral'?['#2e1a3a','#351f42','#3d2348','#422a52']:hero.location==='city'?['#3a7d44','#41874a','#35703d','#4a8f52']:palettes[band];
  // Na cidade, o chão cobre também a área visível fora do mundo 800x480
  // (campo aberto), para a tela do celular em pé não ficar com faixa preta.
@@ -924,14 +1006,17 @@ function draw(){
  const ty1=cityMode?Math.min(22,Math.ceil((cam.y+H/cam.zoom)/40)):12;
  for(let ty=ty0;ty<ty1;ty++)for(let tx=tx0;tx<tx1;tx++){
    const v=tileShade(tx,ty,fl);
-   const wall=!cityMode&&hash2(tx*3+fl,ty*5+fl)<0.16;
+   // Parede do LABIRINTO deste andar (seed por andar — sempre o mesmo).
+   // Antes era parede aleatória só de enfeite e o herói atravessava.
+   const wall=!cityMode&&mazeWallAt(tx,ty);
    const hv=hash2(tx*11+fl,ty*7);
    if(wall){
-     // parede do labirinto: bloco alto, face clara em cima, sombra embaixo, tijolos e rachadura
-     ctx.fillStyle='#241a42';ctx.fillRect(tx*40,ty*40,40,40);
-     ctx.fillStyle='#3d2f66';ctx.fillRect(tx*40+2,ty*40+2,36,12);
-     ctx.fillStyle='#2e2352';ctx.fillRect(tx*40+2,ty*40+14,36,10);ctx.fillRect(tx*40+2,ty*40+26,36,12);
-     ctx.strokeStyle='#120b26';ctx.lineWidth=1;ctx.strokeRect(tx*40+2.5,ty*40+2.5,35,35);
+     // parede do labirinto: bloco de pedra azul-acinzentada, face clara em
+     // cima, sombra embaixo, tijolos e rachadura (como no print do Muse)
+     ctx.fillStyle='#2e3844';ctx.fillRect(tx*40,ty*40,40,40);
+     ctx.fillStyle='#4a5866';ctx.fillRect(tx*40+2,ty*40+2,36,12);
+     ctx.fillStyle='#3d4753';ctx.fillRect(tx*40+2,ty*40+14,36,10);ctx.fillRect(tx*40+2,ty*40+26,36,12);
+     ctx.strokeStyle='#141a21';ctx.lineWidth=1;ctx.strokeRect(tx*40+2.5,ty*40+2.5,35,35);
      ctx.beginPath();ctx.moveTo(tx*40+20,ty*40+14);ctx.lineTo(tx*40+20,ty*40+26);ctx.stroke();
      ctx.beginPath();ctx.moveTo(tx*40+2,ty*40+26);ctx.lineTo(tx*40+38,ty*40+26);ctx.stroke();
      ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(tx*40+2,ty*40+2,36,2);
@@ -987,14 +1072,14 @@ function draw(){
  }
  // --- paredes de tijolo nas bordas: SÓ na torre. Na cidade não há parede de labirinto. ---
  if(hero.location!=='city'){
- ctx.fillStyle='#241a42';ctx.fillRect(0,0,800,16);ctx.fillRect(0,464,800,16);ctx.fillRect(0,0,16,480);ctx.fillRect(784,0,16,480);
+ ctx.fillStyle='#2e3844';ctx.fillRect(0,0,800,16);ctx.fillRect(0,464,800,16);ctx.fillRect(0,0,16,480);ctx.fillRect(784,0,16,480);
  // ameias (merlões) no topo e embaixo
- ctx.fillStyle='#3d2f66';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,8);ctx.fillRect(x+4,472,24,8)}
- ctx.fillStyle='#5b4a8a';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,2);ctx.fillRect(x+4,472,24,2)}
+ ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,8);ctx.fillRect(x+4,472,24,8)}
+ ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,2);ctx.fillRect(x+4,472,24,2)}
  ctx.strokeStyle='#120b26';ctx.lineWidth=1;
  for(let x=0;x<800;x+=28){ctx.strokeRect(x+0.5,0.5,27,15);ctx.strokeRect(x+14.5,464.5,27,15)}
  for(let y=0;y<480;y+=28){ctx.strokeRect(0.5,y+0.5,15,27);ctx.strokeRect(784.5,y+14.5,15,27)}
- ctx.fillStyle='#4c3a6e';for(let x=0;x<800;x+=28){ctx.fillRect(x+1,3,25,3);ctx.fillRect(x+15,467,25,3)}
+ ctx.fillStyle='#556471';for(let x=0;x<800;x+=28){ctx.fillRect(x+1,3,25,3);ctx.fillRect(x+15,467,25,3)}
  // torres nos 4 cantos
  for(const [cx,cy] of [[8,8],[792,8],[8,472],[792,472]]){ctx.fillStyle='#3d2f66';ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();ctx.fillStyle='#5b4a8a';ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();ctx.fillStyle='#2a2145';ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill()}
  ctx.strokeStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.moveTo(0,16.5);ctx.lineTo(800,16.5);ctx.stroke();

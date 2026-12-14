@@ -162,26 +162,43 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 const online = new Map(); // socketId -> {username, hero, room, x, y, pvp}
 const rooms = new Map(); // room -> {monsters: [], chests: []}
+// Cache dos labirintos por sala (a geração é determinística por andar).
+const mazeCache = new Map();
+function roomMaze(roomName) {
+  if (roomName === 'city') return null;
+  if (mazeCache.has(roomName)) return mazeCache.get(roomName);
+  const ancestral = roomName.startsWith('ancestral:');
+  const floor = parseInt(roomName.split(':')[1] || '1', 10);
+  const m = G.mazeForFloor(floor, ancestral);
+  mazeCache.set(roomName, m);
+  return m;
+}
 function roomMonsters(room) {
   if (rooms.has(room)) return rooms.get(room);
   const ancestral = room.startsWith('ancestral:');
   const floor = parseInt(room.split(':')[1] || '1', 10);
   const type = G.monsterTypeForFloor(floor);
   const monsters = [];
+  // Monstros, Boss e baús nascem SEMPRE em lajes de chão do labirinto
+  // (nunca dentro de uma parede).
+  const tiles = room === 'city' ? [] : G.mazeFloorTiles(floor, ancestral);
+  const tilePos = (t) => ({ x: t[0] * 40 + 20, y: t[1] * 40 + 20 });
   const n = room === 'city' ? 0 : 6;
   for (let i = 0; i < n; i++) {
     const lvl = ancestral ? 206 + floor * 7 + i : G.monsterLevel(floor, i);
     const mult = ancestral ? 6 + floor * 0.2 : G.towerMult(lvl);
-    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: 120 + Math.random() * 560, y: 120 + Math.random() * 360, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.10), gold: Math.floor(8 + lvl * 4) });
+    const tp = tilePos(tiles[Math.floor(Math.random() * tiles.length)]);
+    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.10), gold: Math.floor(8 + lvl * 4) });
   }
   if (floor % 5 === 0 && room !== 'city') {
     const lvl = ancestral ? 220 + floor * 7 : floor + 6;
     const mult = ancestral ? 8 : G.towerMult(lvl);
-    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: 400, y: 140, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult), def: 20, xp: Math.floor(200 * lvl * 0.10), gold: Math.floor(200 + lvl * 10) });
+    const bp = tilePos(G.mazeBossTile(floor, ancestral));
+    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult), def: 20, xp: Math.floor(200 * lvl * 0.10), gold: Math.floor(200 + lvl * 10) });
   }
   const chests = [];
   const cc = room === 'city' ? 0 : G.chestCount(floor, ancestral);
-  for (let i = 0; i < cc; i++) chests.push({ id: room + '-c' + i, x: 150 + i * 400, y: 200, opened: false });
+  for (let i = 0; i < cc; i++) { const tp = tilePos(tiles[Math.floor(Math.random() * tiles.length)]); chests.push({ id: room + '-c' + i, x: tp.x, y: tp.y, opened: false }); }
   const r = { monsters, chests };
   rooms.set(room, r);
   return r;
@@ -226,18 +243,43 @@ io.on('connection', async (socket) => {
   online.set(socket.id, p);
   socket.emit('init', { hero, room: roomMonsters(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, x: x.x, y: x.y })) });
   socket.to(room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: p.x, y: p.y });
-  socket.on('move', (d) => { p.x = Math.max(20, Math.min(780, d.x || p.x)); p.y = Math.max(20, Math.min(460, d.y || p.y)); hero.x = p.x; hero.y = p.y; socket.to(room).emit('playerMove', { username, x: p.x, y: p.y }); });
+  socket.on('move', (d) => {
+    let nx = Math.max(20, Math.min(780, d.x || p.x));
+    let ny = Math.max(20, Math.min(460, d.y || p.y));
+    // Anti-teleporte: no máximo 40 px por passo (o cliente anda ~3,2 px/quadro).
+    // Um passo maior que a espessura da parede (40 px) atravessaria o labirinto.
+    const mdx = nx - p.x, mdy = ny - p.y, md = Math.hypot(mdx, mdy);
+    if (md > 40) { nx = p.x + mdx / md * 40; ny = p.y + mdy / md * 40; }
+    // Colisão com as paredes do labirinto (só na torre; a cidade é aberta).
+    // Eixo X e depois eixo Y, para o herói deslizar ao longo da parede.
+    const maze = roomMaze(p.room);
+    if (maze) {
+      if (!G.mazeHitsWall(maze, nx, p.y, 13)) p.x = nx;
+      if (!G.mazeHitsWall(maze, p.x, ny, 13)) p.y = ny;
+    } else { p.x = nx; p.y = ny; }
+    hero.x = p.x; hero.y = p.y; socket.to(room).emit('playerMove', { username, x: p.x, y: p.y });
+  });
   socket.on('changeFloor', (d) => {
     const ancestral = !!d.ancestral;
     if (ancestral && (hero.ascensions || 0) < 15) return socket.emit('toast', 'Torre Ancestral precisa de 15 ascensões.');
     const floor = Math.max(1, Math.min(ancestral ? 100 : 1000, d.floor || 1));
+    const curFloor = ancestral ? (hero.ancestralFloor || 1) : hero.floor;
+    // Para AVANÇAR de andar é preciso matar TODOS os monstros do andar atual
+    // (o Boss conta — ele é um dos monstros do andar). Voltar para um andar
+    // já liberado continua livre.
+    if (floor > curFloor) {
+      const cur = rooms.get(p.room);
+      const alive = cur ? cur.monsters.filter(m => m.hp > 0).length : 0;
+      if (alive > 0) return socket.emit('toast', 'Derrote todos os monstros deste andar para avançar — ainda faltam ' + alive + '.');
+    }
     if (!ancestral && floor > hero.maxFloor) return socket.emit('toast', 'Andar trancado. Passe o andar anterior.');
-    socket.leave(room); p.room = ancestral ? 'ancestral:' + floor : 'tower:' + floor;
+    socket.leave(p.room); p.room = ancestral ? 'ancestral:' + floor : 'tower:' + floor;
     if (ancestral) hero.ancestralFloor = floor; else { hero.floor = floor; hero.returnFloor = floor; }
-    hero.location = ancestral ? 'ancestral' : 'tower'; hero.x = 400; hero.y = 420; p.x = 400; p.y = 420;
+    // Nasce na entrada do labirinto (laje de chão (11,11), embaixo no meio).
+    hero.location = ancestral ? 'ancestral' : 'tower'; hero.x = G.MAZE_SPAWN.x; hero.y = G.MAZE_SPAWN.y; p.x = hero.x; p.y = hero.y;
     socket.join(p.room);
     socket.emit('floor', { hero, room: roomMonsters(p.room) });
-    socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: 400, y: 420 });
+    socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: p.x, y: p.y });
   });
   socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: roomMonsters('city') }); });
   socket.on('attack', (d) => {
@@ -255,7 +297,13 @@ io.on('connection', async (socket) => {
       const leveled = gainXp(hero, m.xp);
       let drop = null;
       if (m.boss || Math.random() < 0.10) { drop = makeItem(hero, m.boss ? (Math.random() < 0.5 ? 'Lendário' : 'Épico') : G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(drop); }
-      if (m.boss) { hero.maxFloor = Math.max(hero.maxFloor, Math.min(1000, hero.floor + 1)); }
+      // Andar limpo: matou TODOS os monstros do andar (o Boss conta) — o
+      // próximo andar é liberado. Sem isso, andar 1 nunca liberava o 2.
+      if (r.monsters.every(x => x.hp <= 0)) {
+        const isAnc = p.room.startsWith('ancestral:');
+        if (isAnc) hero.maxAncestralFloor = Math.max(hero.maxAncestralFloor || 0, Math.min(100, hero.ancestralFloor + 1));
+        else { hero.maxFloor = Math.max(hero.maxFloor, Math.min(1000, hero.floor + 1)); socket.emit('toast', 'Andar ' + hero.floor + ' limpo! Andar ' + (hero.floor + 1) + ' liberado — ' + G.floorName(hero.floor + 1) + '.'); }
+      }
       io.to(p.room).emit('killed', { monsterId: m.id, gold, drop, by: username });
       if (leveled) io.to(p.room).emit('levelUp', { username, name: hero.username });
       saveHero(username, hero); socket.emit('hero', hero);
@@ -373,7 +421,13 @@ setInterval(() => {
       if (!players.length) continue;
       const target = players[0];
       const dist = Math.hypot(m.x - target.x, m.y - target.y);
-      if (dist > 90) { m.x += Math.sign(target.x - m.x) * 8; m.y += Math.sign(target.y - m.y) * 8; }
+      if (dist > 90) {
+        // Monstros também respeitam as paredes do labirinto (eixo X, depois Y).
+        const mz = roomMaze(roomName);
+        const nx = m.x + Math.sign(target.x - m.x) * 8, ny = m.y + Math.sign(target.y - m.y) * 8;
+        if (!mz || !G.mazeHitsWall(mz, nx, m.y, 12)) m.x = nx;
+        if (!mz || !G.mazeHitsWall(mz, m.x, ny, 12)) m.y = ny;
+      }
       else {
         const hero = target.hero; const bDef = hero.baseDef ?? G.CLASSES[hero.className]?.def ?? 10;
         const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5;

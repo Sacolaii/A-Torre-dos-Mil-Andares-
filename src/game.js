@@ -23,6 +23,62 @@ const PETS = ['Lobo', 'Dragãozinho', 'Fada', 'Golem', 'Coruja', 'Gato'];
 const MONSTER_TYPES = ['Slime', 'Goblin', 'Esqueleto', 'Aranha', 'Mago Sombrio', 'Golem'];
 const TITLES = [[1, 'Aprendiz da Torre'], [50, 'Explorador'], [100, 'Guerreiro da Torre'], [200, 'Mestre da Torre'], [300, 'Lenda Viva'], [500, 'Guardião Ancestral'], [750, 'Semideus da Torre'], [1000, 'Deus da Torre']];
 function floorTitle(floor) { let t = TITLES[0][1]; for (const [f, n] of TITLES) if (floor >= f) t = n; return t; }
+// Nome de cada andar (além do número): gira numa lista de temas.
+// Ex.: "Andar 5 – Andar Noturno", "Andar 37 – Andar da Lua".
+const FLOOR_NAMES = ['Andar da Lua', 'Andar Noturno', 'Andar das Sombras', 'Andar do Fogo', 'Andar do Gelo', 'Andar da Floresta', 'Andar do Vento', 'Andar da Tempestade', 'Andar do Cristal', 'Andar do Abismo', 'Andar da Luz', 'Andar do Trovão', 'Andar da Névoa', 'Andar do Deserto', 'Andar do Mar', 'Andar da Montanha', 'Andar do Espelho', 'Andar do Silêncio', 'Andar do Caos', 'Andar da Aurora'];
+function floorName(floor) { return FLOOR_NAMES[((floor - 1) % FLOOR_NAMES.length + FLOOR_NAMES.length) % FLOOR_NAMES.length]; }
+// ---- Labirinto: um por andar, sempre o mesmo para o mesmo andar ----
+// Mundo 800x480 em lajes de 40px = 20x12 lajes. O labirinto é gerado por
+// busca em profundidade (DFS) com seed do número do andar, sobre células
+// 10x6 (cada célula vira a laje ímpar 2*cx+1, 2*cy+1). 1 = parede, 0 = chão.
+// O ponto de entrada é a célula (5,5), embaixo no meio: laje (11,11).
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const MAZE_COLS = 20, MAZE_ROWS = 12, MAZE_SPAWN = { x: 460, y: 460 };
+function mazeForFloor(floor, ancestral) {
+  const seed = (((ancestral ? 100000 + floor : floor) * 2654435761) >>> 0);
+  const rng = mulberry32(seed);
+  const walls = [];
+  for (let y = 0; y < MAZE_ROWS; y++) walls.push(new Array(MAZE_COLS).fill(1));
+  const visited = [];
+  for (let y = 0; y < 6; y++) visited.push(new Array(10).fill(false));
+  const stack = [[5, 5]]; visited[5][5] = true; walls[11][11] = 0;
+  while (stack.length) {
+    const cur = stack[stack.length - 1], cx = cur[0], cy = cur[1];
+    const nb = [];
+    if (cx > 0 && !visited[cy][cx - 1]) nb.push([cx - 1, cy]);
+    if (cx < 9 && !visited[cy][cx + 1]) nb.push([cx + 1, cy]);
+    if (cy > 0 && !visited[cy - 1][cx]) nb.push([cx, cy - 1]);
+    if (cy < 5 && !visited[cy + 1][cx]) nb.push([cx, cy + 1]);
+    if (!nb.length) { stack.pop(); continue; }
+    const n = nb[Math.floor(rng() * nb.length)], nx = n[0], ny = n[1];
+    walls[cy + ny + 1][cx + nx + 1] = 0; // laje entre as duas células
+    walls[2 * ny + 1][2 * nx + 1] = 0; visited[ny][nx] = true; stack.push([nx, ny]);
+  }
+  return walls;
+}
+function mazeFloorTiles(floor, ancestral) {
+  const w = mazeForFloor(floor, ancestral), out = [];
+  for (let y = 0; y < MAZE_ROWS; y++) for (let x = 0; x < MAZE_COLS; x++) if (!w[y][x]) out.push([x, y]);
+  return out;
+}
+function mazeBossTile(floor, ancestral) {
+  // Laje de chão mais longe da entrada — é onde fica o Boss do andar.
+  const tiles = mazeFloorTiles(floor, ancestral);
+  let best = tiles[0], bd = -1;
+  for (const t of tiles) { const d = Math.abs(t[0] - 11) + Math.abs(t[1] - 11); if (d > bd) { bd = d; best = t; } }
+  return best;
+}
+function mazeHitsWall(walls, x, y, r) {
+  // Colisão por AABB: se qualquer canto do herói (raio r) cair numa laje
+  // de parede (ou fora do mundo), há colisão.
+  const pts = [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]];
+  for (const p of pts) {
+    const tx = Math.floor(p[0] / 40), ty = Math.floor(p[1] / 40);
+    if (tx < 0 || tx >= MAZE_COLS || ty < 0 || ty >= MAZE_ROWS) return true;
+    if (walls[ty][tx]) return true;
+  }
+  return false;
+}
 function xpForLevel(l) { return Math.floor(100 * Math.pow(l, 1.55)); }
 function monsterLevel(floor, i) { return floor + 2 + (i % 4); } // andar +2 a +5
 function towerMult(level) { // força da torre: 5.5x de ataque no Nv 20
@@ -79,4 +135,4 @@ function upgradeCost(kind, name, level) {
   if (name === 'Velocidade') return Math.floor(30 * Math.pow(1.35, level));
   return Math.floor(base * Math.pow(1.32, level));
 }
-module.exports = { CLASSES, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, floorTitle, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
+module.exports = { CLASSES, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
