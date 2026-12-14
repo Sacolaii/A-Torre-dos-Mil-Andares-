@@ -209,3 +209,44 @@
 .loot-rar{font-weight:700;font-size:13px}
 .loot-slot{font-size:13px;color:#e6e0f5;margin-top:4px}
 .loot-stat{font-size:13px;margin-top:2px}
+
+/* ===== Inventário em 3 PARTES, igual aos prints do Magno =====
+   Parte 1 Equipado, Parte 2 Mochila (N/40) + texto de comparação,
+   Parte 3 Venda em massa (caixa dourada), e a grade da mochila embaixo.
+   Grade de 5 colunas; célula com ícone, nome curto, borda na cor da
+   raridade e brilho (Raro em diante); ▼ vermelho = pior, ▲ verde = melhor. */
+.inv-sec{font-family:Georgia,serif;font-size:20px;color:#fff;margin:14px 0 8px}
+.inv-sec:first-child{margin-top:2px}
+.inv-head{font-size:19px;line-height:1.4}
+.inv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.inv-cell{position:relative;min-height:78px;background:#241a3d;border:2px solid #555;border-radius:12px;padding:8px 4px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.inv-cell .ic{font-size:26px;line-height:1.2}
+.inv-cell .nm{font-size:11px;font-weight:700;line-height:1.15;color:#e6e0f5;text-align:center;word-break:break-word}
+.inv-cell .nm.dim{color:#8a94ad;font-weight:600}
+.inv-cell .dot{font-size:18px;color:#5b4a8a;line-height:1}
+.inv-cell.empty{background:#1a1a2e;border-color:#3a3f5c;opacity:.75}
+.inv-cell .plus{position:absolute;top:2px;right:5px;font-size:12px;font-weight:800;color:#f5c542;text-shadow:0 1px 2px #000}
+.inv-cell .cmp{position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.inv-cell .cmp-worse{background:#dc2626}
+.inv-cell .cmp-better{background:#22c55e}
+.inv-cell .cmp-equal{background:#6b7280}
+.inv-cell.sel{outline:2px solid #f5c542;outline-offset:1px}
+.inv-cmp{color:#c9b8e8;font-size:14px;line-height:1.55;margin:4px 0 10px}
+.inv-cmp b{color:#fff}
+.inv-sell{border:2px solid #b8860b;border-radius:14px;padding:12px;background:#2a2118;margin:10px 0}
+.inv-sell h3{color:#f5c542;font-size:18px;font-family:Georgia,serif;margin-bottom:6px}
+.inv-note{color:#d8d0ea;font-size:14px;line-height:1.5;margin-bottom:10px}
+.inv-note b{color:#fff}
+.inv-rar-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inv-rar{background:#241a3d;border:2px solid #4a3a75;border-radius:10px;padding:8px 10px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:3px}
+.inv-rar .rr-top{display:flex;align-items:center;font-size:15px;font-weight:700}
+.inv-rar .rr-dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:7px;flex-shrink:0}
+.inv-rar .rr-gold{font-size:14px;font-weight:700;color:#f5c542}
+.inv-rar.sel{border-color:#f5c542;background:#3a2f10;box-shadow:0 0 10px rgba(245,197,66,.35)}
+.inv-rar.dim{opacity:.45}
+.inv-status{color:#e6e0f5;font-size:14px;margin:10px 0}
+.inv-sell-btn{width:100%;background:linear-gradient(180deg,#e8b93a,#b8860b);color:#fff;font-size:16px;padding:11px;margin-top:2px}
+.inv-sell-btn.off,.inv-sell-btn:disabled{background:#2a2a3a;color:#888;opacity:.6;cursor:not-allowed;box-shadow:none}
+.inv-sell-btn2{width:100%;background:#262640;color:#fff;font-size:15px;padding:10px;margin-top:8px;border:1px solid #4a3a75}
+.inv-detail{border:2px solid #555;border-radius:14px;padding:16px 12px;text-align:center;background:#241a3d;margin-top:10px}
+.inv-detail .tabs{margin-top:12px}

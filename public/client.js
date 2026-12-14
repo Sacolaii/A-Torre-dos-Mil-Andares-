@@ -263,6 +263,8 @@ function drawNatureGrass(tx,ty){const im=tileImgs.natureGrass;if(!im)return fals
 function drawNatureFence(x,y,w){const im=tileImgs.natureFence;if(!im)return false;const h=w*37/96;ctx.drawImage(im,x-w/2,y-h/2,w,h);return true}
 // (O lago e a cachoeira foram removidos da cidade a pedido do Magno.)
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
+// Ouro compacto no estilo dos prints (2,28k — vírgula, como em pt-BR).
+function fmtBR(v){return fmt(v).replace('.',',')}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
 function show(){const aw=document.getElementById('authWrap');if(aw)aw.style.display='none';const bg=document.getElementById('authBg');if(bg)bg.style.display='none';document.getElementById('game').style.display='flex'}
 // ===== Telas de acesso: login / criar conta / escolher personagem =====
@@ -692,13 +694,90 @@ function installApp(){
 }
 function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'} · Asas: ${hero.wing?(WINGS.find(w=>w.key===hero.wing)?.name||hero.wing)+' Nv '+((hero.wingLevels||{})[hero.wing]||1):'nenhuma (libera com 7 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
+// ===== Inventário em 3 PARTES, igual aos prints do Magno =====
+// Parte 1 — Equipado: grade de 5 colunas com os 9 slots, ícone, nome,
+//   borda na cor da raridade, brilho (Raro em diante) e +N do fortalecimento.
+// Parte 2 — Mochila (N/40) · 💎 pedras de fortalecimento: texto de
+//   comparação e a grade de 5 colunas com ▼/▲/=, borda na cor da raridade,
+//   e os slots vazios como pontinhos.
+// Parte 3 — Venda em massa: caixa dourada — toca numa raridade e todos os
+//   itens dela na mochila ficam selecionados (✓); o botão "Vender
+//   selecionados" vende tudo de uma vez. Itens equipados não entram.
+// Ordem das seções no painel (igual aos prints): Equipado, Mochila com o
+// texto de comparação, Venda em massa, e a grade da mochila embaixo.
+const INV_SLOTS=['Elmo','Peito','Luvas','Botas','Arma','Escudo','Amuleto','Anel','Capa'];
+let _sellSel=new Set();
+function itemValue(it){return Math.floor((it.power||0)*2)}
+function cmpMark(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '';const a=cmpScore(it),b=cmpScore(cur);return a>b?'▲':a<b?'▼':'='}
+function cmpText(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '— sem item equipado nesse slot';const a=cmpScore(it),b=cmpScore(cur);return a>b?'▲ melhor que o equipado':a<b?'▼ pior que o equipado':'= igual ao equipado'}
+function cmpCls(m){return m==='▲'?'cmp-better':m==='▼'?'cmp-worse':'cmp-equal'}
+function shortItemName(it){return String(it.name||'').replace(/^(Normal|Incomum|Raro|Épico|Lendário|Mítico|Divino)\s+/,'').replace(/\s+da Torre$/,'').replace(/\s+da Loja$/,'').replace(/\s+ADM$/,'')}
+function rarityGlow(it){return it.rarity!=='Normal'&&it.rarity!=='Incomum'}
 function showBag(){
- const eq=hero.equipment||{};
- const rows=(hero.inventory||[]).map(it=>{const cur=eq[it.slot];const s=cur?(cmpScore(it)>cmpScore(cur)?'▲ melhor':cmpScore(it)<cmpScore(cur)?'▼ pior':'= igual'):'—';return `<div class="item ${it.rarity==='Raro'?'glow':''}" style="color:${RAR[it.rarity]}"><span>${it.name} · ${it.rarity} · +${it.plus} (${s})</span><button onclick="equip('${it.id}')">Equipar</button></div>`}).join('')||'<p>Mochila vazia.</p>';
- openPanel('Mochila — 40 espaços',`<div class="tabs">${Object.keys(RAR).map(r=>`<button onclick="sellRarity('${r}')">Vender ${r}</button>`).join('')}</div>${rows}`);
+ const p=document.getElementById('panel');const st=p?p.scrollTop:0;
+ const eq=hero.equipment||{};const inv=hero.inventory||[];
+ // --- Parte 1: Equipado ---
+ const eqCells=INV_SLOTS.map(slot=>{
+  const it=eq[slot];
+  if(!it)return `<div class="inv-cell empty"><span class="ic">${SLOT_ICON[slot]||'📦'}</span><span class="nm">${slot}</span><span class="nm dim">vazio</span></div>`;
+  const col=RAR[it.rarity]||'#fff';
+  return `<button class="inv-cell ${rarityGlow(it)?'glow':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+ }).join('');
+ // --- Parte 3: Venda em massa (caixa dourada) ---
+ const rarBtns=Object.keys(RAR).map(r=>{
+  const items=inv.filter(x=>x.rarity===r);const n=items.length;
+  const g=items.reduce((s,x)=>s+itemValue(x),0);const sel=_sellSel.has(r);
+  return `<button class="inv-rar ${sel?'sel':''} ${n===0?'dim':''}" onclick="toggleSellRarity('${r}')"><span class="rr-top"><span class="rr-dot" style="background:${RAR[r]}"></span><span style="color:${RAR[r]}">${sel?'✓ ':''}${r}</span>&nbsp;<span style="color:#fff">×${n}</span></span><span class="rr-gold">🪙 ${fmtBR(g)}</span></button>`;
+ }).join('');
+ const selItems=inv.filter(x=>_sellSel.has(x.rarity));
+ const selGold=selItems.reduce((s,x)=>s+itemValue(x),0);
+ const sellStatus=selItems.length?`${selItems.length} ${selItems.length===1?'item selecionado':'itens selecionados'} — 🪙 ${fmtBR(selGold)}`:'Nenhum item selecionado — toque numa raridade acima.';
+ const sellBox=`<div class="inv-sell"><h3>💰 Venda em massa — selecione a raridade</h3><p class="inv-note">Toque numa raridade e <b>todos os itens dela</b> na mochila ficam selecionados (✓). Depois é só tocar em <b>Vender selecionados</b> e vende tudo de uma vez. Itens equipados não entram.</p><div class="inv-rar-grid">${rarBtns}</div><p class="inv-status">${sellStatus}</p><button class="inv-sell-btn ${selItems.length?'':'off'}" ${selItems.length?'':'disabled'} onclick="sellSelected()">💰 Vender selecionados (${selItems.length}) · 🪙 ${fmtBR(selGold)}</button><button class="inv-sell-btn2" onclick="selectNormalIncomum()">Selecionar Normais + Incomuns</button></div>`;
+ // --- Parte 2: grade da Mochila (5 colunas, slots vazios com pontinho) ---
+ const bagCells=inv.map(it=>{
+  const col=RAR[it.rarity]||'#fff';const m=cmpMark(it);const sel=_sellSel.has(it.rarity);
+  return `<button class="inv-cell ${rarityGlow(it)?'glow':''} ${sel?'sel':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+ }).join('');
+ const emptyCells=Array.from({length:Math.max(0,40-inv.length)},()=>`<div class="inv-cell empty"><span class="dot">•</span></div>`).join('');
+ openPanel('🎒 Inventário e Equipamentos',
+  `<h3 class="inv-sec">Equipado</h3><div class="inv-grid">${eqCells}</div>`
+  +`<h3 class="inv-sec inv-head">Mochila (${inv.length}/40) · 💎 ${hero.stones||0} pedras de fortalecimento</h3>`
+  +`<p class="inv-cmp">Comparação com o equipado do mesmo slot: <b style="color:#22c55e">▲ verde = melhor</b> · <b style="color:#ef4444">▼ vermelho = pior</b> · <b>= igual</b>. Toque em um item para ver a comparação completa antes de equipar. Itens <b style="color:#3b82f6">Raros</b> em diante brilham na cor da raridade e a arma equipada brilha na cor dela (arma <b style="color:#3b82f6">Rara</b> = brilho <b style="color:#3b82f6">azul</b>). A <b>aura no chão</b> do personagem só acende com <b>todos os equipamentos da mesma raridade</b>: tudo <b style="color:#2ecc71">Incomum</b> = verde, tudo <b style="color:#3b82f6">Raro</b> = azul, tudo <b style="color:#a855f7">Épico</b> = roxo, tudo <b style="color:#f59e0b">Lendário</b> = laranja, tudo <b style="color:#ef4444">Mítico</b> = vermelho.</p>`
+  +sellBox
+  +`<h3 class="inv-sec">Itens da mochila</h3><div class="inv-grid">${bagCells}${emptyCells}</div>`);
+ const p2=document.getElementById('panel');if(p2)p2.scrollTop=st;
 }
-function equip(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;hero.equipment[it.slot]=it;hero.inventory=hero.inventory.filter(x=>x.id!==id);socket.emit('save',{hero});renderHero();showBag()}
-function sellRarity(r){const sel=(hero.inventory||[]).filter(x=>x.rarity===r);if(!sel.length){toast('Nada '+r+' na mochila.');return}let g=0;sel.forEach(x=>g+=Math.floor(x.power*2));hero.gold+=g;hero.inventory=hero.inventory.filter(x=>x.rarity!==r);socket.emit('save',{hero});renderHero();toast('Vendidos '+sel.length+' itens '+r+' por '+fmt(g)+' ouro.');showBag()}
+// Comparação completa de um item (da mochila ou equipado), antes de equipar.
+function showItemDetail(id,equipped){
+ let it=null;
+ if(equipped){for(const s of Object.keys(hero.equipment||{})){if((hero.equipment[s]||{}).id===id){it=hero.equipment[s];break}}}
+ else it=(hero.inventory||[]).find(x=>x.id===id);
+ if(!it)return;
+ const col=RAR[it.rarity]||'#fff';
+ const cur=equipped?null:(hero.equipment||{})[it.slot];
+ openPanel('🎒 Inventário e Equipamentos',`
+ <button class="ghost" onclick="showBag()">← Voltar ao inventário</button>
+ <div class="inv-detail" style="border-color:${col}">
+  <div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div>
+  <div class="loot-name" style="color:${col}">${it.name}${it.plus?` +${it.plus}`:''}</div>
+  <div class="loot-rar" style="color:${col}">${it.rarity}</div>
+  <div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div>
+  <div class="loot-stat">Poder: ${it.power} · Fortalecimento: +${it.plus||0}</div>
+  <div class="loot-stat">Vale 🪙 ${fmtBR(itemValue(it))} de ouro</div>
+  <div class="loot-stat">${equipped?'✅ Item equipado':cmpText(it)}</div>
+  ${cur?`<div class="loot-stat">Equipado agora: ${cur.name} (Poder ${cur.power} · +${cur.plus||0})</div>`:''}
+  <div class="tabs" style="justify-content:center">
+   ${equipped?`<button onclick="unequip('${it.slot}')">Desequipar</button>`:`<button onclick="equip('${it.id}')">Equipar</button>`}
+   ${equipped?'':`<button onclick="sellOne('${it.id}')">Vender (🪙 ${fmtBR(itemValue(it))})</button>`}
+  </div>
+ </div>`);
+}
+function equip(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;const old=(hero.equipment||{})[it.slot];hero.equipment[it.slot]=it;hero.inventory=hero.inventory.filter(x=>x.id!==id);if(old)hero.inventory.push(old);socket.emit('save',{hero});renderHero();showBag()}
+function unequip(slot){const it=(hero.equipment||{})[slot];if(!it)return;if((hero.inventory||[]).length>=40){toast('Mochila cheia (40). Venda algo primeiro.');return}delete hero.equipment[slot];hero.inventory.push(it);socket.emit('save',{hero});renderHero();showBag()}
+function sellOne(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;const g=itemValue(it);hero.gold+=g;hero.inventory=hero.inventory.filter(x=>x.id!==id);socket.emit('save',{hero});renderHero();toast('Vendido '+it.name+' por '+fmt(g)+' ouro.');showBag()}
+function toggleSellRarity(r){const n=(hero.inventory||[]).filter(x=>x.rarity===r).length;if(!n){toast('Nada '+r+' na mochila.');return}if(_sellSel.has(r))_sellSel.delete(r);else _sellSel.add(r);showBag()}
+function sellSelected(){const sel=(hero.inventory||[]).filter(x=>_sellSel.has(x.rarity));if(!sel.length){toast('Nenhum item selecionado.');return}let g=0;sel.forEach(x=>g+=itemValue(x));hero.gold+=g;hero.inventory=hero.inventory.filter(x=>!_sellSel.has(x.rarity));_sellSel=new Set();socket.emit('save',{hero});renderHero();toast('Vendidos '+sel.length+' itens por '+fmt(g)+' ouro.');showBag()}
+function selectNormalIncomum(){const inv=hero.inventory||[];const has=r=>inv.some(x=>x.rarity===r);_sellSel=new Set(['Normal','Incomum'].filter(has));if(!_sellSel.size){toast('Nada Normal ou Incomum na mochila.');return}showBag()}
 function showZodiac(){if((hero.ascensions||0)<6){openPanel('Zodíaco','Trancado: precisa de 6 ascensões. Depois, 1 ponto por ascensão.');return}openPanel('Zodíaco — '+hero.zodiacPoints+' pontos',['Áries','Touro','Gêmeos','Câncer','Leão','Virgem','Libra','Escorpião','Sagitário','Capricórnio','Aquário','Peixes'].map(z=>`<div class="item"><span>${z} Nv ${hero.zodiac[z]||0}</span><button onclick="zod('${z}')">+1 ponto</button></div>`).join(''))}
 function zod(z){if(!hero.zodiacPoints)return toast('Sem pontos de zodíaco.');hero.zodiacPoints--;hero.zodiac[z]=(hero.zodiac[z]||0)+1;socket.emit('save',{hero});showZodiac()}
 function showRanking(){const r=window._ranking||[];openPanel('Ranking Mundial',r.map((x,i)=>`<div class="item"><span>${i+1}. ${x.name} — ${x.className}</span><span>Nv ${x.level} · Poder ${fmt(x.power)}</span></div>`).join('')||'<p>Carregando... atualiza a cada 5 segundos.</p>')}
