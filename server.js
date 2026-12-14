@@ -198,7 +198,10 @@ function roomMonsters(room) {
   }
   const chests = [];
   const cc = room === 'city' ? 0 : G.chestCount(floor, ancestral);
-  for (let i = 0; i < cc; i++) { const tp = tilePos(tiles[Math.floor(Math.random() * tiles.length)]); chests.push({ id: room + '-c' + i, x: tp.x, y: tp.y, opened: false }); }
+  // Baú nasce numa laje de chão, longe da entrada e da escada de saída.
+  const exitT = room === 'city' ? null : G.mazeExitTile(floor, ancestral);
+  const chestTiles = tiles.filter(t => !(t[0] === 11 && t[1] === 11) && !(exitT && t[0] === exitT[0] && t[1] === exitT[1]));
+  for (let i = 0; i < cc; i++) { const tp = tilePos(chestTiles[Math.floor(Math.random() * chestTiles.length)]); chests.push({ id: room + '-c' + i, x: tp.x, y: tp.y, opened: false }); }
   const r = { monsters, chests };
   rooms.set(room, r);
   return r;
@@ -241,8 +244,8 @@ io.on('connection', async (socket) => {
   socket.join(room);
   const p = { username, hero, room, x: hero.x || 400, y: hero.y || 300, pvp: false };
   online.set(socket.id, p);
-  socket.emit('init', { hero, room: roomMonsters(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, x: x.x, y: x.y })) });
-  socket.to(room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: p.x, y: p.y });
+  socket.emit('init', { hero, room: roomMonsters(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, wing: x.hero.wing, x: x.x, y: x.y })) });
+  socket.to(room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, wing: hero.wing, x: p.x, y: p.y });
   socket.on('move', (d) => {
     let nx = Math.max(20, Math.min(780, d.x || p.x));
     let ny = Math.max(20, Math.min(460, d.y || p.y));
@@ -279,7 +282,7 @@ io.on('connection', async (socket) => {
     hero.location = ancestral ? 'ancestral' : 'tower'; hero.x = G.MAZE_SPAWN.x; hero.y = G.MAZE_SPAWN.y; p.x = hero.x; p.y = hero.y;
     socket.join(p.room);
     socket.emit('floor', { hero, room: roomMonsters(p.room) });
-    socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: p.x, y: p.y });
+    socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, wing: hero.wing, x: p.x, y: p.y });
   });
   socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: roomMonsters('city') }); });
   // Recompensa por matar um monstro (ouro, XP, drop, liberar próximo andar).
@@ -287,6 +290,11 @@ io.on('connection', async (socket) => {
   function handleKill(mon) {
     const gold = mon.gold; hero.gold += gold;
     const leveled = gainXp(hero, mon.xp);
+    // Materiais das Asas: Pena cai de monstro (12%), Núcleo do Boss.
+    // (Chaos cai de baú, Essência também — ver 'openChest'.)
+    if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0 };
+    if (Math.random() < 0.12) hero.materials.pena++;
+    if (mon.boss) hero.materials.nucleo++;
     let drop = null;
     if (mon.boss || Math.random() < 0.10) { drop = makeItem(hero, mon.boss ? (Math.random() < 0.5 ? 'Lendário' : 'Épico') : G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(drop); }
     // Andar limpo: matou TODOS os monstros do andar (o Boss conta) — o
@@ -311,7 +319,9 @@ io.on('connection', async (socket) => {
     // Skills da classe (Magias): +dano / +defesa — valem em todo ataque,
     // inclusive no Automático, porque o ataque passa sempre por aqui.
     const sb = G.skillBonus(hero);
-    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct) - m.def * 0.5));
+    // Bônus da asa equipada (Loja do Chaos): +% de dano no ataque.
+    const wb = G.wingBonus(hero);
+    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct + wb.dmgPct) - m.def * 0.5));
     m.hp -= dmg;
     io.to(p.room).emit('hit', { monsterId: m.id, hp: Math.max(0, m.hp), dmg, by: username });
     if (m.hp <= 0) handleKill(m);
@@ -328,7 +338,12 @@ io.on('connection', async (socket) => {
       }
     }
   });
-  socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; const item = makeItem(hero, G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(item); io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('toast', 'Baú aberto! +' + gold + ' ouro e 1 item.'); });
+  // Abrir o baú: precisa estar perto dele (o cliente só manda quando encosta).
+  // Dá ouro + 1 item aleatório pela sorte (raridade sorteada, mais forte
+  // com o andar, igual aos drops). O loot vai no evento 'chestLoot' só para
+  // quem abriu — o cliente mostra o painel em grade com a imagem, a cor,
+  // a raridade, o slot e os status do item.
+  socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; if (Math.hypot(c.x - p.x, c.y - p.y) > 70) return socket.emit('toast', 'Chegue mais perto do baú para abrir.'); c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; let item = null, full = false; if ((hero.inventory || []).length >= 40) full = true; else { item = makeItem(hero, G.rollRarity()); hero.inventory.push(item); } if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0 }; hero.materials.chaos++; if (Math.random() < 0.25) hero.materials.essencia++; io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('chestLoot', { gold, item, full, materials: hero.materials }); });
   socket.on('chat', (d) => {
     const msg = { from: hero.username || username, text: String(d.text || '').slice(0, 200), channel: d.channel || 'global', to: d.to || null, at: Date.now(), isAdmin: isAdmin(username) };
     if (msg.channel === 'private' && msg.to) { for (const [id, q] of online) if (q.username === msg.to) io.to(id).emit('chat', msg); socket.emit('chat', msg); }
@@ -349,6 +364,61 @@ io.on('connection', async (socket) => {
     hero.inventory.push(item);
     await saveHero(username, hero); socket.emit('hero', hero);
     socket.emit('toast', 'Comprou ' + item.name + ' por ' + cost + ' de ouro!');
+  });
+  // ---------- Asas (Loja do Chaos) — liberam com 7 ascensões ----------
+  // Criar: gasta os materiais + Zen (ouro) e rola a % de sucesso do print;
+  // se falhar, os materiais se perdem. Criou com sucesso, já equipa.
+  function applyWing(hero, key) {
+    // Troca a asa equipada: tira o bônus de vida/mana da asa antiga e soma o da nova.
+    if (hero.wing) { const ob = G.wingBonus(hero); hero.maxHp = Math.max(1, hero.maxHp - ob.hp); hero.maxMp = Math.max(1, hero.maxMp - ob.mp); hero.hp = Math.min(hero.hp, hero.maxHp); hero.mp = Math.min(hero.mp, hero.maxMp); }
+    hero.wing = key;
+    if (!hero.wingLevels) hero.wingLevels = {};
+    if (!hero.wingLevels[key]) hero.wingLevels[key] = 1;
+    const nb = G.wingBonus(hero); hero.maxHp += nb.hp; hero.maxMp += nb.mp; hero.hp += nb.hp; hero.mp += nb.mp;
+  }
+  socket.on('createWing', (d) => {
+    const w = G.WINGS.find(x => x.key === (d.key || ''));
+    if (!w) return socket.emit('toast', 'Asa desconhecida.');
+    if ((hero.ascensions || 0) < 7) return socket.emit('toast', 'Asas liberam com 7 ascensões. Fale com Seraphina para ascender.');
+    if (hero.level < w.level) return socket.emit('toast', w.name + ' precisa do nível ' + w.level + ' (você está no ' + hero.level + ').');
+    if ((hero.wings || []).includes(w.key)) return socket.emit('toast', 'Você já criou a ' + w.name + '.');
+    if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0 };
+    for (const [mk, label] of G.WING_MATS) {
+      const need = w.cost[mk] || 0;
+      const have = mk === 'zen' ? hero.gold : (hero.materials[mk] || 0);
+      if (have < need) return socket.emit('toast', 'Falta material: ' + label + ' (' + have + '/' + need + ').');
+    }
+    for (const [mk] of G.WING_MATS) { const need = w.cost[mk] || 0; if (mk === 'zen') hero.gold -= need; else hero.materials[mk] -= need; }
+    if (Math.random() < w.chance) {
+      if (!hero.wings) hero.wings = [];
+      hero.wings.push(w.key); applyWing(hero, w.key);
+      saveHero(username, hero); socket.emit('hero', hero);
+      socket.emit('toast', '✨ ' + w.name + ' criada com sucesso! Ela já está equipada.');
+    } else {
+      saveHero(username, hero); socket.emit('hero', hero);
+      socket.emit('toast', '💥 A criação da ' + w.name + ' falhou (' + Math.round(w.chance * 100) + '% de sucesso). Os materiais foram perdidos.');
+    }
+  });
+  socket.on('equipWing', (d) => {
+    const w = G.WINGS.find(x => x.key === (d.key || ''));
+    if (!w) return socket.emit('toast', 'Asa desconhecida.');
+    if (!(hero.wings || []).includes(w.key)) return socket.emit('toast', 'Você ainda não criou a ' + w.name + '.');
+    if (hero.wing === w.key) return socket.emit('toast', 'A ' + w.name + ' já está equipada.');
+    applyWing(hero, w.key); saveHero(username, hero); socket.emit('hero', hero);
+    socket.emit('toast', 'Asa equipada: ' + w.name + '.');
+  });
+  socket.on('upgradeWing', () => {
+    if (!hero.wing) return socket.emit('toast', 'Equipe uma asa primeiro.');
+    const lvl = ((hero.wingLevels || {})[hero.wing] || 1);
+    const cost = G.wingUpgradeCost(lvl);
+    if (hero.gold < cost) return socket.emit('toast', 'Ouro insuficiente para melhorar a asa (precisa de ' + cost + ').');
+    hero.gold -= cost;
+    const ob = G.wingBonus(hero); hero.maxHp -= ob.hp; hero.maxMp -= ob.mp;
+    hero.wingLevels[hero.wing] = lvl + 1;
+    const nb = G.wingBonus(hero); hero.maxHp += nb.hp; hero.maxMp += nb.mp;
+    hero.hp = Math.min(hero.maxHp, hero.hp + (nb.hp - ob.hp)); hero.mp = Math.min(hero.maxMp, hero.mp + (nb.mp - ob.mp));
+    saveHero(username, hero); socket.emit('hero', hero);
+    socket.emit('toast', 'Asa melhorada para o nível ' + (lvl + 1) + '! Bônus maiores.');
   });
   socket.on('save', async (d) => { if (d.hero) { Object.assign(hero, d.hero, { account: username }); if (!hero.username) hero.username = username; await saveHero(username, hero); } });
   socket.on('buyUpgrade', (d) => {
@@ -442,21 +512,49 @@ setInterval(() => {
       const dist = Math.hypot(m.x - target.x, m.y - target.y);
       if (dist > 90) {
         // Monstros também respeitam as paredes do labirinto (eixo X, depois Y).
+        // E avisam o cliente que andaram (monsterMove) — senão o monstro
+        // ficava parado na tela até chegar perto do herói, e a direção dele
+        // (para onde ele olha) nunca mudava.
         const mz = roomMaze(roomName);
+        const ox = m.x, oy = m.y;
         const nx = m.x + Math.sign(target.x - m.x) * 8, ny = m.y + Math.sign(target.y - m.y) * 8;
         if (!mz || !G.mazeHitsWall(mz, nx, m.y, 12)) m.x = nx;
         if (!mz || !G.mazeHitsWall(mz, m.x, ny, 12)) m.y = ny;
+        if (m.x !== ox || m.y !== oy) io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
       }
       else {
         const hero = target.hero; const bDef = hero.baseDef ?? G.CLASSES[hero.className]?.def ?? 10;
-        // Defesa das skills da classe (Defesa Absoluta, Muralha Sagrada, Proteção Divina).
-        const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5 + (G.skillBonus(hero).def || 0);
+        // Defesa das skills da classe (Defesa Absoluta, Muralha Sagrada, Proteção Divina) + da asa equipada.
+        const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5 + (G.skillBonus(hero).def || 0) + (G.wingBonus(hero).def || 0);
         const dmg = Math.max(1, Math.floor(m.atk - def * 0.4));
         hero.hp = Math.max(0, hero.hp - dmg);
-        // Regeneração automática de HP/MP quando cai
+        // MORTE ANTES da regeneração — era o bug do Magno: a regen de +1 HP/s
+        // curava o herói de 0 para 1 HP no MESMO tick do golpe, então ele
+        // ficava preso com 1 HP e nunca morria (e o monstro "não dava dano").
+        // O dano já era real (ex.: ~40 por golpe no andar 1); era a regen
+        // que cancelava o golpe mortal. Ao morrer: volta para a cidade com
+        // HP/MP cheios. O andar salvo (returnFloor) e o mapa clareado
+        // (hero.cleared) NÃO mudam — ao entrar no portal de novo ele volta
+        // direto para o andar onde estava, com o mapa aberto como estava.
+        if (hero.hp <= 0) {
+          hero.hp = hero.maxHp; hero.mp = hero.maxMp;
+          hero.location = 'city'; hero.x = 400; hero.y = 300;
+          const oldRoom = target.room;
+          target.room = 'city'; target.x = 400; target.y = 300;
+          const sid = [...online.entries()].find(([_, q]) => q === target)?.[0];
+          const sock = sid ? io.sockets.sockets.get(sid) : null;
+          if (sock) { sock.leave(oldRoom); sock.join('city'); }
+          saveHero(target.username, hero);
+          if (sid) {
+            io.to(sid).emit('died', { username: target.username });
+            io.to(sid).emit('floor', { hero, room: roomMonsters('city') });
+          }
+          io.to(oldRoom).emit('playerLeave', { username: target.username });
+          continue;
+        }
+        // Regeneração automática de HP/MP quando cai (só se continua vivo).
         hero.hp = Math.min(hero.maxHp, hero.hp + 1 + (hero.skills?.regenHp || 0));
         hero.mp = Math.min(hero.maxMp, hero.mp + 3 + (hero.skills?.regenMp || 0));
-        if (hero.hp <= 0) { hero.hp = hero.maxHp; hero.location = 'city'; target.room = 'city'; io.to(target.room).emit('died', { username: target.username }); }
         io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
       }
     }

@@ -42,6 +42,22 @@ function mazeWallAt(tx,ty){
   const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
   return !!mazeForFloor(fl,hero.location==='ancestral')[ty][tx];
 }
+// ---- Asas (Loja do Chaos) — mesmo conteúdo de src/game.js ----
+// 8 tipos; liberam com 7 ascensões. Cada asa: nível mínimo, % de sucesso,
+// bônus e materiais (Pena, Núcleo, Chaos, Essência, Zen = ouro).
+const WINGS=[
+ {key:'asaCeu',name:'Asa do Céu',icon:'🪽',level:10,chance:0.80,dmgPct:0.20,hp:50,mp:30,def:12,spdPct:0.10,cost:{pena:5,nucleo:1,chaos:1,essencia:0,zen:500},color:'#f8fafc'},
+ {key:'asaAlma',name:'Asa da Alma',icon:'🪽',level:16,chance:0.65,dmgPct:0.38,hp:90,mp:60,def:22,spdPct:0.14,cost:{pena:10,nucleo:2,chaos:2,essencia:0,zen:1500},color:'#67e8f9'},
+ {key:'asaChaos',name:'Asa do Chaos',icon:'🪽',level:22,chance:0.50,dmgPct:0.65,hp:140,mp:100,def:36,spdPct:0.18,cost:{pena:16,nucleo:6,chaos:3,essencia:5,zen:3000},color:'#ef4444'},
+ {key:'asaFenix',name:'Asa da Fênix',icon:'🔥',level:40,chance:0.45,dmgPct:0.85,hp:200,mp:140,def:50,spdPct:0.22,cost:{pena:25,nucleo:10,chaos:5,essencia:10,zen:6000},color:'#f97316'},
+ {key:'asaDragao',name:'Asa do Dragão',icon:'🐉',level:60,chance:0.40,dmgPct:1.10,hp:280,mp:190,def:68,spdPct:0.26,cost:{pena:40,nucleo:16,chaos:8,essencia:20,zen:10000},color:'#22c55e'},
+ {key:'asaCelestial',name:'Asa Celestial',icon:'✨',level:80,chance:0.35,dmgPct:1.40,hp:380,mp:260,def:90,spdPct:0.30,cost:{pena:60,nucleo:25,chaos:12,essencia:35,zen:16000},color:'#facc15'},
+ {key:'asaSombria',name:'Asa Sombria',icon:'🌑',level:110,chance:0.30,dmgPct:1.75,hp:500,mp:350,def:115,spdPct:0.34,cost:{pena:90,nucleo:40,chaos:20,essencia:60,zen:25000},color:'#a855f7'},
+ {key:'asaDivina',name:'Asa Divina',icon:'👼',level:150,chance:0.25,dmgPct:2.20,hp:700,mp:500,def:150,spdPct:0.40,cost:{pena:130,nucleo:60,chaos:30,essencia:100,zen:40000},color:'#ffd700'},
+];
+const WING_MATS=[['pena','Pena 🪶'],['nucleo','Núcleo 💠'],['chaos','Chaos 🔮'],['essencia','Essência ✨'],['zen','Zen 🪙']];
+function wingBonusClient(h){const o={dmgPct:0,hp:0,mp:0,def:0,spdPct:0};if(!h||!h.wing)return o;const w=WINGS.find(x=>x.key===h.wing);if(!w)return o;const lvl=(h.wingLevels&&h.wingLevels[h.wing])||1;const m=1+0.05*(lvl-1);o.dmgPct=w.dmgPct*m;o.hp=Math.floor(w.hp*m);o.mp=Math.floor(w.mp*m);o.def=Math.floor(w.def*m);o.spdPct=w.spdPct*m;return o}
+function wingUpCost(lvl){return Math.floor(1000*Math.pow(1.5,(lvl||1)-1))}
 // ---- Skills por classe (aba Magias) — mesmo conteúdo de src/game.js ----
 // 'dmg' = +% de dano por nível; 'def' = +defesa por nível; area = acerta
 // monstros próximos (splash no servidor). O efeito vale em todo ataque,
@@ -177,6 +193,29 @@ if(window.GUERREIRO_SPRITE){guerreiroImg.onload=()=>{guerreiroReady=true};guerre
 const G_ATLAS=window.GUERREIRO_ATLAS||{cols:7,rows:13,cellW:68,cellH:56,walk:{up:0,down:1,right:3,left:4},idleRight:2,attack:{up:5,down:6,right:7,left:8},death:{up:9,down:10,right:11,left:12}};
 let heroDir='down', heroMoving=false, heroAtkStart=0, heroDeadStart=0;
 function doAttack(monsterId){heroAtkStart=Date.now();socket.emit('attack',{monsterId})}
+// Abrir baú com trava anti-spam (o servidor também só abre 1 vez por baú).
+let _lastChestOpen=0;
+function tryOpenChest(chestId){if(!socket)return;if(Date.now()-_lastChestOpen<800)return;_lastChestOpen=Date.now();socket.emit('openChest',{chestId})}
+// ===== Loot do baú em grade: imagem, cor, raridade, slot e status do item =====
+// O servidor manda 'chestLoot' só para quem abriu o baú, com o ouro e o item.
+// Cada carta mostra o emoji do slot (a "imagem" do item), a cor da raridade,
+// a qualidade/raridade, o slot onde equipa e os status (poder, +).
+const SLOT_ICON={Elmo:'🪖',Peito:'👕',Luvas:'🧤',Botas:'👢',Arma:'⚔️',Escudo:'🛡️',Amuleto:'📿',Anel:'💍',Capa:'🧥'};
+function showChestLoot(d){
+  if(!d)return;
+  const it=d.item;
+  const goldCard=`<div class="loot-card" style="border-color:#f5c542"><div class="loot-img">🪙</div><div class="loot-name" style="color:#f5c542">Ouro</div><div class="loot-rar">Moeda</div><div class="loot-stat">+${fmt(d.gold||0)} de ouro</div></div>`;
+  let itemCard='';
+  if(it){
+    const col=RAR[it.rarity]||'#fff';
+    const cur=(hero.equipment||{})[it.slot];
+    const cmp=cur?(it.power>(cur.power||0)?'▲ melhor que o equipado':it.power<(cur.power||0)?'▼ pior que o equipado':'= igual ao equipado'):'— sem item equipado nesse slot';
+    itemCard=`<div class="loot-card glow" style="border-color:${col};color:${col}"><div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}</div><div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><button onclick="equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
+  } else if(d.full){
+    itemCard=`<div class="loot-card"><div class="loot-img">🎒</div><div class="loot-name">Mochila cheia!</div><div class="loot-stat">O item do baú não coube (40). Venda ou equipe algo para abrir espaço.</div></div>`;
+  }
+  openPanel('🎁 Baú aberto!',`<p class="panel-intro">Você ganhou:</p><div class="loot-grid">${goldCard}${itemCard}</div><button onclick="closePanel()" style="margin-top:10px">Fechar</button>`);
+}
 function drawGuerreiroSprite(x,y,scale,glow,st){
   if(!guerreiroReady)return false;
   const A=G_ATLAS, now=Date.now();
@@ -194,6 +233,8 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   // bordas e deixava o herói parecendo transparente/furado).
   ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+13*scale,13*scale,4.5*scale,0,0,7);ctx.fill();
+  // Asas nas costas do Guerreiro (atrás do sprite da folha).
+  if(st.wing){const _w=WINGS.find(v=>v.key===st.wing);if(_w){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);drawWingShapes(_w.color,st.dir||'down');ctx.restore()}}
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
   ctx.drawImage(guerreiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
@@ -394,6 +435,7 @@ function connect(){
  socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m){m.hp=d.hp;addFloater(m.x,m.y-28,'-'+d.dmg,'#ff8080')}});
  socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
+ socket.on('chestLoot',d=>showChestLoot(d));
  socket.on('chat',m=>{const l=document.getElementById('chatlog');const who=m.isAdmin?`<b class="chat-adm">✦ ADM ${m.from}</b>`:`<b>${m.from}</b>`;l.innerHTML+=`<div>${who}: ${m.text.replace(/</g,'&lt;')}</div>`;l.scrollTop=9999;if(!chatOpen){unread++;updateChatBadge()}});
  socket.on('adminResult',d=>{toast(d.msg||'Feito.');if(d.msg)renderHero()});
  socket.on('adminHero',d=>{showAdminItems(d.target,d.hero)});
@@ -401,7 +443,7 @@ function connect(){
  socket.on('toast',toast);
  socket.on('levelUp',d=>{toast('🎉 Parabéns, '+d.name+'! ⭐ Level up!')});
  socket.on('died',()=>{toast('Você morreu e voltou para a cidade. Andar salvo para voltar.')});
- socket.on('monsterMove',d=>{const m=monsters.find(x=>x.id===d.id);if(m){m.x=d.x;m.y=d.y}});
+ socket.on('monsterMove',d=>{const m=monsters.find(x=>x.id===d.id);if(m){const dx=d.x-m.x,dy=d.y-m.y;if(dx||dy){m._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');m._moving=true;m._lastMove=Date.now()}m.x=d.x;m.y=d.y}});
  socket.on('connect_error',()=>{toast('Precisa entrar de novo.')});
 }
 function renderHero(){
@@ -454,6 +496,7 @@ const ATTR_INFO=[
 function upRow(ic,title,level,curHtml,desc,kind,name){return `<div class="up-row"><span class="up-ic">${ic}</span><div class="up-info"><b>${title} Nv ${level}</b><div class="up-cur">Atual: <b>${curHtml}</b> · ${desc}</div></div>${upBtn(kind,name,level)}</div>`}
 function openTab(tab){
  window._upTab=tab;
+ if(tab==='asas'){showWings();return}
  if(tab==='ataques'){
   const ups=hero.upgrades||{};
   openPanel('⚔️ Ataques — atributos com ouro',
@@ -501,6 +544,7 @@ function menuItems(){
   {k:'ranking',ic:'🏆',lb:'Ranking'},
   {k:'runas',ic:'◆',lb:'Runas',rune:true,lock:asc<2?2:null,lockMsg:'Runas liberam com 2 ascensões.'},
   {k:'pet',ic:'🐾',lb:'Pet',lock:asc<4?4:null,lockMsg:'Pet libera com 4 ascensões.'},
+  {k:'asas',ic:'🪽',lb:'Asas',lock:asc<7?7:null,lockMsg:'Asas liberam com 7 ascensões.'},
   {k:'forja',ic:'🔨',lb:'Forja',lock:lockedForge?55:null,lockMsg:'Forja libera no andar 55.'},
   {k:'social',ic:'💬',lb:'Social'},
   {k:'config',ic:'⚙️',lb:'Config'},
@@ -519,13 +563,14 @@ function menuItem(k){
  if(k==='sair'){logout();return}
  const it=menuItems().find(x=>x.k===k);if(!it)return;
  menuSel=k;renderMenu();closeMenu();
- if(it.lock){toast(it.lockMsg);if(k==='runas')showRunes();else if(k==='pet')showPet();else if(k==='forja')showForge();return}
+ if(it.lock){toast(it.lockMsg);if(k==='runas')showRunes();else if(k==='pet')showPet();else if(k==='asas')showWings();else if(k==='forja')showForge();return}
  if(k==='heroi')showHero();
  else if(k==='mochila')showBag();
  else if(k==='missoes')showMissions();
  else if(k==='ranking')showRanking();
  else if(k==='runas')showRunes();
  else if(k==='pet')showPet();
+ else if(k==='asas')showWings();
  else if(k==='forja')showForge();
  else if(k==='social')showSocial();
  else if(k==='config')showConfig();
@@ -542,6 +587,7 @@ function showMissions(){
   {n:'Alcance o nível 200 e ascenda 1 vez',ok:(hero.ascensions||0)>=1},
   {n:'Libere as Runas (2 ascensões)',ok:(hero.ascensions||0)>=2},
   {n:'Libere o Pet (4 ascensões)',ok:(hero.ascensions||0)>=4},
+  {n:'Libere as Asas (7 ascensões)',ok:(hero.ascensions||0)>=7},
  ];
  openPanel('Missões',ms.map(x=>`<div class="item"><span>${x.ok?'✅':'○'} ${x.n}</span><span>${x.ok?'Feita':'Em aberto'}</span></div>`).join(''));
 }
@@ -558,6 +604,31 @@ function showPet(){
  openPanel('Pet — 4 ascensões',PETS_LIST.map(p=>`<div class="item"><span>${hero.pet===p?'✅ ':''}${p}</span><button onclick="choosePet('${p}')">Escolher</button></div>`).join(''));
 }
 function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
+// ===== Asas — Loja do Chaos (8 tipos, liberam com 7 ascensões) =====
+// Modelo do print do Magno: cada asa mostra o nível mínimo, a % de sucesso,
+// os bônus (dano %, vida, mana, defesa, velocidade %) e os materiais
+// (o que o jogador tem / o que precisa), com o botão "Criar Asa...".
+// Criar gasta os materiais e rola a % de sucesso; se falhar, perde os
+// materiais. A asa criada já vem equipada e aparece nas costas do herói.
+// Melhorar a asa equipada (com ouro) soma +5% dos bônus por nível.
+function showWings(){
+ if((hero.ascensions||0)<7){openPanel('🪽 Asas — Loja do Chaos','Trancado: Asas liberam com 7 ascensões. Fale com Seraphina na cidade para ascender.');return}
+ window._upTab='asas';
+ const mats=hero.materials||{pena:0,nucleo:0,chaos:0,essencia:0};
+ const owned=hero.wings||[];
+ const equipped=hero.wing?WINGS.find(w=>w.key===hero.wing):null;
+ const eqLvl=equipped?((hero.wingLevels||{})[equipped.key]||1):0;
+ const eqBonus=equipped?wingBonusClient(hero):null;
+ const matLine=`<p class="panel-intro">Seus materiais: 🪶 Pena <b>${mats.pena||0}</b> · 💠 Núcleo <b>${mats.nucleo||0}</b> · 🔮 Chaos <b>${mats.chaos||0}</b> · ✨ Essência <b>${mats.essencia||0}</b> · 🪙 Zen (ouro) <b>${fmt(hero.gold)}</b><br>Materiais caem no jogo: Pena de monstro, Núcleo do Boss, Chaos e Essência de baú.</p>`;
+ const curLine=equipped?`<p class="panel-intro">Asa equipada: <b style="color:${equipped.color}">${equipped.icon} ${equipped.name} Nv ${eqLvl}</b> — Dano +${Math.round(eqBonus.dmgPct*100)}% · Vida +${eqBonus.hp} · Mana +${eqBonus.mp} · Defesa +${eqBonus.def} · Vel +${Math.round(eqBonus.spdPct*100)}%<br><button onclick="socket.emit('upgradeWing')" ${hero.gold<wingUpCost(eqLvl)?'disabled':''}>⬆️ Melhorar asa — 🪙 ${fmt(wingUpCost(eqLvl))} (+5% dos bônus)</button></p>`:`<p class="panel-intro">Nenhuma asa equipada. Crie uma asa abaixo — ela aparece nas costas do herói.</p>`;
+ const cards=WINGS.map(w=>{
+  const isOwned=owned.includes(w.key), isEq=hero.wing===w.key;
+  const matHtml=WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);return `<span style="color:${have>=need?'#4ade80':'#f87171'}">${label} ${have}/${need}</span>`}).join(' · ');
+  const btn=isEq?`<button disabled>✅ Equipada</button>`:isOwned?`<button onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:`<button onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
+  return `<div class="up-row" style="border-color:${w.color}"><span class="up-ic" style="color:${w.color}">${w.icon}</span><div class="up-info"><b style="color:${w.color}">${w.name}</b> · Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%<div class="up-cur">Dano +${Math.round(w.dmgPct*100)}% · Vida +${w.hp} · Mana +${w.mp} · Defesa +${w.def} · Vel +${Math.round(w.spdPct*100)}%</div><div class="up-cur">${matHtml}</div></div>${btn}</div>`;
+ }).join('');
+ openPanel('🪽 Asas — Loja do Chaos',matLine+curLine+cards);
+}
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);
 }
@@ -616,7 +687,7 @@ function installApp(){
  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;return}
  openPanel('Instalar o jogo',`<p>Para deixar o jogo na tela inicial e abrir em tela cheia:</p><p><b>Android (Chrome):</b> toque nos ⋮ do navegador → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p><p><b>iPhone (Safari):</b> toque em Compartilhar → <b>Adicionar à Tela de Início</b>.</p><p>Depois é só abrir o ícone da Torre: ele já abre em tela cheia, sem as barras do navegador.</p><button onclick="toggleFullscreen()">Abrir em tela cheia agora</button>`);
 }
-function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
+function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'} · Asas: ${hero.wing?(WINGS.find(w=>w.key===hero.wing)?.name||hero.wing)+' Nv '+((hero.wingLevels||{})[hero.wing]||1):'nenhuma (libera com 7 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
 function showBag(){
  const eq=hero.equipment||{};
@@ -775,7 +846,7 @@ setInterval(()=>{if(!socket||!hero)return;socket.emit('save',{hero})},2000);
 function loop(){
  requestAnimationFrame(loop);
  if(!hero)return;
- const sp=3.2+(hero.upgrades?.Velocidade||0)*0.3;
+ const sp=(3.2+(hero.upgrades?.Velocidade||0)*0.3)*(1+wingBonusClient(hero).spdPct); // asa equipada aumenta a velocidade
  let dx=0,dy=0;
  if(keys['w']||keys['arrowup'])dy-=sp;if(keys['s']||keys['arrowdown'])dy+=sp;if(keys['a']||keys['arrowleft'])dx-=sp;if(keys['d']||keys['arrowright'])dx+=sp;
  if(target){const ddx=target.x-hero.x,ddy=target.y-hero.y;const d=Math.hypot(ddx,ddy);if(d>6){dx=ddx/d*sp;dy=ddy/d*sp}else target=null}
@@ -798,6 +869,8 @@ function loop(){
          const [tx,ty]=tileOf(m.x,m.y);
          const mv=followAutoPath(tx,ty,sp);dx=mv.dx;dy=mv.dy;
        } else {
+         // Parado atacando: vira o rosto para o monstro (não fica de frente fixo).
+         heroDir=Math.abs(m.x-hero.x)>Math.abs(m.y-hero.y)?(m.x>hero.x?'right':'left'):(m.y>hero.y?'down':'up');
          doAttack(m.id);
          // Efeito da skill da classe: de vez em quando mostra o nome da skill.
          const list=CLASS_SKILLS[hero.className]||[];
@@ -806,8 +879,9 @@ function loop(){
        }
      }
      else if(chests.length){
-       const c=chests[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);
-       if(d<40)socket.emit('openChest',{chestId:c.id});
+       // Vai ao baú MAIS PRÓXIMO (antes ia sempre ao primeiro da lista).
+       const c=chests.slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);
+       if(d<40)tryOpenChest(c.id);
        else{const [tx,ty]=tileOf(c.x,c.y);const mv=followAutoPath(tx,ty,sp);dx=mv.dx;dy=mv.dy}
      }
      else if(!autoPortalSent){
@@ -862,7 +936,13 @@ function loop(){
  }
  // tiro automático (1 ascensão) e ataque automático perto
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
- if(near&&!auto)doAttack(near.id);
+ if(near&&!auto){heroDir=Math.abs(near.x-hero.x)>Math.abs(near.y-hero.y)?(near.x>hero.x?'right':'left'):(near.y>hero.y?'down':'up');doAttack(near.id)}
+ // Baú no modo manual: encostar no baú abre ele (antes só o Automático
+ // abria baú — o jogador manual nunca ganhava o loot).
+ if(!auto&&chests.length){
+   const c=chests.slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
+   if(Math.hypot(c.x-hero.x,c.y-hero.y)<44)tryOpenChest(c.id);
+ }
  // clarear mapa para sempre (só na torre — a cidade nunca tem névoa).
  // Marca TODAS as lajes num raio de ~120px do herói, não só a laje onde ele está,
  // para o mapa ir clareando aos poucos enquanto ele anda. A chave é por andar
@@ -905,6 +985,97 @@ function weaponGlowColor(){
   const w=hero&&hero.equipment&&hero.equipment.Arma;
   return w&&RAR[w.rarity]?RAR[w.rarity]:null;
 }
+// ===== Herói de costas e de perfil (classes desenhadas em canvas) =====
+// Cima = de costas (nuca/capuz, sem rosto, arma nas costas).
+// Esquerda/direita = de perfil, desenhado olhando para a direita e
+// espelhado quando é para a esquerda. Baixo = de frente (o desenho de antes).
+function drawHeroBackOrSide(className,C,dir){
+  const cape={Guerreiro:'#7f1d1d',Arqueiro:'#14532d',Mago:'#4c1d95',Assassino:'#111827','Guardião':'#a16207'}[className]||'#7f1d1d';
+  if(dir==='up'){
+    // capa grande cobrindo as costas
+    ctx.fillStyle=cape;ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(10,-8);ctx.lineTo(12,11);ctx.lineTo(-12,11);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,10);ctx.stroke();
+    // corpo / armadura (de costas, sem emblema no peito)
+    ctx.fillStyle=C.c;rr(-9,-10,18,20,6);ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.25)';rr(-9,2,18,8,6);ctx.fill();
+    // braços ao lado do corpo
+    ctx.fillStyle=C.c;rr(-13,-8,5,12,2);ctx.fill();rr(8,-8,5,12,2);ctx.fill();
+    ctx.fillStyle='#8b5a2b';rr(-13,2,5,4,2);ctx.fill();rr(8,2,5,4,2);ctx.fill();
+    // ombreiras, cinto e botas
+    ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.arc(-10,-8,4,0,7);ctx.arc(10,-8,4,0,7);ctx.fill();
+    ctx.fillStyle='#b45309';ctx.fillRect(-9,3,18,3);ctx.fillStyle='#facc15';ctx.fillRect(-2,3,4,3);
+    ctx.fillStyle='#1f2937';rr(-8,10,6,4,2);ctx.fill();rr(2,10,6,4,2);ctx.fill();
+    // nuca (sem rosto)
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,8,0,7);ctx.fill();
+    // cabelo/capuz por classe, cobrindo a cabeça por trás
+    if(className==='Arqueiro'){ctx.fillStyle='#166534';ctx.beginPath();ctx.moveTo(-9,-18);ctx.lineTo(0,-31);ctx.lineTo(9,-18);ctx.closePath();ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(0,-31,2,0,7);ctx.fill()}
+    else if(className==='Mago'){ctx.fillStyle='#6d28d9';ctx.beginPath();ctx.moveTo(-10,-18);ctx.lineTo(0,-35);ctx.lineTo(10,-18);ctx.closePath();ctx.fill();ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(0,-35,2.4,0,7);ctx.fill()}
+    else if(className==='Assassino'){ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillRect(-8,-24,16,6);ctx.fillStyle='#ef4444';ctx.fillRect(-8,-19,16,1.6)}
+    else if(className==='Guardião'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-26,2.5,0,7);ctx.fill()}
+    else{ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillRect(-2,-26,4,8);ctx.fillStyle='#ef4444';ctx.fillRect(-1,-30,2,5)}
+    // arma nas costas
+    ctx.save();ctx.lineWidth=3;
+    if(className==='Arqueiro'){ctx.fillStyle='#92400e';rr(-4,-20,8,16,2);ctx.fill();ctx.fillStyle='#f5f5f4';ctx.fillRect(-3,-24,1.6,6);ctx.fillRect(0,-23,1.6,6);ctx.fillRect(3,-24,1.6,6);ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-3,-24);ctx.lineTo(-2,-27);ctx.lineTo(-1,-24);ctx.fill()}
+    else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.beginPath();ctx.moveTo(-12,8);ctx.lineTo(10,-22);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(11,-23,4,0,7);ctx.fill()}
+    else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-10,6);ctx.lineTo(8,-16);ctx.moveTo(10,6);ctx.lineTo(-8,-16);ctx.stroke()}
+    else if(className==='Guardião'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-2,7,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(0,-2,3,0,7);ctx.fill()}
+    else{ctx.strokeStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-11,8);ctx.lineTo(9,-18);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(-13,6,5,3)}
+    ctx.restore();
+    return;
+  }
+  // ---- de perfil (olhando para a direita; espelhado para a esquerda) ----
+  // capa atrás (do lado de trás do corpo)
+  ctx.fillStyle=cape;ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(2,-8);ctx.lineTo(0,10);ctx.lineTo(-13,10);ctx.closePath();ctx.fill();
+  // corpo / armadura, mais estreito de perfil
+  ctx.fillStyle=C.c;rr(-6,-10,13,20,5);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.25)';rr(-6,-10,13,6,5);ctx.fill();
+  // cinto e botas (uma para frente, uma para trás)
+  ctx.fillStyle='#b45309';ctx.fillRect(-6,3,13,3);ctx.fillStyle='#facc15';ctx.fillRect(1,3,3,3);
+  ctx.fillStyle='#1f2937';rr(-8,10,6,4,2);ctx.fill();rr(2,10,6,4,2);ctx.fill();
+  // cabeça de perfil: rosto, nariz e um olho só
+  ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,7.5,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(6,-17);ctx.lineTo(10,-14);ctx.lineTo(6,-13);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(2.5,-17,1.9,0,7);ctx.fill();
+  ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(3,-17,1,0,7);ctx.fill();
+  ctx.strokeStyle='#b45309';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(2,-12);ctx.lineTo(5,-12);ctx.stroke();
+  // cabelo/capuz por classe, de perfil
+  if(className==='Arqueiro'){ctx.fillStyle='#166534';ctx.beginPath();ctx.moveTo(-7,-18);ctx.lineTo(-2,-30);ctx.lineTo(6,-18);ctx.closePath();ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(-2,-30,2,0,7);ctx.fill();ctx.fillStyle='#92400e';rr(-10,-14,4,12,2);ctx.fill();ctx.fillStyle='#f5f5f4';ctx.fillRect(-9,-17,1.6,6);ctx.fillRect(-7,-16,1.6,6)}
+  else if(className==='Mago'){ctx.fillStyle='#6d28d9';ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(2,-34);ctx.lineTo(8,-18);ctx.closePath();ctx.fill();ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(2,-34,2.4,0,7);ctx.fill()}
+  else if(className==='Assassino'){ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(0,-17,8,Math.PI,0);ctx.fill();ctx.fillRect(-8,-24,15,6);ctx.fillStyle='#ef4444';ctx.fillRect(-8,-19,15,1.6)}
+  else if(className==='Guardião'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-17,8,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-1,-26,2.5,0,7);ctx.fill()}
+  else{ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.arc(0,-17,8,Math.PI,0);ctx.fill();ctx.fillRect(-3,-26,4,8);ctx.fillStyle='#ef4444';ctx.fillRect(-2,-30,2,5)}
+  // braço da frente e arma na mão
+  ctx.fillStyle=C.c;rr(3,-8,5,12,2);ctx.fill();
+  ctx.fillStyle='#8b5a2b';rr(3,2,5,4,2);ctx.fill();
+  ctx.save();
+  if(className==='Arqueiro'){ctx.strokeStyle='#92400e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(12,-6,10,-1.2,1.2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(12,-16);ctx.lineTo(12,4);ctx.stroke()}
+  else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(6,10);ctx.lineTo(10,-18);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(10,-20,4.5,0,7);ctx.fill();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(10,-20,2,0,7);ctx.fill()}
+  else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(7,2);ctx.lineTo(16,-8);ctx.stroke()}
+  else if(className==='Guardião'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(11,-2,6,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(11,-2,2.5,0,7);ctx.fill()}
+  else{ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(7,-2);ctx.lineTo(18,-14);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(5,-4,5,3)}
+  ctx.restore();
+}
+// ===== Asas no herói (Loja do Chaos) — desenhadas nas costas do personagem =====
+// Desenha nas coordenadas locais do herói (origem no centro, escala já aplicada).
+// Bate as asas devagar; de costas elas abrem mais (spread maior).
+function drawWingShapes(color,dir){
+  const flap=Math.sin(Date.now()/220)*2.5;
+  const spread=dir==='up'?1.2:1;
+  ctx.save();ctx.scale(spread,1);
+  for(const sgn of [-1,1]){
+    ctx.save();
+    ctx.translate(sgn*9,-8);
+    ctx.rotate(sgn*0.45+sgn*flap*0.02);
+    ctx.fillStyle=color;ctx.globalAlpha=.92;
+    ctx.beginPath();ctx.ellipse(0,-6,11,5,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(sgn*2,-1,9,4.5,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(sgn*3,4,7,4,0,0,7);ctx.fill();
+    ctx.globalAlpha=.45;ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.ellipse(0,-6,5,2.2,0,0,7);ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
 function drawHeroSprite(x,y,className,scale,glow,state){
   if(className==='Guerreiro'&&guerreiroReady){
     const st=state||{dir:'down',moving:false,atkStart:0,deadStart:0};
@@ -917,6 +1088,22 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   // aura de conjunto (brilho no chão)
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(0,13,18,6,0,0,7);ctx.stroke();ctx.restore()}
+  // Asas nas costas (atrás do corpo, antes do desenho da frente/costas/perfil).
+  const _wk=(state&&state.wing)||(glow&&hero?hero.wing:null);
+  if(_wk){const _w=WINGS.find(v=>v.key===_wk);if(_w)drawWingShapes(_w.color,(state&&state.dir)||'down')}
+  // ===== Virar para os 4 lados =====
+  // Era o bug do Magno: as classes desenhadas em canvas SEMPRE mostravam a
+  // frente, mesmo andando para cima, para a direita ou para a esquerda — ele
+  // nunca ficava de costas. Agora: cima = de costas, baixo = de frente,
+  // esquerda/direita = de perfil (espelhado). O Guerreiro já virava certo
+  // pela folha de sprites (linhas 0/1/3/4). O balanço é o passo andando.
+  const _dir=(state&&state.dir)||'down';
+  if(state&&state.moving)ctx.translate(0,Math.sin(Date.now()/130)*1.2);
+  if(_dir==='up'||_dir==='left'||_dir==='right'){
+    if(_dir==='left')ctx.scale(-1,1); // perfil desenhado para a direita
+    drawHeroBackOrSide(className,C,_dir);
+    ctx.restore();return;
+  }
   // capa
   const cape={Guerreiro:'#7f1d1d',Arqueiro:'#14532d',Mago:'#4c1d95',Assassino:'#111827','Guardião':'#a16207'}[className]||'#7f1d1d';
   ctx.fillStyle=cape;ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(8,-8);ctx.lineTo(11,10);ctx.lineTo(-11,10);ctx.closePath();ctx.fill();
@@ -1015,7 +1202,11 @@ function drawMonsterSprite(m){
   // Monstros com muito mais detalhe (como no print da versão antiga):
   // sombra, corpo com luz e sombra, olhos com brilho, arma com brilho,
   // armadura/roupa por tipo e anel vermelho quando o HP está baixo.
+  // Monstros também viram para os 4 lados (a direção vem do 'monsterMove':
+  // eles andam atrás do herói). Para a esquerda o desenho é espelhado;
+  // para cima, o rosto é coberto no fim da função (costas).
   ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
+  if(m._dir==='left')ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
   const R=m.boss?1.7:1;
   const lvlScale=1+Math.min(0.25,(m.level||1)/200); // monstro de andar alto fica um pouco maior
@@ -1150,6 +1341,14 @@ function drawMonsterSprite(m){
     ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.moveTo(18,-9);ctx.lineTo(21,-15);ctx.lineTo(15,-12);ctx.closePath();ctx.fill();
     ctx.fillStyle='#78350f';ctx.fillRect(9,2,5,3);
   }
+  // Monstro de costas (andando para cima): cobre o rosto com a cor do corpo
+  // e uns tufos nas costas — dá para ver que ele virou. Para a esquerda,
+  // o desenho já foi espelhado no começo da função.
+  if(m._dir==='up'){
+    const backCol={Slime:'#16a34a',Goblin:'#15803d',Esqueleto:'#d6d3d1',Aranha:'#7e22ce','Mago Sombrio':'#1e1b4b',Golem:'#78716c','Chefe da Torre':'#7f1d1d'}[m.name]||'#4b5563';
+    ctx.fillStyle=backCol;ctx.beginPath();ctx.ellipse(0,-8,10,8,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(-8,-14);ctx.lineTo(-5,-20);ctx.lineTo(-2,-14);ctx.moveTo(0,-15);ctx.lineTo(3,-21);ctx.lineTo(6,-14);ctx.closePath();ctx.fill();
+  }
   ctx.restore();
   // barra de HP + nome/nível
   const bw=m.boss?56:40;
@@ -1166,13 +1365,15 @@ function drawMonsterSprite(m){
 function drawChestSprite(c){
   ctx.save();ctx.translate(c.x,c.y);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,10,15,4,0,0,7);ctx.fill();
-  ctx.save();ctx.shadowColor='#f59e0b';ctx.shadowBlur=10;
+  // Brilho dourado pulsando para o baú ser fácil de achar no labirinto escuro.
+  ctx.save();ctx.shadowColor='#f59e0b';ctx.shadowBlur=8+Math.sin(Date.now()/300)*5;
   ctx.fillStyle='#92400e';rr(-14,-8,28,18,3);ctx.fill();
   ctx.fillStyle='#b45309';rr(-14,-8,28,8,3);ctx.fill();
   ctx.restore();
   ctx.fillStyle='#facc15';ctx.fillRect(-2,-8,4,18);ctx.fillRect(-14,-1,28,3);
   ctx.fillStyle='#78350f';ctx.fillRect(-4,-2,8,6);
   ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('✦',0,-12);
+  ctx.fillStyle='#fde68a';ctx.font='bold 10px sans-serif';ctx.fillText('Baú',0,22);
   ctx.restore();
 }
 function drawNPC(n){
@@ -1487,11 +1688,11 @@ function draw(){
  // --- pet ---
  drawPetSprite(hero.x-26,hero.y+18);
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)}
+ for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)}
  // --- herói um pouco menor de novo (0.88x na cidade, 0.80x na torre) ---
  // O tamanho é o multiplicador direto da célula 68x56 da folha: cidade ~60x49px.
  const heroScale=hero.location==='city'?0.88:0.80, heroLabelY=hero.y-(hero.location==='city'?42:40);
- drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart});
+ drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
  // A cidade NUNCA tem névoa: fica sempre aberta e clara, normal.

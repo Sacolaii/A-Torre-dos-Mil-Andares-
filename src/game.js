@@ -68,6 +68,37 @@ function skillBonus(hero) {
   }
   return out;
 }
+// ---- Asas (Loja do Chaos) — 8 tipos, desbloqueiam com 7 ascensões ----
+// Modelo do print do Magno (Dark Wizard – Loja do Chaos): cada asa tem
+// nível mínimo, % de sucesso na criação, bônus (dano %, vida, mana, defesa,
+// velocidade %) e materiais (Pena, Núcleo, Chaos, Essência e Zen = ouro).
+// Os 3 primeiros são os do print; os outros 5 crescem em poder, exigência
+// e custo, com sucesso cada vez menor. Só uma asa fica equipada por vez;
+// melhorar a asa equipada (com ouro) soma +5% dos bônus por nível.
+const WINGS = [
+  { key: 'asaCeu', name: 'Asa do Céu', icon: '🪽', level: 10, chance: 0.80, dmgPct: 0.20, hp: 50, mp: 30, def: 12, spdPct: 0.10, cost: { pena: 5, nucleo: 1, chaos: 1, essencia: 0, zen: 500 }, color: '#f8fafc' },
+  { key: 'asaAlma', name: 'Asa da Alma', icon: '🪽', level: 16, chance: 0.65, dmgPct: 0.38, hp: 90, mp: 60, def: 22, spdPct: 0.14, cost: { pena: 10, nucleo: 2, chaos: 2, essencia: 0, zen: 1500 }, color: '#67e8f9' },
+  { key: 'asaChaos', name: 'Asa do Chaos', icon: '🪽', level: 22, chance: 0.50, dmgPct: 0.65, hp: 140, mp: 100, def: 36, spdPct: 0.18, cost: { pena: 16, nucleo: 6, chaos: 3, essencia: 5, zen: 3000 }, color: '#ef4444' },
+  { key: 'asaFenix', name: 'Asa da Fênix', icon: '🔥', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, zen: 6000 }, color: '#f97316' },
+  { key: 'asaDragao', name: 'Asa do Dragão', icon: '🐉', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, zen: 10000 }, color: '#22c55e' },
+  { key: 'asaCelestial', name: 'Asa Celestial', icon: '✨', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, zen: 16000 }, color: '#facc15' },
+  { key: 'asaSombria', name: 'Asa Sombria', icon: '🌑', level: 110, chance: 0.30, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, cost: { pena: 90, nucleo: 40, chaos: 20, essencia: 60, zen: 25000 }, color: '#a855f7' },
+  { key: 'asaDivina', name: 'Asa Divina', icon: '👼', level: 150, chance: 0.25, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, cost: { pena: 130, nucleo: 60, chaos: 30, essencia: 100, zen: 40000 }, color: '#ffd700' },
+];
+const WING_MATS = [['pena', 'Pena 🪶'], ['nucleo', 'Núcleo 💠'], ['chaos', 'Chaos 🔮'], ['essencia', 'Essência ✨'], ['zen', 'Zen 🪙']];
+function wingBonus(hero) {
+  // Bônus da asa equipada. Herói sem asa (ou asa antiga sem nível) = 0.
+  const out = { dmgPct: 0, hp: 0, mp: 0, def: 0, spdPct: 0 };
+  if (!hero || !hero.wing) return out;
+  const w = WINGS.find(x => x.key === hero.wing);
+  if (!w) return out;
+  const lvl = (hero.wingLevels && hero.wingLevels[hero.wing]) || 1;
+  const mult = 1 + 0.05 * (lvl - 1); // melhorar a asa: +5% dos bônus por nível
+  out.dmgPct = w.dmgPct * mult; out.hp = Math.floor(w.hp * mult); out.mp = Math.floor(w.mp * mult);
+  out.def = Math.floor(w.def * mult); out.spdPct = w.spdPct * mult;
+  return out;
+}
+function wingUpgradeCost(level) { return Math.floor(1000 * Math.pow(1.5, (level || 1) - 1)); } // melhorar a asa equipada, em ouro
 const TITLES = [[1, 'Aprendiz da Torre'], [50, 'Explorador'], [100, 'Guerreiro da Torre'], [200, 'Mestre da Torre'], [300, 'Lenda Viva'], [500, 'Guardião Ancestral'], [750, 'Semideus da Torre'], [1000, 'Deus da Torre']];
 function floorTitle(floor) { let t = TITLES[0][1]; for (const [f, n] of TITLES) if (floor >= f) t = n; return t; }
 // Nome de cada andar (além do número): gira numa lista de temas.
@@ -149,12 +180,17 @@ function monsterTypeForFloor(floor) { // rotação a cada 2 andares: corpo a cor
   const k = Math.floor((floor - 1) / 2) % 3;
   return ['corpo', 'arqueiro', 'mago'][k];
 }
-function hashFloor(floor, ancestral) { // baú raro: ~286/1000 andares normais, 1 ou 2 baús, fixo por andar
+// ---- Baús: a cada 2 a 3 andares, 1 ou 2 baús no mapa ----
+// Andares 2,3,5,6,8,9,... (2 em cada 3 andares) têm baú; o andar 1 nunca
+// tem (é o começo). 1 baú, ou 2 quando a sorte do andar (hash) < 0.35.
+// Fixo por andar: o mesmo andar sempre tem os mesmos baús.
+// O baú dá ouro + 1 item aleatório pela sorte (ver 'openChest' no servidor).
+function hashFloor(floor, ancestral) { // sorte fixa do andar (0 a 1): decide se são 1 ou 2 baús
   let h = (floor * 2654435761 + (ancestral ? 97 : 13)) >>> 0;
   h = (h ^ (h >> 13)) >>> 0;
   return (h % 1000) / 1000;
 }
-function hasChest(floor, ancestral) { return hashFloor(floor, ancestral) < (ancestral ? 0.29 : 0.286); }
+function hasChest(floor, ancestral) { return floor >= 2 && (floor % 3) !== 1; }
 function chestCount(floor, ancestral) { return hasChest(floor, ancestral) ? (hashFloor(floor + 7, ancestral) < 0.35 ? 2 : 1) : 0; }
 function rollRarity(rng = Math.random) {
   const r = rng();
@@ -175,7 +211,9 @@ function powerOf(hero) {
   for (const it of Object.values(hero.equipment || {})) if (it) eq += (it.power || 0) * (1 + 0.1 * (it.plus || 0));
   let skLvl = 0;
   for (const s of (CLASS_SKILLS[hero.className] || [])) skLvl += (hero.skills && hero.skills[s.key]) || 0;
-  return Math.floor(hero.level * 10 + attr * 8 + eq + (hero.ascensions || 0) * 500 + (hero.zodiacPoints || 0) * 120 + (hero.pet ? 150 : 0) + (hero.runes || []).length * 80 + skLvl * 10);
+  const wingTier = hero.wing ? (WINGS.findIndex(w => w.key === hero.wing) + 1) : 0;
+  const wingLvl = hero.wing ? ((hero.wingLevels && hero.wingLevels[hero.wing]) || 1) : 0;
+  return Math.floor(hero.level * 10 + attr * 8 + eq + (hero.ascensions || 0) * 500 + (hero.zodiacPoints || 0) * 120 + (hero.pet ? 150 : 0) + (hero.runes || []).length * 80 + skLvl * 10 + wingTier * 150 + wingLvl * 20);
 }
 function newHero(accountUsername, className, heroName) {
   // username = NOME DO HERÓI (o que aparece no jogo, escolhido pelo jogador).
@@ -186,6 +224,7 @@ function newHero(accountUsername, className, heroName) {
     hp: c.hp, maxHp: c.hp, mp: c.mp, maxMp: c.mp, baseAtk: c.atk, baseDef: c.def,
     floor: 1, maxFloor: 1, returnFloor: 1, ancestralFloor: 0, maxAncestralFloor: 0,
     ascensions: 0, zodiacPoints: 0, zodiac: {}, runes: [], pet: null,
+    wing: null, wingLevels: {}, wings: [], materials: { pena: 0, nucleo: 0, chaos: 0, essencia: 0 },
     upgrades: { 'Força': 0, Agilidade: 0, Defesa: 0, Energia: 0, Velocidade: 0 },
     skills: Object.assign({ magias: 0, passivas: 0, tiro: 0, regenHp: 0, regenMp: 0 },
       Object.fromEntries(Object.values(CLASS_SKILLS).flat().map(s => [s.key, 0]))),
@@ -198,4 +237,4 @@ function upgradeCost(kind, name, level) {
   if (name === 'Velocidade') return Math.floor(30 * Math.pow(1.35, level));
   return Math.floor(base * Math.pow(1.32, level));
 }
-module.exports = { CLASSES, CLASS_SKILLS, skillBonus, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
+module.exports = { CLASSES, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };

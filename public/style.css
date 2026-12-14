@@ -196,3 +196,13 @@
   .char-bottom .ghost{flex:1}
   .char-bottom .btn-gold{flex:1}
 }
+
+/* Loot do baú em grade: cada carta mostra a imagem (emoji do slot), a cor
+   da raridade, a qualidade, o slot onde equipa e os status do item. */
+.loot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+.loot-card{border:2px solid #555;border-radius:12px;padding:10px;text-align:center;background:#241a3d}
+.loot-img{font-size:44px;line-height:1.2}
+.loot-name{font-weight:800;font-size:15px;margin-top:4px}
+.loot-rar{font-weight:700;font-size:13px}
+.loot-slot{font-size:13px;color:#e6e0f5;margin-top:4px}
+.loot-stat{font-size:13px;margin-top:2px}
