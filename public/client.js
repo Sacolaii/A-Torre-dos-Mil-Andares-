@@ -42,6 +42,106 @@ function mazeWallAt(tx,ty){
   const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
   return !!mazeForFloor(fl,hero.location==='ancestral')[ty][tx];
 }
+// ---- Skills por classe (aba Magias) — mesmo conteúdo de src/game.js ----
+// 'dmg' = +% de dano por nível; 'def' = +defesa por nível; area = acerta
+// monstros próximos (splash no servidor). O efeito vale em todo ataque,
+// inclusive no Automático.
+const CLASS_SKILLS={
+ Guerreiro:[
+  {key:'ataquePoderoso',name:'Ataque Poderoso',icon:'⚔️',effect:'dmg',per:0.25,area:false,desc:'Golpe pesado com a espada: +25% de dano por nível.'},
+  {key:'defesaAbsoluta',name:'Defesa Absoluta',icon:'🛡️',effect:'def',per:8,area:false,desc:'Escudo impenetrável: +8 de defesa por nível, você aguenta muito mais.'},
+  {key:'furiaGuerreiro',name:'Fúria do Guerreiro',icon:'🔥',effect:'dmg',per:0.12,area:false,desc:'Fúria em batalha: +12% de dano por nível e ataques mais rápidos.'},
+ ],
+ Arqueiro:[
+  {key:'chuvaFlechas',name:'Chuva de Flechas',icon:'🌧️',effect:'dmg',per:0.20,area:true,desc:'Chuva de flechas cai sobre o alvo e monstros próximos: +20% de dano por nível.'},
+  {key:'flechaRapida',name:'Flecha Rápida',icon:'🏹',effect:'dmg',per:0.15,area:false,desc:'Flechas mais rápidas: +15% de dano por nível.'},
+  {key:'tiroCerteiro',name:'Tiro Certeiro',icon:'🎯',effect:'dmg',per:0.30,area:false,desc:'Tiro certeiro no ponto fraco: +30% de dano por nível.'},
+ ],
+ Mago:[
+  {key:'bolaFogo',name:'Bola de Fogo',icon:'🔥',effect:'dmg',per:0.30,area:false,desc:'Bola de fogo que explode no alvo: +30% de dano por nível.'},
+  {key:'meteoro',name:'Meteoro',icon:'☄️',effect:'dmg',per:0.25,area:true,desc:'Meteoro cai do céu e atinge o alvo e monstros próximos: +25% de dano por nível.'},
+  {key:'explosaoArcana',name:'Explosão Arcana',icon:'💥',effect:'dmg',per:0.20,area:true,desc:'Explosão de magia arcana em área: +20% de dano por nível.'},
+ ],
+ Assassino:[
+  {key:'ataqueFurtivo',name:'Ataque Furtivo',icon:'🗡️',effect:'dmg',per:0.25,area:false,desc:'Ataque pelas sombras: +25% de dano por nível.'},
+  {key:'laminasSombrias',name:'Lâminas Sombrias',icon:'🌑',effect:'dmg',per:0.20,area:true,desc:'Lâminas sombrias cortam o alvo e monstros próximos: +20% de dano por nível.'},
+  {key:'golpeFatal',name:'Golpe Fatal',icon:'💀',effect:'dmg',per:0.35,area:false,desc:'Golpe fatal: +35% de dano por nível, chance de acabar com o monstro.'},
+ ],
+ 'Guardião':[
+  {key:'muralhaSagrada',name:'Muralha Sagrada',icon:'🧱',effect:'def',per:10,area:false,desc:'Muralha sagrada: +10 de defesa por nível.'},
+  {key:'protecaoDivina',name:'Proteção Divina',icon:'✨',effect:'def',per:6,area:false,desc:'Proteção divina: +6 de defesa por nível, você quase não sente os golpes.'},
+  {key:'julgamentoSagrado',name:'Julgamento Sagrado',icon:'⚖️',effect:'dmg',per:0.20,area:false,desc:'Julgamento sagrado: +20% de dano por nível.'},
+ ],
+};
+function classSkillEffectText(s,lvl){
+  if(s.effect==='dmg')return '+'+Math.round(s.per*100*lvl)+'% de dano';
+  return '+'+(s.per*lvl)+' de defesa';
+}
+// ---- Caminho pelo labirinto (BFS) para o Automático ----
+// O Automático não anda em linha reta (ele travava nas paredes): ele calcula
+// o caminho por lajes de chão do labirinto e segue os pontos, um por vez.
+// Laje de saída / portal do andar: a laje de chão mais longe da entrada.
+function tileOf(x,y){return [Math.floor(x/40),Math.floor(y/40)]}
+function mazeExitTile(floor,ancestral){
+  // ESCADA "Subir" — saída do andar, no topo do labirinto (como no print:
+  // escada de pedra no canto superior direito, com "Subir ↑").
+  // Mesma regra do servidor (src/game.js): laje de chão mais à direita
+  // entre as lajes das 2 linhas de cima (a mais longe da entrada em empate).
+  const walls=mazeForFloor(floor,ancestral);
+  let best=[1,1],bd=-1;
+  for(let ty=0;ty<=1;ty++)for(let tx=0;tx<20;tx++){
+    if(walls[ty][tx])continue;
+    const d=Math.abs(tx-11)+Math.abs(ty-11);
+    if(tx>best[0]||(tx===best[0]&&d>bd)){bd=d;best=[tx,ty]}
+  }
+  if(bd<0){for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){if(walls[ty][tx])continue;const d=Math.abs(tx-11)+Math.abs(ty-11);if(d>bd){bd=d;best=[tx,ty]}}}
+  return best;
+}
+function stairsPos(){
+  if(!hero||hero.location==='city')return null;
+  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
+  const [tx,ty]=mazeExitTile(fl,hero.location==='ancestral');
+  return {x:tx*40+20,y:ty*40+20,tx,ty};
+}
+function bfsPathTo(tx,ty){
+  if(!hero||hero.location==='city')return null;
+  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
+  const walls=mazeForFloor(fl,hero.location==='ancestral');
+  const [sx,sy]=tileOf(hero.x,hero.y);
+  if(sx===tx&&sy===ty)return [];
+  const key=(x,y)=>x+','+y;
+  const prev=new Map(), seen=new Set([key(sx,sy)]);
+  const q=[[sx,sy]];
+  while(q.length){
+    const [cx,cy]=q.shift();
+    if(cx===tx&&cy===ty){
+      const path=[];let cur=key(tx,ty);
+      while(cur!==key(sx,sy)){const [px,py]=cur.split(',').map(Number);path.unshift({x:px*40+20,y:py*40+20});cur=prev.get(cur)}
+      return path;
+    }
+    for(const [nx,ny] of [[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]]){
+      if(nx<0||nx>=20||ny<0||ny>=12||walls[ny][nx]||seen.has(key(nx,ny)))continue;
+      seen.add(key(nx,ny));prev.set(key(nx,ny),key(cx,cy));q.push([nx,ny]);
+    }
+  }
+  return null;
+}
+// Estado do caminho do Automático: lista de pontos e o destino atual.
+let autoPath=[], autoPathKey='', autoPathAt=0, autoPortalSent=false, stairsSent=false, lastSkillFx=0;
+function resetAutoPath(){autoPath=[];autoPathKey='';autoPortalSent=false}
+function followAutoPath(destTx,destTy,sp){
+  // Recalcula o caminho se o destino mudou ou se o caminho acabou.
+  const key=destTx+','+destTy;
+  if(key!==autoPathKey||(!autoPath.length&&Date.now()-autoPathAt>800)){
+    const p=bfsPathTo(destTx,destTy);
+    autoPath=p||[];autoPathKey=key;autoPathAt=Date.now();
+  }
+  if(!autoPath.length)return {dx:0,dy:0};
+  const wp=autoPath[0];
+  const d=Math.hypot(wp.x-hero.x,wp.y-hero.y);
+  if(d<10){autoPath.shift();return {dx:0,dy:0}}
+  return {dx:(wp.x-hero.x)/d*sp,dy:(wp.y-hero.y)/d*sp};
+}
 // Se o herói salvo estiver dentro de uma parede (ex.: save antigo em (400,420),
 // que no labirinto novo é parede), volta para a entrada do labirinto.
 function snapHeroToMaze(){
@@ -286,8 +386,8 @@ function resize(){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHe
 addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
- socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);renderHero();toast('Bem-vindo, '+hero.username+'!')});
- socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
+ socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;renderHero();toast('Bem-vindo, '+hero.username+'!')});
+ socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=d.room.chests;resetAutoPath();stairsSent=false;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
  socket.on('hero',h=>{hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
  socket.on('playerMove',p=>{const q=players[p.username];if(q){const dx=p.x-q.x,dy=p.y-q.y;if(dx||dy){q._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');q._moving=true;q._lastMove=Date.now()}q.x=p.x;q.y=p.y}});
@@ -361,25 +461,29 @@ function openTab(tab){
    +ATTR_INFO.map(a=>upRow(a.ic,a.key,ups[a.key]||0,10+2*(ups[a.key]||0),a.desc,'attr',a.key)).join(''));
  }
  if(tab==='magias'){
+  // Skills da CLASSE do herói (não uma magia genérica): cada uma com nome,
+  // nível, efeito atual e descrição clara do que ela faz. Compradas com ouro.
   const s=hero.skills||{};
-  openPanel('✨ Magias — habilidades com ouro',
-   `<p class="panel-intro">Magias sobem com <b>ouro</b>, não com pontos de nível. Cada compra deixa suas magias mais fortes e a regeneração automática mais rápida.</p>`
-   +upRow('✨','Magias',s.magias||0,'+'+(12*(s.magias||0))+'% de dano','Cada compra soma +12% de dano mágico e físico','magia','magias')
-   +upRow('💚','Regen HP',s.regenHp||0,'+'+(1+(s.regenHp||0))+' HP/s','Regenera HP sozinha, automaticamente, quando o HP cai. Cada compra soma +1 de HP por segundo','passiva','regenHp')
-   +upRow('💙','Regen Mana',s.regenMp||0,'+'+(3+(s.regenMp||0))+' MP/s','Regenera mana sozinha, automaticamente. Cada compra soma +1 de MP por segundo','passiva','regenMp'));
+  const list=CLASS_SKILLS[hero.className]||[];
+  openPanel('✨ Magias — habilidades de '+hero.className+' com ouro',
+   `<p class="panel-intro">Skills da sua classe. Sobem com <b>ouro</b>, não com pontos de nível. Cada compra deixa a skill mais forte — e ela já vale em todo ataque, inclusive no <b>Automático</b>.</p>`
+   +list.map(sk=>upRow(sk.icon,sk.name,s[sk.key]||0,classSkillEffectText(sk,s[sk.key]||0),sk.desc,'magia',sk.key)).join('')
+   +`<p class="panel-intro">Bônus antigo: +${12*(s.magias||0)}% de dano (Magias genéricas, Nv ${s.magias||0}).</p>`);
  }
  if(tab==='passivas'){
   const s=hero.skills||{};
   openPanel('🛡️ Passivas — bônus com ouro',
    `<p class="panel-intro">Passivas são bônus que funcionam <b>sozinhos</b>, sem precisar apertar nada. Sem pontos por level: tudo sobe com ouro.</p>`
    +upRow('🛡️','Passivas',s.passivas||0,'+'+(2*(s.passivas||0))+' de bônus','Cada compra soma +2 de bônus passivo: mais vida, mais defesa e mais poder total','passiva','passivas')
-   +upRow('🔫','Tiro automático',s.tiro||0,'Nv '+(s.tiro||0),'Dispara sozinho nos monstros próximos, sem precisar atacar. Cada compra aumenta o dano do tiro','tiro','tiro'));
+   +upRow('🔫','Tiro automático',s.tiro||0,'Nv '+(s.tiro||0),'Dispara sozinho nos monstros próximos, sem precisar atacar. Cada compra aumenta o dano do tiro','tiro','tiro')
+   +upRow('💚','Regen HP',s.regenHp||0,'+'+(1+(s.regenHp||0))+' HP/s','Regenera HP sozinha, automaticamente, quando o HP cai. Cada compra soma +1 de HP por segundo','passiva','regenHp')
+   +upRow('💙','Regen Mana',s.regenMp||0,'+'+(3+(s.regenMp||0))+' MP/s','Regenera mana sozinha, automaticamente. Cada compra soma +1 de MP por segundo','passiva','regenMp'));
  }
  refreshUpBtns();
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
-function goCity(){closeMenu();socket.emit('goCity');auto=false;updateAutoBtn()}
-function toggleAuto(){auto=!auto;updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
+function goCity(){closeMenu();socket.emit('goCity');auto=false;resetAutoPath();updateAutoBtn()}
+function toggleAuto(){auto=!auto;if(!auto)resetAutoPath();updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
 // ===== Menu rápido — painel PEQUENO no topo à direita, igual ao print da versão antiga =====
 // Fechado, só aparece o botão ☰ Menu. Aberto, mostra só o painelzinho compacto:
 // "Voltar à Cidade" em cima e a grade de ícones pequenos com nomezinho embaixo.
@@ -595,7 +699,19 @@ function setInteract(item){
   b.style.display='block';
 }
 function updateInteract(){
-  if(!hero||!socket||hero.location!=='city'){nearInteract=null;setInteract(null);return}
+  if(!hero||!socket){nearInteract=null;setInteract(null);return}
+  // Na torre: a ESCADA "Subir" no topo do labirinto é a saída do andar.
+  // Perto dela aparece o botão Subir (só funciona com o andar limpo).
+  if(hero.location!=='city'){
+    const st=stairsPos();
+    if(st&&Math.hypot(st.x-hero.x,st.y-hero.y)<70){
+      const alive=monsters.filter(m=>m.hp>0).length;
+      const nf=hero.location==='ancestral'?hero.ancestralFloor+1:hero.floor+1;
+      nearInteract={type:'stairs',label:alive===0?('⬆️ Subir — Andar '+nf):('🔒 Subir — faltam '+alive+' monstros')};
+      setInteract(nearInteract);return;
+    }
+    nearInteract=null;setInteract(null);return;
+  }
   const px=hero.x, py=hero.y;
   if(Math.hypot(px-400,py-62)<70){nearInteract={type:'portal',label:'⛩ Entrar na Torre'};setInteract(nearInteract);return}
   let best=null,bd=75;
@@ -607,6 +723,13 @@ function updateInteract(){
 function doInteract(){
   if(!nearInteract)return;
   if(nearInteract.type==='portal'){enterTower();return}
+  if(nearInteract.type==='stairs'){
+    const alive=monsters.filter(m=>m.hp>0).length;
+    if(alive>0){toast('Derrote todos os monstros deste andar para subir — ainda faltam '+alive+'.');return}
+    if(hero.location==='ancestral')socket.emit('changeFloor',{floor:Math.min(100,hero.ancestralFloor+1),ancestral:true});
+    else socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)});
+    return;
+  }
   const n=nearInteract.npc;
   if(n.name.startsWith('Seraphina'))showSeraphina();
   else if(n.name.startsWith('Mestre'))showMaster();
@@ -657,10 +780,52 @@ function loop(){
  if(keys['w']||keys['arrowup'])dy-=sp;if(keys['s']||keys['arrowdown'])dy+=sp;if(keys['a']||keys['arrowleft'])dx-=sp;if(keys['d']||keys['arrowright'])dx+=sp;
  if(target){const ddx=target.x-hero.x,ddy=target.y-hero.y;const d=Math.hypot(ddx,ddy);if(d>6){dx=ddx/d*sp;dy=ddy/d*sp}else target=null}
  if(auto){
-   const m=monsters.filter(x=>x.hp>0).sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
-   if(m){const d=Math.hypot(m.x-hero.x,m.y-hero.y);if(d>90){dx=(m.x-hero.x)/d*sp;dy=(m.y-hero.y)/d*sp}else doAttack(m.id)}
-   else if(chests.length){const c=chests[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);if(d<40)socket.emit('openChest',{chestId:c.id});else{dx=(c.x-hero.x)/d*sp;dy=(c.y-hero.y)/d*sp}}
-   else if(monsters.length===0&&hero.location!=='city'){socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)})}
+   // AUTOMÁTICO: caça TODOS os monstros do andar, depois anda até o portal
+   // de saída e vai para o próximo andar — e repete, andar após andar.
+   // O caminho é pelo labirinto (BFS por lajes de chão): ele nunca anda em
+   // linha reta através das paredes e nunca trava num beco sem saída.
+   if(hero.location==='city'){
+     // Na cidade não há monstros: anda até o portal e entra na torre.
+     const d=Math.hypot(400-hero.x,62-hero.y);
+     if(d<70){enterTower()}
+     else{dx=(400-hero.x)/d*sp;dy=(62-hero.y)/d*sp}
+   } else {
+     const alive=monsters.filter(x=>x.hp>0);
+     const m=alive.sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
+     if(m){
+       const d=Math.hypot(m.x-hero.x,m.y-hero.y);
+       if(d>90){
+         const [tx,ty]=tileOf(m.x,m.y);
+         const mv=followAutoPath(tx,ty,sp);dx=mv.dx;dy=mv.dy;
+       } else {
+         doAttack(m.id);
+         // Efeito da skill da classe: de vez em quando mostra o nome da skill.
+         const list=CLASS_SKILLS[hero.className]||[];
+         const top=list.find(s=>(hero.skills&&hero.skills[s.key])>0);
+         if(top&&Date.now()-lastSkillFx>4000){lastSkillFx=Date.now();addFloater(m.x,m.y-34,top.name,'#facc15')}
+       }
+     }
+     else if(chests.length){
+       const c=chests[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);
+       if(d<40)socket.emit('openChest',{chestId:c.id});
+       else{const [tx,ty]=tileOf(c.x,c.y);const mv=followAutoPath(tx,ty,sp);dx=mv.dx;dy=mv.dy}
+     }
+     else if(!autoPortalSent){
+       // Andar limpo: anda até o portal de saída (laje mais longe da entrada)
+       // e só então troca de andar. Sem teleporte direto.
+       const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
+       const [ex,ey]=mazeExitTile(fl,hero.location==='ancestral');
+       const px=ex*40+20, py=ey*40+20;
+       const d=Math.hypot(px-hero.x,py-hero.y);
+       if(d<30){
+         autoPortalSent=true; stairsSent=true; resetAutoPath();
+         if(hero.location==='ancestral')socket.emit('changeFloor',{floor:Math.min(100,hero.ancestralFloor+1),ancestral:true});
+         else socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)});
+       } else {
+         const mv=followAutoPath(ex,ey,sp);dx=mv.dx;dy=mv.dy;
+       }
+     }
+   }
  }
  if(dx||dy){heroMoving=true;heroDir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}else heroMoving=false;
  if(hero.hp<=0){if(!heroDeadStart)heroDeadStart=Date.now()}else heroDeadStart=0;
@@ -681,6 +846,20 @@ function loop(){
    if(hero.x!==ox||hero.y!==oy)socket.emit('move',{x:hero.x,y:hero.y});
  }
  updateInteract();
+ // Andar na escada "Subir" (modo manual): com o andar limpo, subir de andar
+ // é só encostar na escada. O servidor bloqueia se ainda houver monstros.
+ if(!auto&&hero.location!=='city'){
+   const st=stairsPos();
+   if(st){
+     const sd=Math.hypot(st.x-hero.x,st.y-hero.y);
+     if(sd>70)stairsSent=false;
+     else if(sd<32&&!stairsSent&&monsters.filter(m=>m.hp>0).length===0){
+       stairsSent=true;
+       if(hero.location==='ancestral')socket.emit('changeFloor',{floor:Math.min(100,hero.ancestralFloor+1),ancestral:true});
+       else socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)});
+     }
+   }
+ }
  // tiro automático (1 ascensão) e ataque automático perto
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
  if(near&&!auto)doAttack(near.id);
@@ -760,6 +939,10 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(-8,9);ctx.moveTo(6,-6);ctx.lineTo(8,9);ctx.stroke();
   // cabeça
   ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,8,0,7);ctx.fill();
+  // olhos com brilho (antes o rosto não tinha olhos)
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-3,-17,1.9,0,7);ctx.arc(3,-17,1.9,0,7);ctx.fill();
+  ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(-3,-17,1,0,7);ctx.arc(3,-17,1,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-3.6,-17.6,0.6,0,7);ctx.arc(2.4,-17.6,0.6,0,7);ctx.fill();
   // sobrancelha e boca
   ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4.5,-18.5);ctx.lineTo(-1.5,-18.5);ctx.moveTo(1.5,-18.5);ctx.lineTo(4.5,-18.5);ctx.stroke();
   ctx.strokeStyle='#b45309';ctx.beginPath();ctx.moveTo(-2,-12);ctx.lineTo(2,-12);ctx.stroke();
@@ -785,11 +968,36 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   ctx.restore();
   // detalhe extra por classe: armadura e arma com mais cara de cada classe
   ctx.save();ctx.translate(0,Math.sin(Date.now()/300)*0.6);
-  if(className==='Guerreiro'){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(17.5,-4,2.2,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(16,-13);ctx.lineTo(20,-15);ctx.stroke();ctx.fillStyle='#7f1d1d';ctx.fillRect(-9,-10,18,2)}
-  else if(className==='Arqueiro'){ctx.fillStyle='#f5f5f4';ctx.fillRect(14,-14,2,7);ctx.fillRect(16,-12,2,7);ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(14,-14);ctx.lineTo(15,-18);ctx.lineTo(16,-14);ctx.fill();ctx.strokeStyle='#22c55e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-30,2,0,7);ctx.stroke()}
-  else if(className==='Mago'){const pulse=2+Math.sin(Date.now()/250)*0.8;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-18,-20,pulse,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.font='8px sans-serif';ctx.textAlign='center';ctx.fillText('✦',-5,4);ctx.fillText('✦',5,-6)}
-  else if(className==='Assassino'){ctx.fillStyle='#111827';ctx.fillRect(-6,-14,12,3);ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(0,-12.5,1.2,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(20,-10);ctx.lineTo(22,-13);ctx.stroke()}
-  else{ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=10;ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-2,2.4,0,7);ctx.fill();ctx.restore();ctx.strokeStyle='#fde68a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,9);ctx.lineTo(8,9);ctx.stroke()}
+  if(className==='Guerreiro'){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(17.5,-4,2.2,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(16,-13);ctx.lineTo(20,-15);ctx.stroke();ctx.fillStyle='#7f1d1d';ctx.fillRect(-9,-10,18,2);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(13,8,1.6,0,7);ctx.arc(17,8,1.6,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(18,-15);ctx.lineTo(21,-10);ctx.stroke()}
+  else if(className==='Arqueiro'){
+    // aljava nas costas com 3 flechas + corda do arco com brilho
+    ctx.fillStyle='#92400e';rr(-12,-14,4,12,2);ctx.fill();
+    ctx.fillStyle='#f5f5f4';ctx.fillRect(-11.5,-17,1.6,6);ctx.fillRect(-9.5,-16,1.6,6);ctx.fillRect(-7.5,-17,1.6,6);
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-11.5,-17);ctx.lineTo(-10.7,-20);ctx.lineTo(-9.9,-17);ctx.fill();ctx.beginPath();ctx.moveTo(-7.5,-17);ctx.lineTo(-6.7,-20);ctx.lineTo(-5.9,-17);ctx.fill();
+    ctx.strokeStyle='#22c55e';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,-30,2,0,7);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14,-16);ctx.lineTo(14,4);ctx.stroke();
+    ctx.fillStyle='#14532d';ctx.fillRect(-9,3,18,2);
+  }
+  else if(className==='Mago'){
+    const pulse=2+Math.sin(Date.now()/250)*0.8;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-18,-20,pulse,0,7);ctx.fill();
+    ctx.save();ctx.shadowColor='#c084fc';ctx.shadowBlur=6;ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-18,-20,1.4,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='#facc15';ctx.font='8px sans-serif';ctx.textAlign='center';ctx.fillText('✦',-5,4);ctx.fillText('✦',5,-6);ctx.fillText('✧',0,-8);
+    ctx.fillStyle='#4c1d95';ctx.fillRect(-9,8,18,2);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,9,1.5,0,7);ctx.fill();
+  }
+  else if(className==='Assassino'){
+    // máscara escura no rosto + brilho nas adagas + bolsinho no cinto
+    ctx.fillStyle='#111827';ctx.fillRect(-6,-14,12,3);ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(0,-12.5,1.2,0,7);ctx.fill();
+    ctx.fillStyle='#1f2937';ctx.fillRect(-7,-13,14,4);
+    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(20,-10);ctx.lineTo(22,-13);ctx.stroke();ctx.beginPath();ctx.moveTo(-20,-10);ctx.lineTo(-22,-13);ctx.stroke();
+    ctx.fillStyle='#78350f';ctx.fillRect(4,3,5,4);ctx.fillStyle='#facc15';ctx.fillRect(5,4,3,2);
+  }
+  else{
+    // Guardião: escudo com sol dourado, orla dourada na capa e brilho na relíquia
+    ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=10;ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-2,2.4,0,7);ctx.fill();ctx.restore();
+    ctx.strokeStyle='#fde68a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,9);ctx.lineTo(8,9);ctx.stroke();
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(13,2,2,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(13,2,1,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(9,-8);ctx.lineTo(17,-8);ctx.stroke();
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -804,55 +1012,143 @@ function drawPetSprite(x,y){
   ctx.restore();
 }
 function drawMonsterSprite(m){
+  // Monstros com muito mais detalhe (como no print da versão antiga):
+  // sombra, corpo com luz e sombra, olhos com brilho, arma com brilho,
+  // armadura/roupa por tipo e anel vermelho quando o HP está baixo.
   ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
   const R=m.boss?1.7:1;
   const lvlScale=1+Math.min(0.25,(m.level||1)/200); // monstro de andar alto fica um pouco maior
   ctx.scale(R*lvlScale,R*lvlScale);
   if(m.hp/m.maxHp<0.3){ctx.save();ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.stroke();ctx.restore()}
+  // olhos com brilho (reutilizável): branco + pupila + ponto de luz
+  function mEye(x,y,r,iris){
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+    ctx.fillStyle=iris||'#111';ctx.beginPath();ctx.arc(x,y,r*0.55,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-r*0.25,y-r*0.25,r*0.2,0,7);ctx.fill();
+  }
   if(m.boss){
-    // chefe: demônio coroado, asas, aura vermelha e rachaduras de lava
-    ctx.fillStyle='rgba(127,29,29,.85)';ctx.beginPath();ctx.moveTo(-14,-6);ctx.lineTo(-30,-18);ctx.lineTo(-22,2);ctx.lineTo(-28,8);ctx.closePath();ctx.moveTo(14,-6);ctx.lineTo(30,-18);ctx.lineTo(22,2);ctx.lineTo(28,8);ctx.closePath();ctx.fill();
+    // chefe: demônio coroado, asas grandes, chifres, coroa dourada, peitoral,
+    // rachaduras de lava, garras e cauda
+    ctx.fillStyle='rgba(127,29,29,.85)';
+    ctx.beginPath();ctx.moveTo(-14,-6);ctx.lineTo(-32,-20);ctx.lineTo(-22,2);ctx.lineTo(-30,10);ctx.closePath();
+    ctx.moveTo(14,-6);ctx.lineTo(32,-20);ctx.lineTo(22,2);ctx.lineTo(30,10);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#450a0a';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.moveTo(-18,16);ctx.lineTo(-26,26);ctx.lineTo(-12,22);ctx.closePath();ctx.fill();
     ctx.save();ctx.shadowColor='#ef4444';ctx.shadowBlur=16;ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.restore();
-    ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(-20,-24);ctx.lineTo(-8,-14);ctx.moveTo(14,-10);ctx.lineTo(20,-24);ctx.lineTo(8,-14);ctx.fill();
-    ctx.fillStyle='#facc15';ctx.beginPath();ctx.moveTo(-10,-16);ctx.lineTo(0,-24);ctx.lineTo(10,-16);ctx.lineTo(0,-19);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(-20,-26);ctx.lineTo(-8,-14);ctx.moveTo(14,-10);ctx.lineTo(20,-26);ctx.lineTo(8,-14);ctx.fill();
+    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.moveTo(-10,-16);ctx.lineTo(0,-24);ctx.lineTo(10,-16);ctx.lineTo(0,-19);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-5,-20,1.6,0,7);ctx.arc(0,-21,1.6,0,7);ctx.arc(5,-20,1.6,0,7);ctx.fill();
     ctx.save();ctx.shadowColor='#ef4444';ctx.shadowBlur=8;ctx.fillStyle='#fca5a5';ctx.beginPath();ctx.arc(-5,-2,2.5,0,7);ctx.arc(5,-2,2.5,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-5,-2,1.2,0,7);ctx.arc(5,-2,1.2,0,7);ctx.fill();
+    ctx.fillStyle='#450a0a';ctx.beginPath();ctx.arc(0,0,16,0.3,2.8);ctx.fill();
+    ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.arc(0,0,13,0.3,2.8);ctx.fill();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-7,6);ctx.lineTo(-5,10);ctx.lineTo(-3,6);ctx.moveTo(-1,6);ctx.lineTo(1,10);ctx.lineTo(3,6);ctx.moveTo(5,6);ctx.lineTo(7,10);ctx.lineTo(9,6);ctx.fill();
     ctx.strokeStyle='#f97316';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-10,8);ctx.lineTo(-4,12);ctx.lineTo(-8,15);ctx.moveTo(10,8);ctx.lineTo(4,12);ctx.stroke();
     ctx.fillStyle='#450a0a';rr(-16,10,8,6,2);ctx.fill();rr(8,10,8,6,2);ctx.fill();
+    ctx.fillStyle='#d1d5db';ctx.beginPath();ctx.moveTo(-16,10);ctx.lineTo(-18,16);ctx.lineTo(-14,16);ctx.fill();ctx.beginPath();ctx.moveTo(16,10);ctx.lineTo(18,16);ctx.lineTo(14,16);ctx.fill();
   } else if(m.name==='Slime'){
-    ctx.save();ctx.shadowColor='#4ade80';ctx.shadowBlur=8;ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(0,2,12,Math.PI,0);ctx.fill();ctx.fillRect(-12,0,24,8);ctx.restore();
+    // Slime: corpo gelatinoso com brilho, núcleo, gotas e olhos
+    ctx.save();ctx.shadowColor='#4ade80';ctx.shadowBlur=10;
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(0,2,12,Math.PI,0);ctx.fill();ctx.fillRect(-12,0,24,8);ctx.restore();
+    ctx.fillStyle='#4ade80';ctx.beginPath();ctx.arc(0,2,12,Math.PI*1.15,Math.PI*1.85);ctx.fill();
     ctx.fillStyle='#16a34a';ctx.beginPath();ctx.arc(-8,9,3,0,7);ctx.arc(6,10,2.4,0,7);ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(-4,-4,4,0,7);ctx.fill();ctx.fillStyle='#065f46';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-4,-3,1.4,0,7);ctx.arc(4,-3,1.4,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.arc(-5,-5,4,0,7);ctx.fill();
+    ctx.fillStyle='#065f46';ctx.beginPath();ctx.arc(0,1,4.5,0,7);ctx.fill();
+    ctx.fillStyle='#a7f3d0';ctx.beginPath();ctx.arc(0,1,2,0,7);ctx.fill();
+    mEye(-4.5,-3,1.8);mEye(4.5,-3,1.8);
     ctx.strokeStyle='#14532d';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,2,12,0.2,2.9);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(10,8,1.6,0,7);ctx.arc(-11,7,1.3,0,7);ctx.fill();
   } else if(m.name==='Esqueleto'){
-    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(0,-4,9,0,7);ctx.fill();ctx.fillRect(-6,4,12,10);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-3,-5,2,0,7);ctx.arc(3,-5,2,0,7);ctx.fill();ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(0,0,2.5,0,7);ctx.fill();ctx.strokeStyle='#e5e7eb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,8);ctx.lineTo(-14,16);ctx.moveTo(10,8);ctx.lineTo(14,16);ctx.stroke();
+    // Esqueleto: caveira com órbitas brilhantes, dentes, costelas, espada enferrujada
+    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(0,-4,9,0,7);ctx.fill();
+    ctx.fillStyle='#d1d5db';ctx.beginPath();ctx.arc(0,-4,9,0.4,2.7);ctx.fill();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-3.5,-5,2.4,0,7);ctx.arc(3.5,-5,2.4,0,7);ctx.fill();
+    ctx.save();ctx.shadowColor='#22d3ee';ctx.shadowBlur=6;ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(-3.5,-5,1.2,0,7);ctx.arc(3.5,-5,1.2,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(0,0,2,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(-2.5,1.5,1.4,2);ctx.fillRect(0,1.5,1.4,2);ctx.fillRect(2.5,1.5,1.4,2);
+    ctx.fillStyle='#e5e7eb';ctx.fillRect(-6,4,12,10);
     ctx.strokeStyle='#9ca3af';ctx.lineWidth=1;for(let r=0;r<3;r++){ctx.beginPath();ctx.moveTo(-5,6+r*3);ctx.lineTo(5,6+r*3);ctx.stroke()}
-    ctx.fillStyle='#fff';ctx.fillRect(-2,0,1.5,2);ctx.fillRect(1,0,1.5,2);
+    ctx.strokeStyle='#e5e7eb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,8);ctx.lineTo(-14,16);ctx.moveTo(10,8);ctx.lineTo(14,16);ctx.stroke();
+    ctx.fillStyle='#9ca3af';ctx.fillRect(-16,12,4,4);ctx.fillRect(12,12,4,4);
+    ctx.strokeStyle='#b45309';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(13,2);ctx.lineTo(20,-10);ctx.stroke();
+    ctx.fillStyle='#d1d5db';ctx.beginPath();ctx.moveTo(20,-10);ctx.lineTo(23,-16);ctx.lineTo(17,-13);ctx.closePath();ctx.fill();
   } else if(m.name==='Aranha'){
-    ctx.fillStyle='#7c3aed';ctx.beginPath();ctx.arc(0,0,10,0,7);ctx.fill();ctx.strokeStyle='#4c1d95';ctx.lineWidth=2;for(let i=0;i<4;i++){const a=-.9+i*.6;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-18,Math.sin(a)*10);ctx.moveTo(8,0);ctx.lineTo(18,Math.sin(a)*10);ctx.stroke()}ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(-3,-3,1.6,0,7);ctx.arc(3,-3,1.6,0,7);ctx.arc(-3,2,1.6,0,7);ctx.arc(3,2,1.6,0,7);ctx.fill();
-    ctx.fillStyle='#c4b5fd';ctx.beginPath();ctx.arc(0,-6,3,0,7);ctx.fill();ctx.fillStyle='#4c1d95';ctx.beginPath();ctx.arc(0,-6,1.4,0,7);ctx.fill();
+    // Aranha roxa: corpo em 2 partes, 8 pernas articuladas, 4 olhos vermelhos, presas
+    ctx.strokeStyle='#4c1d95';ctx.lineWidth=2;
+    for(let i=0;i<4;i++){const a=-.9+i*.6;
+      ctx.beginPath();ctx.moveTo(-8,-2);ctx.lineTo(-14,Math.sin(a)*8-2);ctx.lineTo(-19,Math.sin(a)*12);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(8,-2);ctx.lineTo(14,Math.sin(a)*8-2);ctx.lineTo(19,Math.sin(a)*12);ctx.stroke();}
+    ctx.fillStyle='#6d28d9';ctx.beginPath();ctx.arc(0,4,8,0,7);ctx.fill();
+    ctx.fillStyle='#7c3aed';ctx.beginPath();ctx.arc(0,-4,10,0,7);ctx.fill();
+    ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(-3,-8,4,0,7);ctx.arc(4,-7,3,0,7);ctx.fill();
+    ctx.fillStyle='#c4b5fd';ctx.beginPath();ctx.arc(0,-6,3,0,7);ctx.fill();
+    ctx.fillStyle='#4c1d95';ctx.beginPath();ctx.arc(0,-6,1.4,0,7);ctx.fill();
+    ctx.save();ctx.shadowColor='#ef4444';ctx.shadowBlur=5;ctx.fillStyle='#ef4444';
+    ctx.beginPath();ctx.arc(-4,-4,1.8,0,7);ctx.arc(4,-4,1.8,0,7);ctx.arc(-4,1,1.5,0,7);ctx.arc(4,1,1.5,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.moveTo(-3,4);ctx.lineTo(-1,8);ctx.lineTo(1,4);ctx.moveTo(2,4);ctx.lineTo(4,8);ctx.lineTo(6,4);ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(-4,-4,5,3.4,5.2);ctx.stroke();
   } else if(m.name==='Golem'){
-    ctx.fillStyle='#78716c';rr(-11,-12,22,24,4);ctx.fill();ctx.fillStyle='#a8a29e';rr(-11,-12,22,8,4);ctx.fill();ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(-4,-6,2,0,7);ctx.arc(4,-6,2,0,7);ctx.fill();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(4,-18);ctx.lineTo(-4,-18);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-2,6);ctx.lineTo(-6,10);ctx.moveTo(8,-2);ctx.lineTo(4,6);ctx.stroke();
-    ctx.fillStyle='#57534e';rr(-14,-2,5,10,2);ctx.fill();rr(9,-2,5,10,2);ctx.fill();
-    ctx.fillStyle='rgba(74,222,128,.5)';ctx.beginPath();ctx.arc(8,8,2.5,0,7);ctx.fill();
+    // Golem de pedra: corpo rachado com brilho, musgo, cristal no peito, punhos grandes
+    ctx.fillStyle='#78716c';rr(-11,-12,22,24,4);ctx.fill();
+    ctx.fillStyle='#a8a29e';rr(-11,-12,22,8,4);ctx.fill();
+    ctx.fillStyle='#57534e';rr(-11,6,22,6,3);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(-2,6);ctx.lineTo(-6,10);ctx.moveTo(8,-2);ctx.lineTo(4,6);ctx.stroke();
+    ctx.save();ctx.shadowColor='#22d3ee';ctx.shadowBlur=8;ctx.fillStyle='#22d3ee';ctx.beginPath();ctx.arc(-4,-6,2,0,7);ctx.arc(4,-6,2,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='#a855f7';ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(4,-18);ctx.lineTo(-4,-18);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(2,-17);ctx.lineTo(-2,-17);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#57534e';rr(-15,-2,6,11,2);ctx.fill();rr(9,-2,6,11,2);ctx.fill();
+    ctx.fillStyle='#78716c';ctx.beginPath();ctx.arc(-12,10,4,0,7);ctx.arc(12,10,4,0,7);ctx.fill();
+    ctx.fillStyle='rgba(74,222,128,.55)';ctx.beginPath();ctx.arc(8,8,2.5,0,7);ctx.arc(-9,-10,2,0,7);ctx.fill();
+    ctx.fillStyle='#a8a29e';ctx.beginPath();ctx.arc(-6,-9,2,0,7);ctx.fill();
   } else if(m.type==='mago'||m.name==='Mago Sombrio'){
-    ctx.fillStyle='#312e81';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-14);ctx.lineTo(10,12);ctx.closePath();ctx.fill();ctx.fillStyle='#1e1b4b';ctx.beginPath();ctx.moveTo(-9,-6);ctx.lineTo(0,-22);ctx.lineTo(9,-6);ctx.closePath();ctx.fill();ctx.fillStyle='#f0abfc';ctx.beginPath();ctx.arc(0,-22,2,0,7);ctx.fill();ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(12,4,3.5,0,7);ctx.fill();ctx.strokeStyle='#a855f7';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,15,Date.now()/600,Date.now()/600+2);ctx.stroke();
-    ctx.strokeStyle='rgba(192,132,252,.6)';ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(-4,10);ctx.moveTo(4,-4);ctx.lineTo(4,10);ctx.stroke();
+    // Mago Sombrio: túnica com dobras, capuz, olhos brilhantes, runa orbitando, cajado com orbe
+    ctx.fillStyle='#312e81';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-14);ctx.lineTo(10,12);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(192,132,252,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(-4,10);ctx.moveTo(4,-4);ctx.lineTo(4,10);ctx.stroke();
+    ctx.fillStyle='#1e1b4b';ctx.beginPath();ctx.moveTo(-9,-6);ctx.lineTo(0,-22);ctx.lineTo(9,-6);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f0abfc';ctx.beginPath();ctx.arc(0,-22,2,0,7);ctx.fill();
     ctx.save();ctx.shadowColor='#e9d5ff';ctx.shadowBlur=6;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-3,-8,1.3,0,7);ctx.arc(3,-8,1.3,0,7);ctx.fill();ctx.restore();
-    ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,8);ctx.lineTo(-16,-6);ctx.stroke();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-16,-8,2.5,0,7);ctx.fill();
+    ctx.strokeStyle='#a855f7';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,15,Date.now()/600,Date.now()/600+2);ctx.stroke();
+    ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(12,4,3.5,0,7);ctx.fill();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(12,4,1.6,0,7);ctx.fill();
+    ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-12,8);ctx.lineTo(-16,-6);ctx.stroke();
+    ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=8;ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-16,-8,2.5,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='#312e81';ctx.beginPath();ctx.moveTo(-6,-14);ctx.lineTo(0,-24);ctx.lineTo(6,-14);ctx.closePath();ctx.fill();
   } else if(m.type==='arqueiro'){
-    ctx.fillStyle='#14532d';rr(-8,-10,16,20,5);ctx.fill();ctx.fillStyle='#166534';ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(0,-20);ctx.lineTo(8,-10);ctx.closePath();ctx.fill();ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-12,5,0,7);ctx.fill();ctx.strokeStyle='#92400e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(12,-2,8,-1.2,1.2);ctx.stroke();
-    ctx.fillStyle='#92400e';rr(-11,-6,3,9,1.5);ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-9.5,-4,1.2,0,7);ctx.fill();
-    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-2,-12,1,0,7);ctx.arc(2,-12,1,0,7);ctx.fill();
+    // Arqueiro monstro: capuz verde, rosto, aljava com flechas, arco com corda, bota
+    ctx.fillStyle='#14532d';rr(-8,-10,16,20,5);ctx.fill();
+    ctx.fillStyle='#166534';ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(0,-20);ctx.lineTo(8,-10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(0,-20,2,0,7);ctx.fill();
+    ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-12,5,0,7);ctx.fill();
+    mEye(-2,-12,1.1);mEye(2,-12,1.1);
+    ctx.fillStyle='#92400e';rr(-11,-6,3,9,1.5);ctx.fill();
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-9.5,-4,1.2,0,7);ctx.fill();
+    ctx.fillStyle='#f5f5f4';ctx.fillRect(-12,-13,1.6,6);ctx.fillRect(-10,-12,1.6,6);
+    ctx.strokeStyle='#92400e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(12,-2,8,-1.2,1.2);ctx.stroke();
+    ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(12,-10);ctx.lineTo(12,6);ctx.stroke();
+    ctx.fillStyle='#78350f';rr(-8,8,5,4,1.5);ctx.fill();rr(3,8,5,4,1.5);ctx.fill();
   } else {
-    // Goblin corpo a corpo
-    ctx.fillStyle='#16a34a';ctx.beginPath();ctx.arc(0,-2,10,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-9,-6);ctx.lineTo(-16,-10);ctx.lineTo(-8,-2);ctx.moveTo(9,-6);ctx.lineTo(16,-10);ctx.lineTo(8,-2);ctx.fill();ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-6,-10);ctx.lineTo(0,-18);ctx.lineTo(6,-10);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-3,-3,2,0,7);ctx.arc(3,-3,2,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-3,-3,1,0,7);ctx.arc(3,-3,1,0,7);ctx.fill();ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(11,4);ctx.lineTo(17,-8);ctx.stroke();
-    ctx.fillStyle='#15803d';rr(-8,6,5,6,2);ctx.fill();rr(3,6,5,6,2);ctx.fill();
+    // Goblin corpo a corpo (como no print): pele verde com luz e sombra,
+    // orelhas pontudas, moicano vermelho, olhos brancos, dentes, colete de
+    // couro, cinto, botas e espada enferrujada com brilho.
+    ctx.fillStyle='#16a34a';ctx.beginPath();ctx.arc(0,-2,10,0,7);ctx.fill();
+    ctx.fillStyle='#4ade80';ctx.beginPath();ctx.arc(-3,-6,6,0,7);ctx.fill();
+    ctx.fillStyle='#15803d';ctx.beginPath();ctx.arc(4,4,6,0,7);ctx.fill();
+    ctx.fillStyle='#16a34a';
+    ctx.beginPath();ctx.moveTo(-9,-6);ctx.lineTo(-18,-12);ctx.lineTo(-9,-1);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(9,-6);ctx.lineTo(18,-12);ctx.lineTo(9,-1);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-6,-10);ctx.lineTo(0,-19);ctx.lineTo(6,-10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(-3,-11);ctx.lineTo(0,-16);ctx.lineTo(3,-11);ctx.closePath();ctx.fill();
+    mEye(-3.5,-3,2.1);mEye(3.5,-3,2.1);
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-4,3);ctx.lineTo(-2,6);ctx.lineTo(0,3);ctx.moveTo(1,3);ctx.lineTo(3,6);ctx.lineTo(5,3);ctx.fill();
+    ctx.fillStyle='#78350f';rr(-8,4,16,7,2);ctx.fill();
+    ctx.fillStyle='#92400e';ctx.fillRect(-8,6,16,2);ctx.fillStyle='#facc15';ctx.fillRect(-2,6,4,2);
+    ctx.fillStyle='#15803d';rr(-8,9,5,5,2);ctx.fill();rr(3,9,5,5,2);ctx.fill();
+    ctx.fillStyle='#166534';ctx.beginPath();ctx.arc(-5,11,2,0,7);ctx.arc(6,11,2,0,7);ctx.fill();
+    ctx.save();ctx.shadowColor='#d1d5db';ctx.shadowBlur=4;
+    ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(11,4);ctx.lineTo(18,-9);ctx.stroke();ctx.restore();
+    ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.moveTo(18,-9);ctx.lineTo(21,-15);ctx.lineTo(15,-12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#78350f';ctx.fillRect(9,2,5,3);
   }
   ctx.restore();
   // barra de HP + nome/nível
@@ -866,6 +1162,7 @@ function drawMonsterSprite(m){
   ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(m.x-bw/2,m.y-(m.boss?27:19),bw,5);
   ctx.fillStyle=m.boss?'#dc2626':'#ef4444';ctx.fillRect(m.x-bw/2,m.y-(m.boss?27:19),bw*Math.max(0,m.hp/m.maxHp),5);
 }
+
 function drawChestSprite(c){
   ctx.save();ctx.translate(c.x,c.y);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,10,15,4,0,0,7);ctx.fill();
@@ -1152,6 +1449,36 @@ function draw(){
    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(tx,ty-3,f*.45,0,7);ctx.fill();
    // brasas
    for(let e=0;e<3;e++){const ey=ty-10-((t*18+e*13+tx)%26);ctx.fillStyle='rgba(251,191,36,'+(0.9-(ty-10-ey)/26)+')';ctx.fillRect(tx-4+e*4,ey,1.8,1.8)}
+ }
+ // --- escada "Subir" — saída do andar, no topo do labirinto ---
+ // Escada de pedra como no print da versão antiga (canto superior direito,
+ // com "Subir ↑" em dourado). Brilha mais forte quando o andar está limpo.
+ if(hero.location!=='city'){
+   const st=stairsPos();
+   if(st){
+     const clearedNow=monsters.filter(m=>m.hp>0).length===0;
+     const g2=ctx.createRadialGradient(st.x,st.y-6,4,st.x,st.y-6,52);
+     g2.addColorStop(0,clearedNow?'rgba(250,204,21,.4)':'rgba(148,163,184,.22)');
+     g2.addColorStop(1,'rgba(250,204,21,0)');
+     ctx.fillStyle=g2;ctx.beginPath();ctx.arc(st.x,st.y-6,52,0,7);ctx.fill();
+     // arco de pedra
+     ctx.fillStyle='#4a5866';ctx.beginPath();ctx.arc(st.x,st.y-2,22,Math.PI,0);ctx.fill();
+     ctx.fillStyle='#2e3844';ctx.beginPath();ctx.arc(st.x,st.y-2,15,Math.PI,0);ctx.fill();
+     // degraus da escada (4 degraus subindo)
+     for(let s=0;s<4;s++){
+       const w=30-s*6, y=st.y+14-s*7;
+       ctx.fillStyle=s%2?'#6b7a8c':'#556471';ctx.fillRect(st.x-w/2,y,w,7);
+       ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(st.x-w/2,y,w,2);
+     }
+     // pilares laterais
+     ctx.fillStyle='#3d4753';ctx.fillRect(st.x-24,st.y-8,5,26);ctx.fillRect(st.x+19,st.y-8,5,26);
+     ctx.fillStyle='#facc15';ctx.fillRect(st.x-24,st.y-10,5,3);ctx.fillRect(st.x+19,st.y-10,5,3);
+     // brilho dourado no topo
+     ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=clearedNow?14:6;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(st.x,st.y-26,3.5,0,7);ctx.fill();ctx.restore();
+     ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+     ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText('Subir ↑',st.x,st.y-34);
+     ctx.fillStyle='#facc15';ctx.fillText('Subir ↑',st.x,st.y-34);
+   }
  }
  // --- baús ---
  for(const c of chests)drawChestSprite(c);

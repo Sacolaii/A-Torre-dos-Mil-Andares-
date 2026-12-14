@@ -282,6 +282,25 @@ io.on('connection', async (socket) => {
     socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: p.x, y: p.y });
   });
   socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: roomMonsters('city') }); });
+  // Recompensa por matar um monstro (ouro, XP, drop, liberar próximo andar).
+  // Usado pelo ataque normal e pelo splash das skills de área.
+  function handleKill(mon) {
+    const gold = mon.gold; hero.gold += gold;
+    const leveled = gainXp(hero, mon.xp);
+    let drop = null;
+    if (mon.boss || Math.random() < 0.10) { drop = makeItem(hero, mon.boss ? (Math.random() < 0.5 ? 'Lendário' : 'Épico') : G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(drop); }
+    // Andar limpo: matou TODOS os monstros do andar (o Boss conta) — o
+    // próximo andar é liberado. O toast só sai uma vez por andar.
+    const rr = roomMonsters(p.room);
+    if (rr.monsters.every(x => x.hp <= 0)) {
+      const isAnc = p.room.startsWith('ancestral:');
+      if (isAnc) { if ((hero.maxAncestralFloor || 0) <= hero.ancestralFloor) hero.maxAncestralFloor = Math.max(hero.maxAncestralFloor || 0, Math.min(100, hero.ancestralFloor + 1)); }
+      else if (hero.maxFloor <= hero.floor) { hero.maxFloor = Math.max(hero.maxFloor, Math.min(1000, hero.floor + 1)); socket.emit('toast', 'Andar ' + hero.floor + ' limpo! Andar ' + (hero.floor + 1) + ' liberado — ' + G.floorName(hero.floor + 1) + '.'); }
+    }
+    io.to(p.room).emit('killed', { monsterId: mon.id, gold, drop, by: username });
+    if (leveled) io.to(p.room).emit('levelUp', { username, name: hero.username });
+    saveHero(username, hero); socket.emit('hero', hero);
+  }
   socket.on('attack', (d) => {
     const r = roomMonsters(p.room); const m = r.monsters.find(x => x.id === d.monsterId && x.hp > 0);
     if (!m) return;
@@ -289,24 +308,24 @@ io.on('connection', async (socket) => {
     const up = hero.upgrades || {};
     // Ataque base da classe (Guerreiro: atk 12, menor dano) entra no dano.
     const bAtk = hero.baseAtk ?? G.CLASSES[hero.className]?.atk ?? 16;
-    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12) - m.def * 0.5));
+    // Skills da classe (Magias): +dano / +defesa — valem em todo ataque,
+    // inclusive no Automático, porque o ataque passa sempre por aqui.
+    const sb = G.skillBonus(hero);
+    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct) - m.def * 0.5));
     m.hp -= dmg;
     io.to(p.room).emit('hit', { monsterId: m.id, hp: Math.max(0, m.hp), dmg, by: username });
-    if (m.hp <= 0) {
-      const gold = m.gold; hero.gold += gold;
-      const leveled = gainXp(hero, m.xp);
-      let drop = null;
-      if (m.boss || Math.random() < 0.10) { drop = makeItem(hero, m.boss ? (Math.random() < 0.5 ? 'Lendário' : 'Épico') : G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(drop); }
-      // Andar limpo: matou TODOS os monstros do andar (o Boss conta) — o
-      // próximo andar é liberado. Sem isso, andar 1 nunca liberava o 2.
-      if (r.monsters.every(x => x.hp <= 0)) {
-        const isAnc = p.room.startsWith('ancestral:');
-        if (isAnc) hero.maxAncestralFloor = Math.max(hero.maxAncestralFloor || 0, Math.min(100, hero.ancestralFloor + 1));
-        else { hero.maxFloor = Math.max(hero.maxFloor, Math.min(1000, hero.floor + 1)); socket.emit('toast', 'Andar ' + hero.floor + ' limpo! Andar ' + (hero.floor + 1) + ' liberado — ' + G.floorName(hero.floor + 1) + '.'); }
+    if (m.hp <= 0) handleKill(m);
+    // Splash das skills de área (Chuva de Flechas, Meteoro, Explosão Arcana,
+    // Lâminas Sombrias): acerta os monstros próximos ao alvo.
+    if (sb.areaLvl > 0) {
+      const splash = Math.max(1, Math.floor(dmg * 0.3 * Math.min(sb.areaLvl, 5)));
+      for (const o of [...r.monsters]) {
+        if (o.id === m.id || o.hp <= 0) continue;
+        if (Math.hypot(o.x - m.x, o.y - m.y) > 120) continue;
+        o.hp -= splash;
+        io.to(p.room).emit('hit', { monsterId: o.id, hp: Math.max(0, o.hp), dmg: splash, by: username });
+        if (o.hp <= 0) handleKill(o);
       }
-      io.to(p.room).emit('killed', { monsterId: m.id, gold, drop, by: username });
-      if (leveled) io.to(p.room).emit('levelUp', { username, name: hero.username });
-      saveHero(username, hero); socket.emit('hero', hero);
     }
   });
   socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; const item = makeItem(hero, G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(item); io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('toast', 'Baú aberto! +' + gold + ' ouro e 1 item.'); });
@@ -430,7 +449,8 @@ setInterval(() => {
       }
       else {
         const hero = target.hero; const bDef = hero.baseDef ?? G.CLASSES[hero.className]?.def ?? 10;
-        const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5;
+        // Defesa das skills da classe (Defesa Absoluta, Muralha Sagrada, Proteção Divina).
+        const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5 + (G.skillBonus(hero).def || 0);
         const dmg = Math.max(1, Math.floor(m.atk - def * 0.4));
         hero.hp = Math.max(0, hero.hp - dmg);
         // Regeneração automática de HP/MP quando cai

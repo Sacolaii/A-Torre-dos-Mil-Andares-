@@ -21,6 +21,53 @@ const ZODIAC = ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Lib
 const RUNES = ['Runa de Fogo', 'Runa de Gelo', 'Runa de Raio', 'Runa de Terra', 'Runa de Vento', 'Runa de Luz', 'Runa de Sombra', 'Runa de Vida'];
 const PETS = ['Lobo', 'Dragãozinho', 'Fada', 'Golem', 'Coruja', 'Gato'];
 const MONSTER_TYPES = ['Slime', 'Goblin', 'Esqueleto', 'Aranha', 'Mago Sombrio', 'Golem'];
+// ---- Skills por classe (aba Magias) ----
+// Cada skill é comprada com ouro (custo de magia, base 90) e o nível fica em
+// hero.skills[skill.key]. O efeito entra no combate no servidor via
+// skillBonus(hero): 'dmg' soma % de dano, 'def' soma defesa. Skills com
+// area:true também acertam monstros próximos (splash no servidor).
+const CLASS_SKILLS = {
+  Guerreiro: [
+    { key: 'ataquePoderoso', name: 'Ataque Poderoso', icon: '⚔️', effect: 'dmg', per: 0.25, area: false, desc: 'Golpe pesado com a espada: +25% de dano por nível.' },
+    { key: 'defesaAbsoluta', name: 'Defesa Absoluta', icon: '🛡️', effect: 'def', per: 8, area: false, desc: 'Escudo impenetrável: +8 de defesa por nível, você aguenta muito mais.' },
+    { key: 'furiaGuerreiro', name: 'Fúria do Guerreiro', icon: '🔥', effect: 'dmg', per: 0.12, area: false, desc: 'Fúria em batalha: +12% de dano por nível e ataques mais rápidos.' },
+  ],
+  Arqueiro: [
+    { key: 'chuvaFlechas', name: 'Chuva de Flechas', icon: '🌧️', effect: 'dmg', per: 0.20, area: true, desc: 'Chuva de flechas cai sobre o alvo e monstros próximos: +20% de dano por nível.' },
+    { key: 'flechaRapida', name: 'Flecha Rápida', icon: '🏹', effect: 'dmg', per: 0.15, area: false, desc: 'Flechas mais rápidas: +15% de dano por nível.' },
+    { key: 'tiroCerteiro', name: 'Tiro Certeiro', icon: '🎯', effect: 'dmg', per: 0.30, area: false, desc: 'Tiro certeiro no ponto fraco: +30% de dano por nível.' },
+  ],
+  Mago: [
+    { key: 'bolaFogo', name: 'Bola de Fogo', icon: '🔥', effect: 'dmg', per: 0.30, area: false, desc: 'Bola de fogo que explode no alvo: +30% de dano por nível.' },
+    { key: 'meteoro', name: 'Meteoro', icon: '☄️', effect: 'dmg', per: 0.25, area: true, desc: 'Meteoro cai do céu e atinge o alvo e monstros próximos: +25% de dano por nível.' },
+    { key: 'explosaoArcana', name: 'Explosão Arcana', icon: '💥', effect: 'dmg', per: 0.20, area: true, desc: 'Explosão de magia arcana em área: +20% de dano por nível.' },
+  ],
+  Assassino: [
+    { key: 'ataqueFurtivo', name: 'Ataque Furtivo', icon: '🗡️', effect: 'dmg', per: 0.25, area: false, desc: 'Ataque pelas sombras: +25% de dano por nível.' },
+    { key: 'laminasSombrias', name: 'Lâminas Sombrias', icon: '🌑', effect: 'dmg', per: 0.20, area: true, desc: 'Lâminas sombrias cortam o alvo e monstros próximos: +20% de dano por nível.' },
+    { key: 'golpeFatal', name: 'Golpe Fatal', icon: '💀', effect: 'dmg', per: 0.35, area: false, desc: 'Golpe fatal: +35% de dano por nível, chance de acabar com o monstro.' },
+  ],
+  'Guardião': [
+    { key: 'muralhaSagrada', name: 'Muralha Sagrada', icon: '🧱', effect: 'def', per: 10, area: false, desc: 'Muralha sagrada: +10 de defesa por nível.' },
+    { key: 'protecaoDivina', name: 'Proteção Divina', icon: '✨', effect: 'def', per: 6, area: false, desc: 'Proteção divina: +6 de defesa por nível, você quase não sente os golpes.' },
+    { key: 'julgamentoSagrado', name: 'Julgamento Sagrado', icon: '⚖️', effect: 'dmg', per: 0.20, area: false, desc: 'Julgamento sagrado: +20% de dano por nível.' },
+  ],
+};
+function skillBonus(hero) {
+  // Soma os efeitos das skills da classe do herói. Heróis antigos sem as
+  // chaves novas ganham 0 — nada quebra.
+  const out = { dmgPct: 0, def: 0, areaLvl: 0 };
+  const list = CLASS_SKILLS[hero.className] || [];
+  const sk = hero.skills || {};
+  for (const s of list) {
+    const lvl = sk[s.key] || 0;
+    if (!lvl) continue;
+    if (s.effect === 'dmg') out.dmgPct += s.per * lvl;
+    if (s.effect === 'def') out.def += s.per * lvl;
+    if (s.area) out.areaLvl += lvl;
+  }
+  return out;
+}
 const TITLES = [[1, 'Aprendiz da Torre'], [50, 'Explorador'], [100, 'Guerreiro da Torre'], [200, 'Mestre da Torre'], [300, 'Lenda Viva'], [500, 'Guardião Ancestral'], [750, 'Semideus da Torre'], [1000, 'Deus da Torre']];
 function floorTitle(floor) { let t = TITLES[0][1]; for (const [f, n] of TITLES) if (floor >= f) t = n; return t; }
 // Nome de cada andar (além do número): gira numa lista de temas.
@@ -68,6 +115,19 @@ function mazeBossTile(floor, ancestral) {
   for (const t of tiles) { const d = Math.abs(t[0] - 11) + Math.abs(t[1] - 11); if (d > bd) { bd = d; best = t; } }
   return best;
 }
+function mazeExitTile(floor, ancestral) {
+  // ESCADA "Subir" — saída do andar, no topo do labirinto (como no print
+  // da versão antiga: escada de pedra no canto superior direito, com "Subir ↑").
+  // É a laje de chão mais à direita entre as lajes das 2 linhas de cima
+  // (a mais longe da entrada em caso de empate); se não houver nenhuma,
+  // cai para a mais longe de todas.
+  const tiles = mazeFloorTiles(floor, ancestral);
+  const top = tiles.filter(t => t[1] <= 1);
+  const pool = top.length ? top : tiles;
+  let best = pool[0], bd = -1;
+  for (const t of pool) { const d = Math.abs(t[0] - 11) + Math.abs(t[1] - 11); if (t[0] > best[0] || (t[0] === best[0] && d > bd)) { bd = d; best = t; } }
+  return best;
+}
 function mazeHitsWall(walls, x, y, r) {
   // Colisão por AABB: se qualquer canto do herói (raio r) cair numa laje
   // de parede (ou fora do mundo), há colisão.
@@ -113,7 +173,9 @@ function powerOf(hero) {
   const attr = (a.Força || 0) + (a.Agilidade || 0) + (a.Defesa || 0) + (a.Energia || 0) + (a.Velocidade || 0);
   let eq = 0;
   for (const it of Object.values(hero.equipment || {})) if (it) eq += (it.power || 0) * (1 + 0.1 * (it.plus || 0));
-  return Math.floor(hero.level * 10 + attr * 8 + eq + (hero.ascensions || 0) * 500 + (hero.zodiacPoints || 0) * 120 + (hero.pet ? 150 : 0) + (hero.runes || []).length * 80);
+  let skLvl = 0;
+  for (const s of (CLASS_SKILLS[hero.className] || [])) skLvl += (hero.skills && hero.skills[s.key]) || 0;
+  return Math.floor(hero.level * 10 + attr * 8 + eq + (hero.ascensions || 0) * 500 + (hero.zodiacPoints || 0) * 120 + (hero.pet ? 150 : 0) + (hero.runes || []).length * 80 + skLvl * 10);
 }
 function newHero(accountUsername, className, heroName) {
   // username = NOME DO HERÓI (o que aparece no jogo, escolhido pelo jogador).
@@ -125,7 +187,8 @@ function newHero(accountUsername, className, heroName) {
     floor: 1, maxFloor: 1, returnFloor: 1, ancestralFloor: 0, maxAncestralFloor: 0,
     ascensions: 0, zodiacPoints: 0, zodiac: {}, runes: [], pet: null,
     upgrades: { 'Força': 0, Agilidade: 0, Defesa: 0, Energia: 0, Velocidade: 0 },
-    skills: { magias: 0, passivas: 0, tiro: 0, regenHp: 0, regenMp: 0 },
+    skills: Object.assign({ magias: 0, passivas: 0, tiro: 0, regenHp: 0, regenMp: 0 },
+      Object.fromEntries(Object.values(CLASS_SKILLS).flat().map(s => [s.key, 0]))),
     inventory: [], equipment: {}, cleared: {}, guild: null, friends: [],
     location: 'city', x: 400, y: 300, title: 'Aprendiz da Torre',
   };
@@ -135,4 +198,4 @@ function upgradeCost(kind, name, level) {
   if (name === 'Velocidade') return Math.floor(30 * Math.pow(1.35, level));
   return Math.floor(base * Math.pow(1.32, level));
 }
-module.exports = { CLASSES, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
+module.exports = { CLASSES, CLASS_SKILLS, skillBonus, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
