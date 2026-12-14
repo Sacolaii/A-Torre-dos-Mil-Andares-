@@ -237,4 +237,37 @@ function upgradeCost(kind, name, level) {
   if (name === 'Velocidade') return Math.floor(30 * Math.pow(1.35, level));
   return Math.floor(base * Math.pow(1.32, level));
 }
-module.exports = { CLASSES, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
+// ---- ADM: trocar de classe e dar/tirar level (só a conta 'sacola') ----
+// HP/MP máximos de um herói: base da classe + 8 de HP e 4 de MP por nível
+// ganho desde o nível 1 + bônus da asa equipada. É a mesma conta que o
+// level-up normal faz (gainXp no servidor: +8 HP / +4 MP por nível), então
+// trocar de classe ou mudar o level por ADM deixa o herói consistente.
+function recomputeVitals(hero) {
+  const c = CLASSES[hero.className] || CLASSES.Guerreiro;
+  const wb = wingBonus(hero);
+  hero.maxHp = c.hp + (hero.level - 1) * 8 + wb.hp;
+  hero.maxMp = c.mp + (hero.level - 1) * 4 + wb.mp;
+  hero.hp = hero.maxHp; hero.mp = hero.maxMp;
+}
+function applyClassStats(hero, className) {
+  // Troca a classe: base de ataque/defesa da nova classe, HP/MP máximos
+  // recalculados pela base da nova classe, e as skills da classe ANTIGA
+  // são zeradas (as skills genéricas — magias, passivas, tiro, regen — ficam).
+  const c = CLASSES[className];
+  if (!c) return false;
+  hero.className = className;
+  hero.baseAtk = c.atk; hero.baseDef = c.def;
+  hero.skills = hero.skills || {};
+  for (const list of Object.values(CLASS_SKILLS)) for (const s of list) hero.skills[s.key] = 0;
+  recomputeVitals(hero);
+  return true;
+}
+function setHeroLevel(hero, level) {
+  // Level do ADM: 1 a 200 (teto do jogo — acima disso é ascensão).
+  // Zera o XP do nível atual e recalcula HP/MP máximos pelo novo nível.
+  const n = Math.max(1, Math.min(200, parseInt(level, 10) || 1));
+  hero.level = n; hero.xp = 0;
+  recomputeVitals(hero);
+  return n;
+}
+module.exports = { CLASSES, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost, applyClassStats, setHeroLevel };

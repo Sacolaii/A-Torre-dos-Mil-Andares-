@@ -722,6 +722,19 @@ function showAdmin(){
  <select id="admSlot">${ADM_SLOTS.map(s=>`<option>${s}</option>`).join('')}</select>
  <input id="admPower" type="number" value="100" min="1" max="100000" placeholder="Poder">
  <button onclick="admCreate()">Criar item e dar</button></div>
+ <div class="adm-sec"><h3>🔄 Trocar de classe</h3>
+ <p style="font-size:12px;color:#aaa">Troca a classe na hora: sprite, ataque, defesa, HP/MP e as skills (Magias) passam a ser da nova classe. As skills da classe antiga são zeradas.</p>
+ <input id="admTarget6" placeholder="Jogador (vazio = você)" value="${hero.username}">
+ <select id="admClass">${Object.keys(CLASSES).map(c=>`<option ${c===hero.className?'selected':''}>${c}</option>`).join('')}</select>
+ <button onclick="admChangeClass()">Trocar de classe</button></div>
+ <div class="adm-sec"><h3>📈 Dar / tirar level</h3>
+ <p style="font-size:12px;color:#aaa">Para você ou outro jogador (digite o nome do herói). Level 1 a 200, nunca abaixo de 1. Atualiza XP, HP/MP e poder.</p>
+ <input id="admTarget7" placeholder="Jogador (vazio = você)" value="${hero.username}">
+ <input id="admLevelAmt" type="number" value="1" min="1" max="199" placeholder="Quantos levels">
+ <button onclick="admLevel(1)">+ Dar level</button> <button onclick="admLevel(-1)">− Tirar level</button>
+ <p style="font-size:12px;color:#aaa;margin-top:6px">Ou definir o level exato:</p>
+ <input id="admLevelSet" type="number" value="50" min="1" max="200" placeholder="Level exato">
+ <button onclick="admSetLevel()">Definir level</button></div>
  <div class="adm-sec"><h3>🪙 Dar ouro</h3>
  <input id="admTarget2" placeholder="Jogador"><input id="admGold" type="number" value="10000" min="1" placeholder="Quantidade">
  <button onclick="admGive('giveGold','admTarget2','admGold')">Dar ouro</button></div>
@@ -743,6 +756,9 @@ function showAdminItems(target,h){
  el.innerHTML=(h.inventory||[]).map(it=>`<div class="item"><span>${it.name} · ${it.rarity} · poder ${it.power}</span><button onclick="admRemove('${target}','${it.id}')">Remover</button></div>`).join('')||'<p>Mochila vazia.</p>';
 }
 function admCreate(){socket.emit('admin',{cmd:'createItem',target:admVal('admTarget1')||hero.username,rarity:admVal('admRarity'),slot:admVal('admSlot'),power:admVal('admPower')})}
+function admChangeClass(){const t=admVal('admTarget6')||hero.username;const c=admVal('admClass');if(!c){toast('Escolha uma classe.');return}socket.emit('admin',{cmd:'changeClass',target:t,className:c})}
+function admLevel(sign){const t=admVal('admTarget7')||hero.username;const amt=Math.max(1,Math.min(199,parseInt(admVal('admLevelAmt'),10)||1));socket.emit('admin',{cmd:'setLevel',target:t,delta:sign*amt})}
+function admSetLevel(){const t=admVal('admTarget7')||hero.username;const lvl=Math.max(1,Math.min(200,parseInt(admVal('admLevelSet'),10)||1));socket.emit('admin',{cmd:'setLevel',target:t,level:lvl})}
 function admGive(cmd,tid,aid){const t=admVal(tid);if(!t){toast('Digite o jogador.');return}socket.emit('admin',{cmd,target:t,amount:admVal(aid)})}
 function admLoadItems(){const t=admVal('admTarget4');if(!t){toast('Digite o jogador.');return}socket.emit('admin',{cmd:'getHero',target:t})}
 function admRemove(target,itemId){socket.emit('admin',{cmd:'removeItem',target,itemId});setTimeout(admLoadItems,600)}

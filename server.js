@@ -222,11 +222,40 @@ io.use((socket, next) => { const u = userFromToken(socket.handshake.auth?.token)
 
 // ---------- Comandos ADM (só 'sacola', checado no servidor) ----------
 function onlineSock(target) { for (const [id, p] of online) if (p.username.toLowerCase() === String(target).toLowerCase()) return { id, p }; return null; }
-async function loadAnyHero(target) { const o = onlineSock(target); if (o) return o.p.hero; return loadHero(target); }
+// Acha um herói pelo NOME DO HERÓI ou pelo LOGIN da conta (case-insensitive).
+// O ADM digita o nome que aparece no jogo (ex.: "SacoLa"), que nem sempre é
+// igual ao login da conta — por isso os comandos ADM aceitam os dois.
+async function resolveHero(target) {
+  const low = String(target || '').toLowerCase();
+  for (const p of online.values())
+    if (String(p.hero.username || '').toLowerCase() === low || p.username.toLowerCase() === low)
+      return { account: p.username, hero: p.hero };
+  if (pool) {
+    const r = await pool.query("SELECT a.username AS account, h.data FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE lower(h.data->>'username')=$1 OR lower(a.username)=$1 LIMIT 1", [low]);
+    if (r.rows[0]) return { account: r.rows[0].account, hero: r.rows[0].data };
+    return null;
+  }
+  for (const [acc, h] of mem.heroes)
+    if (String(h.username || '').toLowerCase() === low || acc.toLowerCase() === low)
+      return { account: acc, hero: h };
+  return null;
+}
+async function loadAnyHero(target) { const r = await resolveHero(target); return r ? r.hero : null; }
 async function persistHero(target, hero) {
-  const o = onlineSock(target);
-  await saveHero(target, hero);
+  // Salva pela CONTA (não pelo nome do herói) e avisa o jogador online.
+  const r = await resolveHero(target);
+  const account = r ? r.account : target;
+  await saveHero(account, hero);
+  const o = onlineSock(account);
   if (o) io.to(o.id).emit('hero', hero);
+}
+// Depois de trocar a classe ou o level de um jogador online, os outros
+// jogadores da sala dele precisam ver o herói novo (sprite e level mudam).
+function broadcastPlayerUpdate(account) {
+  const o = onlineSock(account);
+  if (!o) return;
+  const h = o.p.hero;
+  io.to(o.p.room).emit('playerJoin', { username: o.p.username, displayName: h.username || o.p.username, className: h.className, level: h.level, wing: h.wing, x: o.p.x, y: o.p.y });
 }
 async function banAccount(target) {
   const low = String(target).toLowerCase();
@@ -472,6 +501,36 @@ io.on('connection', async (socket) => {
         if (h.inventory.length === before) return socket.emit('toast', 'Item não encontrado na mochila de ' + target + '.');
         await persistHero(target, h);
         return socket.emit('adminResult', { ok: true, msg: 'Item removido de ' + target + '.' });
+      }
+      if (cmd === 'changeClass') {
+        // Trocar de classe (só ADM): vale para o próprio herói ou outro
+        // jogador. Aplica na hora: sprite, base de ataque/defesa, HP/MP
+        // máximos e a lista de skills (Magias) passam a ser da nova classe.
+        const className = String(d.className || '').trim();
+        if (!G.CLASSES[className]) return socket.emit('toast', 'Classe inválida. Escolha Guerreiro, Arqueiro, Mago, Assassino ou Guardião.');
+        const r = await resolveHero(target);
+        if (!r) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        const oldClass = r.hero.className;
+        G.applyClassStats(r.hero, className);
+        await persistHero(r.account, r.hero);
+        broadcastPlayerUpdate(r.account);
+        return socket.emit('adminResult', { ok: true, msg: r.hero.username + ' agora é ' + className + ' (antes era ' + oldClass + '). Sprite, ataque, defesa e skills atualizados.' });
+      }
+      if (cmd === 'setLevel') {
+        // Dar ou tirar level (só ADM): para o próprio herói ou outro jogador.
+        // Aceita level absoluto (d.level) ou delta (d.delta, + ou -).
+        // Level 1 a 200, nunca abaixo de 1. Atualiza XP, HP/MP máximos e poder.
+        const r = await resolveHero(target);
+        if (!r) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        const before = r.hero.level;
+        const next = (d.delta !== undefined && d.delta !== null && d.delta !== '')
+          ? before + parseInt(d.delta, 10)
+          : parseInt(d.level, 10);
+        if (!next && next !== 0) return socket.emit('toast', 'Digite o level.');
+        const n = G.setHeroLevel(r.hero, next);
+        await persistHero(r.account, r.hero);
+        broadcastPlayerUpdate(r.account);
+        return socket.emit('adminResult', { ok: true, msg: r.hero.username + ' agora é Nível ' + n + ' (antes Nv ' + before + ').' });
       }
       if (cmd === 'ban') {
         if (isAdmin(target)) return socket.emit('toast', 'Não dá para banir o ADM.');
