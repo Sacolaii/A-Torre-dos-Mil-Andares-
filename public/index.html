@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>A Torre dos Mil Andares</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script></head><body>
+<div id="login"><h1>🏰 A Torre dos Mil Andares</h1><p>MMORPG em tempo real — 1000 andares, 5 classes, ascensão e zodíaco.</p>
+<input id="user" placeholder="Usuário" autocomplete="username"><input id="pass" type="password" placeholder="Senha" autocomplete="current-password">
+<div class="classes" id="classes"></div>
+<div style="display:flex;gap:8px"><button id="btnLogin" style="flex:1">Entrar</button><button id="btnReg" class="gold" style="flex:1">Criar conta</button></div>
+<p id="loginErr" style="color:#ff8080;margin-top:8px"></p><p style="color:#888;font-size:12px;margin-top:10px">O progresso salva no servidor a cada 2 segundos. O save do Muse não vem para cá: aqui começa um herói novo.</p></div>
+<div id="game">
+<div id="hud"><div><span class="name" id="hName">—</span> · <span class="cls" id="hClass">—</span> <span id="hTitle"></span></div>
+<div class="grids"><div class="grid">🪙 <span id="hGold">0</span></div><div class="grid">💎 <span id="hDiam">0</span></div><div class="grid">Nv <span id="hLvl">1</span> · Asc <span id="hAsc">0</span>✦</div></div>
+<div class="bar"><i class="hp" id="hpBar" style="width:100%"></i></div><div class="bar"><i class="mp" id="mpBar" style="width:100%"></i></div><div class="bar"><i class="xp" id="xpBar" style="width:0%"></i></div>
+<div id="place">Cidade</div><div id="bossbar"><b>Boss</b> <span id="bossHp"></span><div class="bar"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div></div>
+<div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
+<div id="chatbox"><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
+<div class="panel" id="panel"><h2 id="panelTitle"></h2><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div></div>
+<div id="bottombar"><button onclick="openTab('ataques')">Ataques</button><button onclick="openTab('magias')">Magias</button><button onclick="openTab('passivas')">Passivas</button><button onclick="goCity()">🏰 Cidade</button><button id="autoBtn" onclick="toggleAuto()">Automático</button><button onclick="openMenu()">☰ Menu</button></div>
+</div><script src="/client.js"></script></body></html>

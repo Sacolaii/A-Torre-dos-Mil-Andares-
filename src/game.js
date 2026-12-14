@@ -1,0 +1,80 @@
+// Regras centrais de A Torre dos Mil Andares (versão Render).
+// Não coloque nenhuma senha ou segredo neste arquivo.
+const CLASSES = {
+  Guerreiro: { emoji: '🛡️', arma: 'Espada + Escudo', hp: 140, mp: 40, atk: 16, def: 10, spd: 1.0, cor: '#c0392b', skills: ['Golpe Pesado', 'Escudo Sagrado', 'Fúria'] },
+  Arqueiro: { emoji: '🏹', arma: 'Arco + Aljava', hp: 100, mp: 60, atk: 18, def: 6, spd: 1.2, cor: '#27ae60', skills: ['Flecha Dupla', 'Chuva de Flechas', 'Tiro Certeiro'] },
+  Mago: { emoji: '🔮', arma: 'Cajado + Grimório', hp: 85, mp: 140, atk: 22, def: 4, spd: 0.9, cor: '#8e44ad', skills: ['Bola de Fogo', 'Raio Arcano', 'Explosão Mágica'] },
+  Assassino: { emoji: '🗡️', arma: 'Adagas', hp: 95, mp: 70, atk: 20, def: 5, spd: 1.5, cor: '#2c3e50', skills: ['Apunhalada', 'Sombra', 'Golpe Fatal'] },
+  'Guardião': { emoji: '✨', arma: 'Relíquia + Escudo Sagrado', hp: 160, mp: 80, atk: 13, def: 14, spd: 0.9, cor: '#f1c40f', skills: ['Proteção Divina', 'Julgamento', 'Muralha'] },
+};
+const RARITIES = {
+  Normal: { cor: '#bdc3c7', mult: 1, chance: 0.55 },
+  Incomum: { cor: '#2ecc71', mult: 1.3, chance: 0.25 },
+  Raro: { cor: '#3b82f6', mult: 1.7, chance: 0.12 }, // Raro é azul
+  'Épico': { cor: '#a855f7', mult: 2.2, chance: 0.03 },
+  'Lendário': { cor: '#f59e0b', mult: 3.0, chance: 0.01 },
+  'Mítico': { cor: '#ef4444', mult: 4.0, chance: 0.005 },
+  Divino: { cor: '#ffd700', mult: 5.5, chance: 0.002 },
+};
+const SLOTS = ['Elmo', 'Peito', 'Luvas', 'Botas', 'Arma', 'Escudo', 'Amuleto', 'Anel', 'Capa'];
+const ZODIAC = ['Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem', 'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'];
+const RUNES = ['Runa de Fogo', 'Runa de Gelo', 'Runa de Raio', 'Runa de Terra', 'Runa de Vento', 'Runa de Luz', 'Runa de Sombra', 'Runa de Vida'];
+const PETS = ['Lobo', 'Dragãozinho', 'Fada', 'Golem', 'Coruja', 'Gato'];
+const MONSTER_TYPES = ['Slime', 'Goblin', 'Esqueleto', 'Aranha', 'Mago Sombrio', 'Golem'];
+const TITLES = [[1, 'Aprendiz da Torre'], [50, 'Explorador'], [100, 'Guerreiro da Torre'], [200, 'Mestre da Torre'], [300, 'Lenda Viva'], [500, 'Guardião Ancestral'], [750, 'Semideus da Torre'], [1000, 'Deus da Torre']];
+function floorTitle(floor) { let t = TITLES[0][1]; for (const [f, n] of TITLES) if (floor >= f) t = n; return t; }
+function xpForLevel(l) { return Math.floor(100 * Math.pow(l, 1.55)); }
+function monsterLevel(floor, i) { return floor + 2 + (i % 4); } // andar +2 a +5
+function towerMult(level) { // força da torre: 5.5x de ataque no Nv 20
+  const t = Math.min(level, 20) / 20;
+  return 1 + 4.5 * t * t;
+}
+function monsterTypeForFloor(floor) { // rotação a cada 2 andares: corpo a corpo, arqueiro, mago
+  const k = Math.floor((floor - 1) / 2) % 3;
+  return ['corpo', 'arqueiro', 'mago'][k];
+}
+function hashFloor(floor, ancestral) { // baú raro: ~286/1000 andares normais, 1 ou 2 baús, fixo por andar
+  let h = (floor * 2654435761 + (ancestral ? 97 : 13)) >>> 0;
+  h = (h ^ (h >> 13)) >>> 0;
+  return (h % 1000) / 1000;
+}
+function hasChest(floor, ancestral) { return hashFloor(floor, ancestral) < (ancestral ? 0.29 : 0.286); }
+function chestCount(floor, ancestral) { return hasChest(floor, ancestral) ? (hashFloor(floor + 7, ancestral) < 0.35 ? 2 : 1) : 0; }
+function rollRarity(rng = Math.random) {
+  const r = rng();
+  let acc = 0;
+  for (const [name, d] of Object.entries(RARITIES)) { acc += d.chance; if (r <= acc) return name; }
+  return 'Normal';
+}
+function compactGold(v) {
+  if (v < 1000) return String(Math.floor(v));
+  const units = [[1e18, 'Qi'], [1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'm'], [1e3, 'k']];
+  for (const [n, s] of units) if (v >= n) { const x = v / n; return (x >= 100 ? Math.floor(x) : x.toFixed(x >= 10 ? 1 : 2).replace(/\.0+$/, '').replace(/(\.\d)0$/, '$1')) + s; }
+  return String(Math.floor(v));
+}
+function powerOf(hero) {
+  const a = hero.upgrades || {};
+  const attr = (a.Força || 0) + (a.Agilidade || 0) + (a.Defesa || 0) + (a.Energia || 0) + (a.Velocidade || 0);
+  let eq = 0;
+  for (const it of Object.values(hero.equipment || {})) if (it) eq += (it.power || 0) * (1 + 0.1 * (it.plus || 0));
+  return Math.floor(hero.level * 10 + attr * 8 + eq + (hero.ascensions || 0) * 500 + (hero.zodiacPoints || 0) * 120 + (hero.pet ? 150 : 0) + (hero.runes || []).length * 80);
+}
+function newHero(username, className) {
+  const c = CLASSES[className] || CLASSES.Guerreiro;
+  return {
+    username, className, level: 1, xp: 0, gold: 100, stones: 0, diamonds: 0,
+    hp: c.hp, maxHp: c.hp, mp: c.mp, maxMp: c.mp,
+    floor: 1, maxFloor: 1, returnFloor: 1, ancestralFloor: 0, maxAncestralFloor: 0,
+    ascensions: 0, zodiacPoints: 0, zodiac: {}, runes: [], pet: null,
+    upgrades: { 'Força': 0, Agilidade: 0, Defesa: 0, Energia: 0, Velocidade: 0 },
+    skills: { magias: 0, passivas: 0, tiro: 0, regenHp: 0, regenMp: 0 },
+    inventory: [], equipment: {}, cleared: {}, guild: null, friends: [],
+    location: 'city', x: 400, y: 300, title: 'Aprendiz da Torre',
+  };
+}
+function upgradeCost(kind, name, level) {
+  const base = { attr: 30, magia: 90, passiva: 80, tiro: 250 }[kind] || 30;
+  if (name === 'Velocidade') return Math.floor(30 * Math.pow(1.35, level));
+  return Math.floor(base * Math.pow(1.32, level));
+}
+module.exports = { CLASSES, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, floorTitle, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost };
