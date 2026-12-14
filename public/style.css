@@ -70,8 +70,25 @@
 .adm-danger{border-color:#dc2626}.adm-danger h3{color:#ef4444}
 
 /* Botões de upgrade: aceso quando dá para comprar, apagado quando falta ouro. */
-.upBtn{background:#7c3aed;color:#fff;font-weight:800;box-shadow:0 0 8px rgba(124,58,237,.55)}
+.upBtn{background:linear-gradient(180deg,#e8b93a,#b8860b);color:#fff;font-weight:800;box-shadow:0 0 8px rgba(184,134,11,.55);min-width:96px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0}
+.upBtn .up-cost{font-size:15px}
+.upBtn small{font-size:12px;font-weight:600;color:#fff}
 .upBtn.off,.upBtn:disabled{background:#2a2a3a;color:#888;opacity:.55;cursor:not-allowed;box-shadow:none}
+/* Painel de melhorias (Ataques / Magias / Passivas) no estilo do print da versão antiga:
+   título dourado, ouro do jogador e ✕ no topo, texto de introdução e linhas
+   em cartões roxos com ícone, nome + nível, valor atual e descrição. */
+.panel-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.panel-head h2{flex:1;min-width:0;color:#f5c542;font-size:20px}
+.panel-gold{background:linear-gradient(180deg,#e8b93a,#b8860b);color:#fff;font-weight:800;font-size:15px;border-radius:10px;padding:6px 10px;white-space:nowrap}
+.panel-x{background:#241a3d;border:2px solid #5b4a8a;color:#fff;padding:4px 10px;font-size:14px;flex-shrink:0}
+.panel-intro{color:#c9b8e8;font-size:14px;line-height:1.5;margin:6px 0 4px}
+.panel-intro b{color:#fff}
+.up-row{display:flex;align-items:center;gap:10px;background:#241a3d;border:1px solid #4a3a75;border-radius:12px;padding:10px;margin:8px 0}
+.up-ic{font-size:34px;line-height:1;width:44px;text-align:center;flex-shrink:0}
+.up-info{flex:1;min-width:0}
+.up-info b{font-size:16px;color:#fff}
+.up-info .up-cur{font-size:13px;color:#d8d0ea;margin-top:2px;line-height:1.45}
+.up-info .up-cur b{color:#f5c542}
 
 /* ===== Telas de acesso (login / criar conta / escolher personagem) =====
    Estilo das referências do Magno: noite, castelo, lua, painel escuro com

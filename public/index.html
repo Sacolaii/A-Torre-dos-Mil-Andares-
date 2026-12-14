@@ -50,6 +50,7 @@
 <div id="updatesPanel" class="updates-panel">
 <div class="updates-head">📰 ATUALIZAÇÕES <button class="ghost" onclick="toggleUpdates()" title="Fechar">✕</button></div>
 <ul>
+<li><b>NOVO:</b> Painéis Ataques, Magias e Passivas com descrição e valor atual em cada linha.</li>
 <li><b>AJUSTE:</b> Telas de login, criação de conta e escolha de personagem refeitas no estilo do castelo noturno.</li>
 <li><b>NOVO:</b> Sprite do Guerreiro do Magno, com andar, ataque e morte nas 4 direções.</li>
 <li><b>CIDADE:</b> Cidade aberta, sem labirinto, com grama, árvores e cerca.</li>
@@ -86,7 +87,7 @@
 <button id="chatFab" onclick="toggleChat()" title="Chat">💬<span id="chatBadge" style="display:none">0</span></button>
 <button id="interactBtn" style="display:none" onclick="doInteract()">💬 Falar</button>
 <div id="chatbox" style="display:none"><div class="chat-head"><b>💬 Chat</b><button class="ghost" onclick="toggleChat()">✕</button></div><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
-<div class="panel" id="panel"><h2 id="panelTitle"></h2><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div>
+<div class="panel" id="panel"><div class="panel-head"><h2 id="panelTitle"></h2><span id="panelGold" class="panel-gold"></span><button class="panel-x" onclick="closePanel()" title="Fechar">✕</button></div><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div>
 <div id="menuPanel" class="menu-panel" style="display:none"></div></div>
 <div id="bottombar">
 <button class="bb" onclick="openTab('ataques')"><i class="dot"></i><span class="ic">⚔️</span><b>Ataques</b><small>atributos c/ ouro</small></button>

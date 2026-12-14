@@ -272,21 +272,53 @@ function renderHero(){
 }
 function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?'LIGADO · caçando':'DESLIGADO'}
 function closePanel(){window._upTab=null;document.getElementById('panel').style.display='none'}
-function openPanel(t,html){document.getElementById('panelTitle').textContent=t;document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
+function openPanel(t,html){document.getElementById('panelTitle').textContent=t;const g=document.getElementById('panelGold');if(g)g.textContent=hero?('🪙 '+fmt(hero.gold)):'';document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
 function fullSetAura(){
  const eq=hero.equipment||{};const vals=Object.values(eq).filter(Boolean);if(vals.length<5)return null;
  const r=vals[0].rarity;return vals.every(v=>v.rarity===r)?r:null;
 }
 // Custo igual ao do servidor (src/game.js upgradeCost): base attr 30, magia 90, passiva 80, tiro 250; Velocidade 30*1.35^n.
 function upCost(kind,name,level){const base={attr:30,magia:90,passiva:80,tiro:250}[kind]||30;if(name==='Velocidade')return Math.floor(30*Math.pow(1.35,level));return Math.floor(base*Math.pow(1.32,level))}
-// Botão de upgrade: aceso e clicável com ouro suficiente; apagado e travado sem ouro. O custo aparece no botão.
-function upBtn(kind,name,level){const c=upCost(kind,name,level);const ok=hero.gold>=c;return `<button class="upBtn ${ok?'on':'off'}" data-cost="${c}" ${ok?'':'disabled'} onclick="buy('${kind}','${name}')">Melhorar +1 · ${fmt(c)} 🪙</button>`}
-function refreshUpBtns(){document.querySelectorAll('#panel .upBtn').forEach(b=>{const c=+b.dataset.cost||0;const ok=hero&&hero.gold>=c;b.disabled=!ok;b.classList.toggle('on',ok);b.classList.toggle('off',!ok)})}
+// Botão de upgrade dourado (como no print): custo em cima, "melhorar" embaixo.
+// Aceso e clicável com ouro suficiente; apagado e travado sem ouro.
+function upBtn(kind,name,level){const c=upCost(kind,name,level);const ok=hero.gold>=c;return `<button class="upBtn ${ok?'on':'off'}" data-cost="${c}" ${ok?'':'disabled'} onclick="buy('${kind}','${name}')"><span class="up-cost">🪙 ${fmt(c)}</span><small>melhorar</small></button>`}
+function refreshUpBtns(){document.querySelectorAll('#panel .upBtn').forEach(b=>{const c=+b.dataset.cost||0;const ok=hero&&hero.gold>=c;b.disabled=!ok;b.classList.toggle('on',ok);b.classList.toggle('off',!ok)});const g=document.getElementById('panelGold');if(g&&hero&&document.getElementById('panel').style.display==='block')g.textContent='🪙 '+fmt(hero.gold)}
+// ---- Painéis de melhoria no estilo do print da versão antiga ----
+// Cada linha mostra: ícone, nome + nível, valor atual e a descrição clara do
+// que a compra faz, mais o botão dourado com o custo. Os valores são SEMPRE
+// os do herói do jogador (nunca os do print — aqueles eram do SacoLa no Muse).
+// "Atual" dos atributos = 10 + 2 por nível (cada compra soma +2 no atributo).
+const ATTR_INFO=[
+ {key:'Força',ic:'💪',desc:'+2 de dano físico por compra'},
+ {key:'Agilidade',ic:'🎯',desc:'+2 de precisão, crítico e esquiva'},
+ {key:'Defesa',ic:'🛡️',desc:'+2 de defesa e vida'},
+ {key:'Energia',ic:'🔮',desc:'+2 de poder mágico e mana'},
+ {key:'Velocidade',ic:'👟',desc:'+2 de velocidade de ataque e movimento'},
+];
+function upRow(ic,title,level,curHtml,desc,kind,name){return `<div class="up-row"><span class="up-ic">${ic}</span><div class="up-info"><b>${title} Nv ${level}</b><div class="up-cur">Atual: <b>${curHtml}</b> · ${desc}</div></div>${upBtn(kind,name,level)}</div>`}
 function openTab(tab){
  window._upTab=tab;
- if(tab==='ataques'){const ups=hero.upgrades||{};openPanel('Ataques — melhora com ouro',Object.keys(ups).map(k=>`<div class="item"><span>${k} Nv ${ups[k]}</span>${upBtn('attr',k,ups[k])}</div>`).join('')+`<div class="item"><span>🔫 Tiro (1 ascensão) Nv ${hero.skills.tiro||0}</span>${upBtn('tiro','tiro',hero.skills.tiro||0)}</div>`)}
- if(tab==='magias'){openPanel('Magias',`<div class="item"><span>Magias Nv ${hero.skills.magias||0}</span>${upBtn('magia','magias',hero.skills.magias||0)}</div><div class="item"><span>💚 Regen HP Nv ${hero.skills.regenHp||0} (automática)</span>${upBtn('passiva','regenHp',hero.skills.regenHp||0)}</div><div class="item"><span>💙 Regen Mana Nv ${hero.skills.regenMp||0} (automática)</span>${upBtn('passiva','regenMp',hero.skills.regenMp||0)}</div>`)}
- if(tab==='passivas'){openPanel('Passivas',`<div class="item"><span>Passivas Nv ${hero.skills.passivas||0}</span>${upBtn('passiva','passivas',hero.skills.passivas||0)}</div><p>Sem pontos por level: tudo sobe com ouro.</p>`)}
+ if(tab==='ataques'){
+  const ups=hero.upgrades||{};
+  openPanel('⚔️ Ataques — atributos com ouro',
+   `<p class="panel-intro">Subir de nível <b>não dá pontos</b>. Cada compra soma <b>+2</b> no atributo. ⚠ Upar ficou mais difícil: cada melhoria consome <b>bem mais ouro</b> que antes (inclusive Velocidade 👟) e o custo sobe mais rápido a cada nível.</p>`
+   +ATTR_INFO.map(a=>upRow(a.ic,a.key,ups[a.key]||0,10+2*(ups[a.key]||0),a.desc,'attr',a.key)).join(''));
+ }
+ if(tab==='magias'){
+  const s=hero.skills||{};
+  openPanel('✨ Magias — habilidades com ouro',
+   `<p class="panel-intro">Magias sobem com <b>ouro</b>, não com pontos de nível. Cada compra deixa suas magias mais fortes e a regeneração automática mais rápida.</p>`
+   +upRow('✨','Magias',s.magias||0,'+'+(12*(s.magias||0))+'% de dano','Cada compra soma +12% de dano mágico e físico','magia','magias')
+   +upRow('💚','Regen HP',s.regenHp||0,'+'+(1+(s.regenHp||0))+' HP/s','Regenera HP sozinha, automaticamente, quando o HP cai. Cada compra soma +1 de HP por segundo','passiva','regenHp')
+   +upRow('💙','Regen Mana',s.regenMp||0,'+'+(3+(s.regenMp||0))+' MP/s','Regenera mana sozinha, automaticamente. Cada compra soma +1 de MP por segundo','passiva','regenMp'));
+ }
+ if(tab==='passivas'){
+  const s=hero.skills||{};
+  openPanel('🛡️ Passivas — bônus com ouro',
+   `<p class="panel-intro">Passivas são bônus que funcionam <b>sozinhos</b>, sem precisar apertar nada. Sem pontos por level: tudo sobe com ouro.</p>`
+   +upRow('🛡️','Passivas',s.passivas||0,'+'+(2*(s.passivas||0))+' de bônus','Cada compra soma +2 de bônus passivo: mais vida, mais defesa e mais poder total','passiva','passivas')
+   +upRow('🔫','Tiro automático',s.tiro||0,'Nv '+(s.tiro||0),'Dispara sozinho nos monstros próximos, sem precisar atacar. Cada compra aumenta o dano do tiro','tiro','tiro'));
+ }
  refreshUpBtns();
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
