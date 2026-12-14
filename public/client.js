@@ -30,7 +30,33 @@ function mazeForFloor(floor,ancestral){
     const n=nb[Math.floor(rng()*nb.length)],nx=n[0],ny=n[1];
     walls[cy+ny+1][cx+nx+1]=0;walls[2*ny+1][2*nx+1]=0;visited[ny][nx]=true;stack.push([nx,ny]);
   }
+  // Corredores mais LARGOS — igual ao servidor (src/game.js): derruba
+  // ~40% das paredes com chão dos dois lados. Mesmo RNG, mesmo resultado.
+  for(let y=1;y<11;y++)for(let x=1;x<19;x++){
+    if(walls[y][x]){
+      const horiz=!walls[y][x-1]&&!walls[y][x+1];
+      const vert=!walls[y-1][x]&&!walls[y+1][x];
+      if((horiz||vert)&&rng()<0.4)walls[y][x]=0;
+    }
+  }
   _mazeCache.set(key,walls);return walls;
+}
+// Parede é barreira — igual ao servidor: sem linha de visão, não há ataque.
+function mazeHasLineOfSight(walls,x0,y0,x1,y1){
+  const dist=Math.hypot(x1-x0,y1-y0);
+  const steps=Math.max(1,Math.ceil(dist/8));
+  for(let i=1;i<steps;i++){
+    const t=i/steps;
+    const tx=Math.floor((x0+(x1-x0)*t)/40),ty=Math.floor((y0+(y1-y0)*t)/40);
+    if(tx<0||tx>=20||ty<0||ty>=12)return false;
+    if(walls[ty][tx])return false;
+  }
+  return true;
+}
+function hasLOS(x0,y0,x1,y1){
+  if(!hero||hero.location==='city')return true; // cidade é aberta, sem paredes
+  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
+  return mazeHasLineOfSight(mazeForFloor(fl,hero.location==='ancestral'),x0,y0,x1,y1);
 }
 function mazeHitsWall(walls,x,y,r){
   const pts=[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
@@ -163,7 +189,7 @@ function followAutoPath(destTx,destTy,sp){
 function snapHeroToMaze(){
   if(!hero||hero.location==='city')return;
   const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-  if(mazeHitsWall(mazeForFloor(fl,hero.location==='ancestral'),hero.x,hero.y,13)){hero.x=MAZE_SPAWN.x;hero.y=MAZE_SPAWN.y}
+  if(mazeHitsWall(mazeForFloor(fl,hero.location==='ancestral'),hero.x,hero.y,10)){hero.x=MAZE_SPAWN.x;hero.y=MAZE_SPAWN.y}
 }
 // Névoa salva no SERVIDOR (hero.cleared, por andar) + no aparelho.
 // Ao entrar, junta o que o servidor tem com o que o aparelho tem — por isso
@@ -181,7 +207,11 @@ function mergeClearedFromHero(){
 // (antes era 0.56x fixo — por isso a cidade parecia um quadradinho no meio da tela).
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
-function isAdmin(){return !!hero && String(hero.username).toLowerCase()==='sacola'}
+// ADM é a CONTA 'sacola', não o nome do herói: o herói do Magno se
+// chama "SacoLa", mas se o nome do herói mudar, o ADM não pode sumir.
+// Checa o login da conta (hero.account ou o token) — o servidor checa
+// do mesmo jeito, pelo login.
+function isAdmin(){const acc=(hero&&hero.account)||tokenUser()||'';return String(acc).toLowerCase()==='sacola'}
 // ===== Sprite do Guerreiro do Magno (folha enviada por ele, 7x13, grade medida) =====
 // public/sprites.js (carregado antes deste arquivo) define window.GUERREIRO_SPRITE
 // (data URL PNG com fundo preto removido) e window.GUERREIRO_ATLAS.
@@ -306,7 +336,11 @@ function saveLoginPref(u,p){
  }catch(e){}
 }
 async function authLogin(){
- const u=document.getElementById('user').value.trim(),p=document.getElementById('pass').value;
+ // Login em minúsculas: o teclado do celular capitaliza a primeira
+ // letra ("Sacola") e o servidor não diferenciava — caía em "Usuário
+ // ou senha errados" mesmo com a senha certa. O servidor também aceita
+ // qualquer capitalização, isto aqui é só uma segunda proteção.
+ const u=document.getElementById('user').value.trim().toLowerCase(),p=document.getElementById('pass').value;
  const err=document.getElementById('loginErr');err.textContent='';
  if(!u||!p){err.textContent='Digite login e senha.';return}
  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
@@ -324,8 +358,8 @@ document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter
 // AUTOMATICAMENTE para a tela de login — o herói só é criado depois,
 // na seleção de personagem (após entrar com login e senha).
 document.getElementById('btnToChar').onclick=async()=>{
- const u=document.getElementById('regUser').value.trim(),
-       em=document.getElementById('regEmail').value.trim(),
+ const u=document.getElementById('regUser').value.trim().toLowerCase(),
+       em=document.getElementById('regEmail').value.trim().toLowerCase(),
        p=document.getElementById('regPass').value,
        p2=document.getElementById('regPass2').value;
  const err=document.getElementById('regErr');err.textContent='';
@@ -963,7 +997,11 @@ function loop(){
      const m=alive.sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
      if(m){
        const d=Math.hypot(m.x-hero.x,m.y-hero.y);
-       if(d>90){
+       // Só ataca com linha de visão: se há parede entre ele e o monstro,
+       // anda pelo labirinto (BFS) até o mesmo corredor — não ataca através
+       // da parede. O servidor bloqueia do mesmo jeito, isto evita o
+       // Automático ficar parado batendo no muro.
+       if(d>90||!hasLOS(hero.x,hero.y,m.x,m.y)){
          const [tx,ty]=tileOf(m.x,m.y);
          const mv=followAutoPath(tx,ty,sp);dx=mv.dx;dy=mv.dy;
        } else {
@@ -1011,9 +1049,10 @@ function loop(){
    else{
      const mz=mazeForFloor(hero.location==='ancestral'?hero.ancestralFloor:hero.floor,hero.location==='ancestral');
      const nx=Math.max(20,Math.min(780,hero.x+dx));
-     if(!mazeHitsWall(mz,nx,hero.y,13))hero.x=nx;
+     // Raio de colisão 10 (antes 13): corredor mais largo para andar.
+     if(!mazeHitsWall(mz,nx,hero.y,10))hero.x=nx;
      const ny=Math.max(20,Math.min(460,hero.y+dy));
-     if(!mazeHitsWall(mz,hero.x,ny,13))hero.y=ny;
+     if(!mazeHitsWall(mz,hero.x,ny,10))hero.y=ny;
    }
    if(hero.x!==ox||hero.y!==oy)socket.emit('move',{x:hero.x,y:hero.y});
  }
@@ -1032,8 +1071,9 @@ function loop(){
      }
    }
  }
- // tiro automático (1 ascensão) e ataque automático perto
- const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
+ // tiro automático (1 ascensão) e ataque automático perto — só com linha
+ // de visão: sem parede entre o herói e o monstro.
+ const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110&&hasLOS(hero.x,hero.y,m.x,m.y));
  if(near&&!auto){heroDir=Math.abs(near.x-hero.x)>Math.abs(near.y-hero.y)?(near.x>hero.x?'right':'left'):(near.y>hero.y?'down':'up');doAttack(near.id)}
  // Baú no modo manual: encostar no baú abre ele (antes só o Automático
  // abria baú — o jogador manual nunca ganhava o loot).
@@ -1572,24 +1612,25 @@ function drawMazeWallTile(tx,ty,fl){
   const x=tx*40, y=ty*40, hv=hash2(tx*11+fl,ty*7);
   // sombra da espessura no chão, ao sul
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x+2,y+40,36,6);
-  // face da frente (sul) — pedra bem escura
-  ctx.fillStyle='#1e2733';ctx.fillRect(x,y+24,40,20);
-  ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(x,y+24,40,2);
+  // face da frente (sul) — pedra bem escura, mais grossa
+  ctx.fillStyle='#1e2733';ctx.fillRect(x,y+22,40,22);
+  ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(x,y+22,40,2);
   ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(x+13,y+24);ctx.lineTo(x+13,y+44);ctx.moveTo(x+27,y+24);ctx.lineTo(x+27,y+44);ctx.stroke();
-  // face de cima (topo) — pedra clara, levantada 12px acima da laje
-  ctx.fillStyle='#55677a';ctx.fillRect(x,y-12,40,36);
-  ctx.fillStyle='#63758a';ctx.fillRect(x+2,y-10,36,10);
-  ctx.fillStyle='#46566a';ctx.fillRect(x+2,y+2,36,10);ctx.fillRect(x+2,y+14,36,10);
-  ctx.strokeStyle='#10161d';ctx.lineWidth=1;ctx.strokeRect(x+2.5,y-11.5,35,35);
-  ctx.beginPath();ctx.moveTo(x+20,y+2);ctx.lineTo(x+20,y+14);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x+2,y+14);ctx.lineTo(x+38,y+14);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+13,y+22);ctx.lineTo(x+13,y+44);ctx.moveTo(x+27,y+22);ctx.lineTo(x+27,y+44);ctx.stroke();
+  // face de cima (topo) — pedra clara, levantada 20px acima da laje
+  // (antes 12px): muro mais alto e mais grosso, bem diferente do chão.
+  ctx.fillStyle='#55677a';ctx.fillRect(x,y-20,40,44);
+  ctx.fillStyle='#63758a';ctx.fillRect(x+2,y-18,36,10);
+  ctx.fillStyle='#46566a';ctx.fillRect(x+2,y-2,36,10);ctx.fillRect(x+2,y+10,36,10);
+  ctx.strokeStyle='#10161d';ctx.lineWidth=1;ctx.strokeRect(x+2.5,y-19.5,35,43);
+  ctx.beginPath();ctx.moveTo(x+20,y-2);ctx.lineTo(x+20,y+10);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+2,y+10);ctx.lineTo(x+38,y+10);ctx.stroke();
   // luz no topo, sombra na lateral direita (volume)
-  ctx.fillStyle='rgba(255,255,255,.20)';ctx.fillRect(x+2,y-12,36,2);
-  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x+36,y-12,4,56);
-  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x,y-12,3,56);
-  if(hv>.7){ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+10,y-6);ctx.lineTo(x+18,y+8);ctx.lineTo(x+12,y+20);ctx.stroke()}
-  if(hv>.85){ctx.fillStyle='rgba(74,222,128,.25)';ctx.beginPath();ctx.arc(x+30,y+18,5,0,7);ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.20)';ctx.fillRect(x+2,y-20,36,2);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x+36,y-20,4,64);
+  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x,y-20,3,64);
+  if(hv>.7){ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+10,y-12);ctx.lineTo(x+18,y+2);ctx.lineTo(x+12,y+16);ctx.stroke()}
+  if(hv>.85){ctx.fillStyle='rgba(74,222,128,.25)';ctx.beginPath();ctx.arc(x+30,y+12,5,0,7);ctx.fill()}
   // bandeira pendurada na face da frente
   if(hv>.55&&hv<=.7){ctx.fillStyle='#7f1d1d';ctx.fillRect(x+14,y+24,12,16);ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(x+14,y+40);ctx.lineTo(x+20,y+44);ctx.lineTo(x+26,y+40);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(x+20,y+30,3,0,7);ctx.fill()}
 }
@@ -1834,4 +1875,7 @@ function draw(){
 }
 
 function tokenUser(){try{let b=token.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return decodeURIComponent(escape(atob(b)))||null}catch(e){return null}}
-if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}
+// Login automático com o token salvo: se o token expirou / ficou inválido
+// (ex.: segredo do servidor mudou), apaga ele e fica na tela de login
+// para digitar login e senha de novo — em vez de ficar parado sem erro.
+if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(!r.ok){token='';localStorage.removeItem('torre_token');return null}return r.json()}).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}

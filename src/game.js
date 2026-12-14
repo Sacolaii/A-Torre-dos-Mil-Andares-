@@ -132,7 +132,34 @@ function mazeForFloor(floor, ancestral) {
     walls[cy + ny + 1][cx + nx + 1] = 0; // laje entre as duas células
     walls[2 * ny + 1][2 * nx + 1] = 0; visited[ny][nx] = true; stack.push([nx, ny]);
   }
+  // Corredores mais LARGOS: derruba ~40% das paredes que têm chão dos
+  // dois lados (cria trechos de 2 lajes e pequenas salas abertas, sem
+  // desconectar nada — derrubar parede nunca isola uma laje). Usa o
+  // mesmo RNG com seed do andar, então cliente e servidor geram o MESMO
+  // labirinto. As bordas do mundo nunca caem (são os limites do mapa).
+  for (let y = 1; y < MAZE_ROWS - 1; y++) for (let x = 1; x < MAZE_COLS - 1; x++) {
+    if (walls[y][x]) {
+      const horiz = !walls[y][x - 1] && !walls[y][x + 1];
+      const vert = !walls[y - 1][x] && !walls[y + 1][x];
+      if ((horiz || vert) && rng() < 0.4) walls[y][x] = 0;
+    }
+  }
   return walls;
+}
+function mazeHasLineOfSight(walls, x0, y0, x1, y1) {
+  // Parede é barreira: amostra pontos ao longo da linha entre atacante
+  // e alvo (a cada 8 px); se algum cair numa laje de parede, não há
+  // visão — não dá para atacar através da parede, em nenhum sentido.
+  // Vale para corpo a corpo, flecha, magia, skills e tiro automático.
+  const dist = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.ceil(dist / 8));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const tx = Math.floor((x0 + (x1 - x0) * t) / 40), ty = Math.floor((y0 + (y1 - y0) * t) / 40);
+    if (tx < 0 || tx >= MAZE_COLS || ty < 0 || ty >= MAZE_ROWS) return false;
+    if (walls[ty][tx]) return false;
+  }
+  return true;
 }
 function mazeFloorTiles(floor, ancestral) {
   const w = mazeForFloor(floor, ancestral), out = [];
@@ -270,4 +297,4 @@ function setHeroLevel(hero, level) {
   recomputeVitals(hero);
   return n;
 }
-module.exports = { CLASSES, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost, applyClassStats, setHeroLevel };
+module.exports = { CLASSES, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, mazeHasLineOfSight, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost, applyClassStats, setHeroLevel };

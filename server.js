@@ -58,13 +58,17 @@ async function dbInit() {
   } catch (e) { console.log('Postgres falhou, usando memória:', e.message); pool = null; }
 }
 async function loadHero(username) {
-  if (pool) { const r = await pool.query('SELECT h.data FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE a.username=$1', [username]); return r.rows[0]?.data || null; }
-  return mem.heroes.get(username) || null;
+  // Busca sem diferenciar maiúscula/minúscula: a conta pode ter sido
+  // criada como "Sacola" e o login digitado como "sacola" (ou o contrário).
+  const low = String(username || '').toLowerCase();
+  if (pool) { const r = await pool.query('SELECT h.data FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE lower(a.username)=$1', [low]); return r.rows[0]?.data || null; }
+  for (const [k, v] of mem.heroes) if (k.toLowerCase() === low) return v;
+  return null;
 }
 async function saveHero(username, hero) {
   hero.title = G.floorTitle(hero.floor);
   if (pool) {
-    const a = await pool.query('SELECT id FROM accounts WHERE username=$1', [username]);
+    const a = await pool.query('SELECT id FROM accounts WHERE lower(username)=$1', [String(username || '').toLowerCase()]);
     if (a.rows[0]) await pool.query('INSERT INTO heroes(account_id,data) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET data=$2, updated_at=NOW()', [a.rows[0].id, hero]);
   } else mem.heroes.set(username, hero);
 }
@@ -84,8 +88,13 @@ function userFromToken(t) {
   try { return Buffer.from(body, 'base64url').toString(); } catch { return null; }
 }
 async function findAccount(username) {
-  if (pool) { const r = await pool.query('SELECT * FROM accounts WHERE username=$1', [username]); return r.rows[0] || null; }
-  return mem.accounts.get(username) || null;
+  // Login sem diferenciar maiúscula/minúscula — o teclado do celular
+  // capitaliza a primeira letra ("Sacola") e o login falhava com
+  // "Usuário ou senha errados" mesmo com a senha certa.
+  const low = String(username || '').toLowerCase();
+  if (pool) { const r = await pool.query('SELECT * FROM accounts WHERE lower(username)=$1', [low]); return r.rows[0] || null; }
+  for (const a of mem.accounts.values()) if (String(a.username || '').toLowerCase() === low) return a;
+  return null;
 }
 async function findAccountByEmail(email) {
   const low = String(email || '').toLowerCase();
@@ -104,7 +113,10 @@ async function heroNameTaken(name) {
 // O cliente volta automaticamente para a tela de login; depois de entrar,
 // uma conta sem herói cai na seleção de personagem (ver /api/create-hero).
 app.post('/api/register', async (req, res) => {
-  const { username, password, email } = req.body || {};
+  const { password } = req.body || {};
+  // Login sempre em minúsculas: "Sacola" e "sacola" passam a ser a mesma conta.
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const email = String(req.body?.email || '').trim().toLowerCase();
   if (!username || username.length < 3) return res.status(400).json({ error: 'O login precisa de ao menos 3 letras.' });
   if (!password || password.length < 8) return res.status(400).json({ error: 'A senha precisa de no mínimo 8 caracteres.' });
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Digite um email válido.' });
@@ -117,13 +129,20 @@ app.post('/api/register', async (req, res) => {
   res.json({ ok: true });
 });
 app.post('/api/login', async (req, res) => {
-  const { username, password } = req.body || {};
-  if (banned.has(String(username).toLowerCase())) return res.status(403).json({ error: 'Essa conta está banida.' });
+  const { password } = req.body || {};
+  // Login sem diferenciar maiúscula/minúscula e sem exigir email nem
+  // senha nova: contas antigas (como a ADM 'sacola', criada antes do
+  // email ser obrigatório e da regra de 8 caracteres) entram normalmente.
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  if (banned.has(username)) return res.status(403).json({ error: 'Essa conta está banida.' });
   const acc = await findAccount(username);
   if (!acc || !(await bcrypt.compare(password, acc.passhash))) return res.status(401).json({ error: 'Usuário ou senha errados.' });
-  let hero = await loadHero(username);
-  if (!hero) return res.json({ token: tokenFor(username), hero: null, needsCharacter: true });
-  res.json({ token: tokenFor(username), hero });
+  // Usa o login canônico guardado no banco (ex.: "sacola") para o token
+  // e para carregar o herói — nunca o texto digitado.
+  const uname = acc.username;
+  let hero = await loadHero(uname);
+  if (!hero) return res.json({ token: tokenFor(uname), hero: null, needsCharacter: true });
+  res.json({ token: tokenFor(uname), hero });
 });
 // Criar o herói (depois do login, na seleção de personagem).
 // Nome do herói é escolhido pelo jogador, separado do login: 5 a 16 letras,
@@ -286,8 +305,9 @@ io.on('connection', async (socket) => {
     // Eixo X e depois eixo Y, para o herói deslizar ao longo da parede.
     const maze = roomMaze(p.room);
     if (maze) {
-      if (!G.mazeHitsWall(maze, nx, p.y, 13)) p.x = nx;
-      if (!G.mazeHitsWall(maze, p.x, ny, 13)) p.y = ny;
+      // Raio de colisão 10 (antes 13): corredor mais largo para andar.
+      if (!G.mazeHitsWall(maze, nx, p.y, 10)) p.x = nx;
+      if (!G.mazeHitsWall(maze, p.x, ny, 10)) p.y = ny;
     } else { p.x = nx; p.y = ny; }
     hero.x = p.x; hero.y = p.y; socket.to(room).emit('playerMove', { username, x: p.x, y: p.y });
   });
@@ -342,6 +362,12 @@ io.on('connection', async (socket) => {
     const r = roomMonsters(p.room); const m = r.monsters.find(x => x.id === d.monsterId && x.hp > 0);
     if (!m) return;
     const dist = Math.hypot(m.x - p.x, m.y - p.y); if (dist > 120) return;
+    // PAREDE É BARREIRA: sem linha de visão, não há ataque — nem corpo
+    // a corpo, nem flecha, nem magia, nem skill, nem tiro automático.
+    // O herói precisa andar (o Automático usa BFS) até o mesmo corredor
+    // do monstro para atacar. Vale também para o Boss.
+    const mz = roomMaze(p.room);
+    if (mz && !G.mazeHasLineOfSight(mz, p.x, p.y, m.x, m.y)) return;
     const up = hero.upgrades || {};
     // Ataque base da classe (Guerreiro: atk 12, menor dano) entra no dano.
     const bAtk = hero.baseAtk ?? G.CLASSES[hero.className]?.atk ?? 16;
@@ -361,6 +387,8 @@ io.on('connection', async (socket) => {
       for (const o of [...r.monsters]) {
         if (o.id === m.id || o.hp <= 0) continue;
         if (Math.hypot(o.x - m.x, o.y - m.y) > 120) continue;
+        // O respingo da skill de área também não atravessa parede.
+        if (mz && !G.mazeHasLineOfSight(mz, p.x, p.y, o.x, o.y)) continue;
         o.hp -= splash;
         io.to(p.room).emit('hit', { monsterId: o.id, hp: Math.max(0, o.hp), dmg: splash, by: username });
         if (o.hp <= 0) handleKill(o);
@@ -569,16 +597,20 @@ setInterval(() => {
       if (!players.length) continue;
       const target = players[0];
       const dist = Math.hypot(m.x - target.x, m.y - target.y);
-      if (dist > 90) {
+      // O monstro também NÃO ataca através da parede: sem linha de visão
+      // ele continua andando atrás do herói (e desliza ao longo da parede)
+      // em vez de dar dano do outro lado do muro.
+      const mz = roomMaze(roomName);
+      const los = !mz || G.mazeHasLineOfSight(mz, m.x, m.y, target.x, target.y);
+      if (dist > 90 || !los) {
         // Monstros também respeitam as paredes do labirinto (eixo X, depois Y).
         // E avisam o cliente que andaram (monsterMove) — senão o monstro
         // ficava parado na tela até chegar perto do herói, e a direção dele
         // (para onde ele olha) nunca mudava.
-        const mz = roomMaze(roomName);
         const ox = m.x, oy = m.y;
         const nx = m.x + Math.sign(target.x - m.x) * 8, ny = m.y + Math.sign(target.y - m.y) * 8;
-        if (!mz || !G.mazeHitsWall(mz, nx, m.y, 12)) m.x = nx;
-        if (!mz || !G.mazeHitsWall(mz, m.x, ny, 12)) m.y = ny;
+        if (!mz || !G.mazeHitsWall(mz, nx, m.y, 10)) m.x = nx;
+        if (!mz || !G.mazeHitsWall(mz, m.x, ny, 10)) m.y = ny;
         if (m.x !== ox || m.y !== oy) io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
       }
       else {
