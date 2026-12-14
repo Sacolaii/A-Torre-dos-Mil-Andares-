@@ -51,13 +51,17 @@ function loadTiles(key,src){if(!src)return;const im=new Image();im.onload=()=>{t
 loadTiles('ground',window.TILES_GROUND);loadTiles('water',window.TILES_WATER);
 loadTiles('waterfall',window.TILES_WATERFALL);loadTiles('objects',window.TILES_OBJECTS);
 loadTiles('trees',window.TILES_TREES);
+loadTiles('natureGrass',window.NATURE_GRASS);loadTiles('natureFence',window.NATURE_FENCE);
 const TILES_META=window.TILES_META||{ground:{names:[],cols:8},water:{names:[],cols:11},waterfall:{names:[],cols:4},objects:{names:[],cols:4},trees:{names:[],cols:6}};
 function drawGroundTile(name,tx,ty){const im=tileImgs.ground;if(!im)return false;const i=TILES_META.ground.names.indexOf(name);if(i<0)return false;ctx.drawImage(im,(i%8)*40,Math.floor(i/8)*40,40,40,tx*40,ty*40,40,40);return true}
 function drawWaterTile(frame,tx,ty){const im=tileImgs.water;if(!im)return false;ctx.drawImage(im,(frame%11)*40,0,40,40,tx*40,ty*40,40,40);return true}
 function drawObj(name,x,y,size){const im=tileImgs.objects;if(!im)return;const i=TILES_META.objects.names.indexOf(name);if(i<0)return;ctx.drawImage(im,(i%4)*80,Math.floor(i/4)*80,80,80,x-size/2,y-size,size,size)}
 function drawTreeSprite(row,frame,x,y){const im=tileImgs.trees;if(!im)return false;ctx.drawImage(im,frame*56,row*84,56,84,x-28,y-84,56,84);return true}
-// Lago da cidade (lajes tx 16-19, ty 4-7) e cachoeira no canto superior direito do lago.
-const LAKE={x0:640,y0:160,x1:800,y1:320};
+// Natureza da folha nova do Magno: SO grama lisa + cerca de madeira.
+// Grama = 1o tile da 3a linha; cerca = cerca de madeira da 4a linha.
+function drawNatureGrass(tx,ty){const im=tileImgs.natureGrass;if(!im)return false;ctx.drawImage(im,tx*40,ty*40,40,40);return true}
+function drawNatureFence(x,y,w){const im=tileImgs.natureFence;if(!im)return false;const h=w*37/96;ctx.drawImage(im,x-w/2,y-h/2,w,h);return true}
+// (O lago e a cachoeira foram removidos da cidade a pedido do Magno.)
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
 function show(id){document.getElementById('login').style.display='none';document.getElementById('game').style.display='flex'}
@@ -723,20 +727,10 @@ function draw(){
      continue;
    }
    if(hero.location==='city'){
-     // cidade com os tiles do Magno: grama verde, estradas de terra, praça de terra,
-     // anel de areia ao redor do lago. Se o atlas falhar, volta para a cor lisa.
-     const cx=tx*40+20, cy=ty*40+20;
-     const onStreet=(cx>360&&cx<440)||(cy>220&&cy<280);
-     const inPlaza=Math.hypot(cx-400,cy-240)<110;
-     const inLake=cx>=LAKE.x0&&cx<LAKE.x1&&cy>=LAKE.y0&&cy<LAKE.y1;
-     const nearLake=!inLake&&cx>=LAKE.x0-40&&cx<LAKE.x1+40&&cy>=LAKE.y0-40&&cy<LAKE.y1+40;
-     let gname=null;
-     if(inLake)gname='dirt'; // base de areia sob a água do lago
-     else if(onStreet)gname=((tx+ty)%3===0)?'dirtCross':'dirt';
-     else if(inPlaza)gname='dirtDark';
-     else if(nearLake)gname='dirt'; // anel de areia ao redor do lago
-     else gname=hash2(tx*7,ty*11)>.85?'grassFlowers':'grass';
-     if(!drawGroundTile(gname,tx,ty)){ctx.fillStyle=pal[Math.floor(v*4)%4];ctx.fillRect(tx*40,ty*40,40,40)}
+     // cidade: SO o tile de grama verde liso do Magno (1o tile da 3a linha da folha nova).
+     // Sem rua de terra, sem praca, sem lago — so grama, arvores e cerca.
+     if(!drawNatureGrass(tx,ty)){ctx.fillStyle=pal[Math.floor(v*4)%4];ctx.fillRect(tx*40,ty*40,40,40)}
+     continue; // sem manchas/rachaduras/runas por cima da grama da cidade
    } else {
      ctx.fillStyle=pal[Math.floor(v*4)%4];
      ctx.fillRect(tx*40,ty*40,40,40);
@@ -763,21 +757,9 @@ function draw(){
      else if(hash2(tx*43,ty*47+fl)>.93){ctx.fillStyle='#15803d';ctx.beginPath();ctx.arc(tx*40+14,ty*40+26,9,0,7);ctx.arc(tx*40+26,ty*40+28,8,0,7);ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx*40+18,ty*40+22,6,0,7);ctx.arc(tx*40+28,ty*40+24,5,0,7);ctx.fill()}
    }
  }
- // --- lago + cachoeira da cidade (tiles do Magno, animados) ---
+ // --- campo ao redor da cidade (fora do mundo 800x480): SO arvores animadas ---
+ // (lago, ponte e cachoeira foram removidos da cidade a pedido do Magno)
  if(hero.location==='city'){
-   // água do lago: 9 frames de onda, com fase por laje para parecer movimento
-   for(let ty=4;ty<8;ty++)for(let tx=16;tx<20;tx++){
-     const fr=(Math.floor(t*6)+tx+ty)%9;
-     if(!drawWaterTile(fr,tx,ty)){ctx.fillStyle='#1d4ed8';ctx.fillRect(tx*40,ty*40,40,40)}
-   }
-   // ponte de madeira sobre o lago (ty 6)
-   for(let tx=16;tx<20;tx++){if(!drawGroundTile('bridge',tx,6)){ctx.fillStyle='#92400e';ctx.fillRect(tx*40,6*40,40,40)}}
-   // cachoeira no canto superior direito do lago (x 752, do topo até o lago), 4 frames
-   const ff=Math.floor(t*8)%4;
-   if(tileImgs.waterfall){ctx.drawImage(tileImgs.waterfall,ff*48,0,48,130,752,30,48,130)}
-   else{ctx.fillStyle='#38bdf8';ctx.fillRect(752,30,48,130)}
-   drawObj('rockMoss',760,28,44); // pedra no topo da cachoeira
-   // campo ao redor da cidade (fora do mundo 800x480): árvores, pedras e flores
    const vx0=Math.floor(cam.x/40), vx1=Math.ceil((cam.x+W/cam.zoom)/40);
    const vy0=Math.floor(cam.y/40), vy1=Math.ceil((cam.y+H/cam.zoom)/40);
    for(let ty=vy0;ty<vy1;ty++)for(let tx=vx0;tx<vx1;tx++){
@@ -785,8 +767,6 @@ function draw(){
      const h1=hash2(tx*31+7,ty*17+3), h2=hash2(tx*17,ty*29+11);
      const cx=tx*40+20, cy=ty*40+20;
      if(h1>.94)drawTreeSprite(h2>.5?1:0,Math.floor(t*2.5)%6,cx,cy+30);
-     else if(h1>.90)drawObj('rock',cx,cy+8,40);
-     else if(h1>.86)drawObj(h2>.5?'bush':'flowersPink',cx,cy+8,36);
    }
  }
  // --- paredes de tijolo nas bordas: SÓ na torre. Na cidade não há parede de labirinto. ---
@@ -846,15 +826,10 @@ function draw(){
        ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx2-6,ty2-12,9,0,7);ctx.arc(tx2+7,ty2-10,7,0,7);ctx.fill();
      }
    }
-   // objetos da folha de grama do Magno espalhados pela cidade
-   drawObj('well',310,330,64);drawObj('chest',210,430,52);drawObj('campfire',740,440,56);
-   drawObj('cart',560,300,64);drawObj('rock',90,210,44);drawObj('rockMoss',750,360,44);
-   drawObj('bush',300,150,44);drawObj('bush',480,400,44);drawObj('bush',760,150,44);
-   drawObj('flowersPink',340,180,40);drawObj('flowersWhite',460,160,40);drawObj('flowersYellow',250,380,40);
-   drawObj('flowersPurple',520,380,40);drawObj('mushrooms',180,260,36);
-   drawObj('crate',170,445,44);drawObj('barrel',640,445,44);drawObj('hay',110,210,48);
-   drawObj('sign',340,120,48);drawObj('fence',345,75,48);drawObj('fence',455,75,48);
-   drawObj('arch',400,448,72);
+   // cerca de madeira da folha nova do Magno ao redor da cidade (so grama, arvores e cerca)
+   // em cima e embaixo na horizontal (pulando o portal no topo) e nas laterais na vertical
+   for(let fx=40;fx<780;fx+=80){if(fx<330||fx>470)drawNatureFence(fx,22,80);drawNatureFence(fx,458,80)}
+   for(let fy=60;fy<440;fy+=80){const fi=tileImgs.natureFence;if(fi){ctx.save();ctx.translate(22,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore();ctx.save();ctx.translate(778,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore()}}
    // postes de luz (lanterna da folha) ao longo das ruas
    for(const [lx,ly] of [[360,140],[440,140],[360,340],[440,340],[240,240],[560,240]]){
      drawObj('lantern',lx,ly+8,40);
@@ -884,9 +859,9 @@ function draw(){
  // --- pet ---
  drawPetSprite(hero.x-26,hero.y+18);
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.30,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-48)}
- // --- herói um pouco menor (1.45x na cidade, 1.32x na torre — antes 1.65x/1.5x, estava grande demais) ---
- const heroScale=hero.location==='city'?1.45:1.32, heroLabelY=hero.y-(hero.location==='city'?54:50);
+ for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.05,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-44)}
+ // --- herói menor (1.15x na cidade, 1.05x na torre) — antes 1.45x/1.32x, estava grande demais ---
+ const heroScale=hero.location==='city'?1.15:1.05, heroLabelY=hero.y-(hero.location==='city'?48:46);
  drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart});
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
