@@ -678,22 +678,23 @@ function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);sho
 // materiais. A asa criada já vem equipada e aparece nas costas do herói.
 // Melhorar a asa equipada (com ouro) soma +5% dos bônus por nível.
 function showWings(){
- if((hero.ascensions||0)<7){openPanel('🪽 Asas — Loja do Chaos','Trancado: Asas liberam com 7 ascensões. Fale com Seraphina na cidade para ascender.');return}
+ const locked=(hero.ascensions||0)<7;
  window._upTab='asas';
  const mats=hero.materials||{pena:0,nucleo:0,chaos:0,essencia:0};
  const owned=hero.wings||[];
  const equipped=hero.wing?WINGS.find(w=>w.key===hero.wing):null;
  const eqLvl=equipped?((hero.wingLevels||{})[equipped.key]||1):0;
  const eqBonus=equipped?wingBonusClient(hero):null;
+ const lockLine=locked?`<p class="panel-intro">🔒 <b>Trancado: Asas liberam com 7 ascensões.</b> Fale com Seraphina na cidade para ascender. (Você tem ${hero.ascensions||0}/7 ascensões) — abaixo estão as 8 asas para você ver o que vai liberar.</p>`:'';
  const matLine=`<p class="panel-intro">Seus materiais: 🪶 Pena <b>${mats.pena||0}</b> · 💠 Núcleo <b>${mats.nucleo||0}</b> · 🔮 Chaos <b>${mats.chaos||0}</b> · ✨ Essência <b>${mats.essencia||0}</b> · 🪙 Zen (ouro) <b>${fmt(hero.gold)}</b><br>Materiais caem no jogo: Pena de monstro, Núcleo do Boss, Chaos e Essência de baú.</p>`;
- const curLine=equipped?`<p class="panel-intro">Asa equipada: <b style="color:${equipped.color}">${equipped.icon} ${equipped.name} Nv ${eqLvl}</b> — Dano +${Math.round(eqBonus.dmgPct*100)}% · Vida +${eqBonus.hp} · Mana +${eqBonus.mp} · Defesa +${eqBonus.def} · Vel +${Math.round(eqBonus.spdPct*100)}%<br><button onclick="socket.emit('upgradeWing')" ${hero.gold<wingUpCost(eqLvl)?'disabled':''}>⬆️ Melhorar asa — 🪙 ${fmt(wingUpCost(eqLvl))} (+5% dos bônus)</button></p>`:`<p class="panel-intro">Nenhuma asa equipada. Crie uma asa abaixo — ela aparece nas costas do herói.</p>`;
+ const curLine=locked?`<p class="panel-intro">Nenhuma asa equipada — libere com 7 ascensões para criar a sua.</p>`:equipped?`<p class="panel-intro">Asa equipada: <b style="color:${equipped.color}">${equipped.icon} ${equipped.name} Nv ${eqLvl}</b> — Dano +${Math.round(eqBonus.dmgPct*100)}% · Vida +${eqBonus.hp} · Mana +${eqBonus.mp} · Defesa +${eqBonus.def} · Vel +${Math.round(eqBonus.spdPct*100)}%<br><button onclick="socket.emit('upgradeWing')" ${hero.gold<wingUpCost(eqLvl)?'disabled':''}>⬆️ Melhorar asa — 🪙 ${fmt(wingUpCost(eqLvl))} (+5% dos bônus)</button></p>`:`<p class="panel-intro">Nenhuma asa equipada. Crie uma asa abaixo — ela aparece nas costas do herói.</p>`;
  const cards=WINGS.map(w=>{
   const isOwned=owned.includes(w.key), isEq=hero.wing===w.key;
   const matHtml=WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);return `<span style="color:${have>=need?'#4ade80':'#f87171'}">${label} ${have}/${need}</span>`}).join(' · ');
-  const btn=isEq?`<button disabled>✅ Equipada</button>`:isOwned?`<button onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:`<button onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
-  return `<div class="up-row" style="border-color:${w.color}"><span class="up-ic" style="color:${w.color}">${w.icon}</span><div class="up-info"><b style="color:${w.color}">${w.name}</b> · Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%<div class="up-cur">Dano +${Math.round(w.dmgPct*100)}% · Vida +${w.hp} · Mana +${w.mp} · Defesa +${w.def} · Vel +${Math.round(w.spdPct*100)}%</div><div class="up-cur">${matHtml}</div></div>${btn}</div>`;
+  const btn=locked?`<button disabled>🔒 Trancada</button>`:isEq?`<button disabled>✅ Equipada</button>`:isOwned?`<button onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:`<button onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
+  return `<div class="up-row${locked?' wing-locked':''}" style="border-color:${w.color}"><span class="up-ic" style="color:${w.color}">${w.icon}</span><div class="up-info"><b style="color:${w.color}">${locked?'🔒 ':''}${w.name}</b> · Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%<div class="up-cur">Dano +${Math.round(w.dmgPct*100)}% · Vida +${w.hp} · Mana +${w.mp} · Defesa +${w.def} · Vel +${Math.round(w.spdPct*100)}%</div><div class="up-cur">${matHtml}</div></div>${btn}</div>`;
  }).join('');
- openPanel('🪽 Asas — Loja do Chaos',matLine+curLine+cards);
+ openPanel('🪽 Asas — Loja do Chaos',lockLine+matLine+curLine+cards);
 }
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);

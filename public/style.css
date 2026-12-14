@@ -88,6 +88,8 @@
 .panel-intro{color:#c9b8e8;font-size:14px;line-height:1.5;margin:6px 0 4px}
 .panel-intro b{color:#fff}
 .up-row{display:flex;align-items:center;gap:10px;background:#241a3d;border:1px solid #4a3a75;border-radius:12px;padding:10px;margin:8px 0}
+.wing-locked{opacity:.62}
+.wing-locked .up-ic{filter:grayscale(1)}
 .up-ic{font-size:34px;line-height:1;width:44px;text-align:center;flex-shrink:0}
 .up-info{flex:1;min-width:0}
 .up-info b{font-size:16px;color:#fff}
