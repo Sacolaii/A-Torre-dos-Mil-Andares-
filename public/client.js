@@ -341,10 +341,10 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 function hash2(a,b){let h=(a*374761393+b*668265263)^(a*2246822519);h=(h^(h>>13))*1274126177;return ((h^(h>>16))>>>0)/4294967295}
 function tileShade(tx,ty,fl){const h=hash2(tx*7+fl*13,ty*11+fl*3);return h}
 const NPCS=[
- {x:650,y:110,name:'Seraphina ✦',role:'Guardiã da Ascensão',robe:'#f8f4ff',trim:'#ffd700',hair:'#fff7cc'},
- {x:150,y:110,name:'Mestre das Torres',role:'Torre Ancestral · 15 ascensões',robe:'#1e3a8a',trim:'#60a5fa',hair:'#e5e7eb'},
- {x:150,y:390,name:'Marta',role:'Loja',robe:'#7c2d12',trim:'#f59e0b',hair:'#78350f'},
- {x:650,y:390,name:'Borin',role:'Ferreiro · Forja',robe:'#3f3f46',trim:'#f97316',hair:'#111827'},
+ {x:480,y:200,name:'Seraphina ✦',role:'Guardiã da Ascensão',robe:'#f8f4ff',trim:'#ffd700',hair:'#fff7cc'},
+ {x:320,y:110,name:'Mestre das Torres',role:'Torre Ancestral · 15 ascensões',robe:'#1e3a8a',trim:'#60a5fa',hair:'#e5e7eb'},
+ {x:135,y:415,name:'Marta',role:'Loja',robe:'#7c2d12',trim:'#f59e0b',hair:'#78350f'},
+ {x:685,y:415,name:'Borin',role:'Ferreiro · Forja',robe:'#3f3f46',trim:'#f97316',hair:'#111827'},
 ];
 function weaponGlowColor(){
   const w=hero&&hero.equipment&&hero.equipment.Arma;
@@ -514,10 +514,10 @@ function draw(){
  // --- chão: lajes de pedra com muita variação por andar (tom muda a cada 10 andares) ---
  const band=Math.floor(fl/10)%4;
  const palettes=[['#2a2145','#2f2550','#251d3f','#332a58'],['#241f42','#2b2149','#1f1a3d','#2e2652'],['#2d1f45','#33234d','#271a3d','#382a55'],['#1f2a45','#252f4d','#1a2238','#2b3658']];
- const pal=hero.location==='ancestral'?['#2e1a3a','#351f42','#3d2348','#422a52']:hero.location==='city'?['#3f3a33','#46403a','#4b453d','#524a41']:palettes[band];
+ const pal=hero.location==='ancestral'?['#2e1a3a','#351f42','#3d2348','#422a52']:hero.location==='city'?['#3a7d44','#41874a','#35703d','#4a8f52']:palettes[band];
  for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){
    const v=tileShade(tx,ty,fl);
-   const wall=hash2(tx*3+fl,ty*5+fl)<0.16;
+   const wall=hero.location!=='city'&&hash2(tx*3+fl,ty*5+fl)<0.16;
    const hv=hash2(tx*11+fl,ty*7);
    if(wall){
      // parede do labirinto: bloco alto, face clara em cima, sombra embaixo, tijolos e rachadura
@@ -535,8 +535,25 @@ function draw(){
    }
    ctx.fillStyle=pal[Math.floor(v*4)%4];
    ctx.fillRect(tx*40,ty*40,40,40);
+   if(hero.location==='city'){
+     // cidade aberta: relva com ruas de pedra e praça central — nada de laje de masmorra
+     const cx=tx*40+20, cy=ty*40+20;
+     const onStreet=(cx>360&&cx<440)||(cy>220&&cy<280);
+     const inPlaza=Math.hypot(cx-400,cy-240)<110;
+     if(onStreet||inPlaza){
+       ctx.fillStyle=inPlaza?'#8d7d6b':'#7a6f63';
+       ctx.fillRect(tx*40,ty*40,40,40);
+       ctx.fillStyle='rgba(0,0,0,.25)';
+       ctx.fillRect(tx*40+4,ty*40+4,16,16);ctx.fillRect(tx*40+22,ty*40+4,14,16);
+       ctx.fillRect(tx*40+4,ty*40+22,16,14);ctx.fillRect(tx*40+22,ty*40+22,14,14);
+       ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;ctx.strokeRect(tx*40+0.5,ty*40+0.5,39,39);
+     } else {
+       ctx.fillStyle='rgba(255,255,255,.08)';
+       ctx.fillRect(tx*40+8,ty*40+10,3,6);ctx.fillRect(tx*40+26,ty*40+24,3,6);
+     }
+   }
    // junta escura + luz no topo da laje (efeito 3D)
-   ctx.strokeStyle='#120b26';ctx.lineWidth=1.4;ctx.strokeRect(tx*40+0.5,ty*40+0.5,39,39);
+   if(hero.location!=='city'){ctx.strokeStyle='#120b26';ctx.lineWidth=1.4;ctx.strokeRect(tx*40+0.5,ty*40+0.5,39,39)}
    ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tx*40+1,ty*40+1);ctx.lineTo(tx*40+39,ty*40+1);ctx.stroke();
    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx*40+1,ty*40+37,38,2);
    // manchas, pedrinhas e brilho
@@ -549,7 +566,8 @@ function draw(){
    // runa brilhante rara no chão (1 em ~40 lajes)
    if(hash2(tx*41+fl*3,ty*37)>.965){ctx.save();ctx.shadowColor='#c084fc';ctx.shadowBlur=10;ctx.strokeStyle='#e9d5ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(tx*40+20,ty*40+10);ctx.lineTo(tx*40+28,ty*40+30);ctx.lineTo(tx*40+12,ty*40+30);ctx.closePath();ctx.stroke();ctx.restore()}
  }
- // --- paredes de tijolo nas bordas: fiadas desencontradas, ameias, cantos com torre ---
+ // --- paredes de tijolo nas bordas: SÓ na torre. Na cidade não há parede de labirinto. ---
+ if(hero.location!=='city'){
  ctx.fillStyle='#241a42';ctx.fillRect(0,0,800,16);ctx.fillRect(0,464,800,16);ctx.fillRect(0,0,16,480);ctx.fillRect(784,0,16,480);
  // ameias (merlões) no topo e embaixo
  ctx.fillStyle='#3d2f66';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,8);ctx.fillRect(x+4,472,24,8)}
@@ -561,14 +579,51 @@ function draw(){
  // torres nos 4 cantos
  for(const [cx,cy] of [[8,8],[792,8],[8,472],[792,472]]){ctx.fillStyle='#3d2f66';ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();ctx.fillStyle='#5b4a8a';ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();ctx.fillStyle='#2a2145';ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill()}
  ctx.strokeStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.moveTo(0,16.5);ctx.lineTo(800,16.5);ctx.stroke();
- // --- cidade: praça, fonte, casas e portal da torre ---
+ } else {
+   // cidade: só uma cerquinha baixa de pedra na borda — sem parede de labirinto
+   ctx.fillStyle='#5d4a2f';ctx.fillRect(0,0,800,10);ctx.fillRect(0,470,800,10);ctx.fillRect(0,0,10,480);ctx.fillRect(790,0,10,480);
+   ctx.fillStyle='#8a6d43';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,20,4);ctx.fillRect(x+4,476,20,4)}
+ }
+ // --- cidade MMORPG top-down: praça aberta, sem labirinto ---
  if(hero.location==='city'){
-   ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(400,180,34,0,7);ctx.fill();
-   ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(400,180,26,0,7);ctx.fill();
-   ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(400,180,10+Math.sin(t*2)*2,0,7);ctx.fill();
-   ctx.fillStyle='#7c5a3a';ctx.fillRect(380,60,40,26);ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(374,62);ctx.lineTo(400,34);ctx.lineTo(426,62);ctx.closePath();ctx.fill();
-   ctx.fillStyle='#facc15';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Portal da Torre',400,100);
-   for(const hx of [90,690]){ctx.fillStyle='#5b4636';ctx.fillRect(hx,180,64,44);ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.moveTo(hx-6,182);ctx.lineTo(hx+32,158);ctx.lineTo(hx+70,182);ctx.closePath();ctx.fill();ctx.fillStyle='#fbbf24';ctx.fillRect(hx+24,196,16,12)}
+   // portal da torre no topo, no meio da rua principal
+   ctx.fillStyle='#4a3a5e';ctx.fillRect(360,8,80,54);
+   ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=18;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(400,62,20,Math.PI,0);ctx.fill();ctx.restore();
+   ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(400,62,12,Math.PI,0);ctx.fill();
+   ctx.fillStyle='#d6c9a8';ctx.fillRect(372,62,56,10);
+   ctx.fillStyle='#facc15';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Portal da Torre',400,88);
+   // fonte da praça central
+   ctx.fillStyle='#9a8c74';ctx.beginPath();ctx.arc(400,240,40,0,7);ctx.fill();
+   ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(400,240,32,0,7);ctx.fill();
+   ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(400,240,26,0,7);ctx.fill();
+   ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(400,240,10+Math.sin(t*2)*2,0,7);ctx.fill();
+   ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(400-14,240-8,4,0,7);ctx.arc(400+14,240+6,3,0,7);ctx.fill();
+   // casas com telhado, porta e janela acesa — 4 casas espalhadas, sem fechar caminho
+   const houses=[[90,80,'#7f1d1d'],[640,80,'#1e40af'],[90,340,'#92400e'],[640,340,'#065f46']];
+   for(const [hx,hy,roof] of houses){
+     ctx.fillStyle='#d6c9a8';ctx.fillRect(hx,hy,90,58);
+     ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(hx-8,hy+2);ctx.lineTo(hx+45,hy-26);ctx.lineTo(hx+98,hy+2);ctx.closePath();ctx.fill();
+     ctx.fillStyle='#5b4636';ctx.fillRect(hx+36,hy+30,18,28);
+     ctx.fillStyle='#fbbf24';ctx.fillRect(hx+10,hy+14,14,12);ctx.fillRect(hx+66,hy+14,14,12);
+     ctx.strokeStyle='rgba(0,0,0,.3)';ctx.strokeRect(hx+10.5,hy+14.5,14,12);ctx.strokeRect(hx+66.5,hy+14.5,14,12);
+   }
+   // placas da loja da Marta e da forja do Borin
+   ctx.fillStyle='#f5c542';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+   ctx.fillText('🛍 Loja da Marta',135,332);ctx.fillText('🔨 Forja do Borin',685,332);
+   // barracas do mercado na praça
+   for(const sx of [300,500]){ctx.fillStyle='#92400e';ctx.fillRect(sx-22,210,44,20);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(sx-26,212);ctx.lineTo(sx,196);ctx.lineTo(sx+26,212);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(sx-8,222,3,0,7);ctx.arc(sx+8,222,3,0,7);ctx.fill()}
+   // árvores espalhadas pela cidade
+   const trees=[[150,190],[650,190],[220,90],[580,90],[220,430],[580,430],[120,300],[680,300]];
+   for(const [tx2,ty2] of trees){
+     ctx.fillStyle='#5b4636';ctx.fillRect(tx2-3,ty2,6,14);
+     ctx.fillStyle='#166534';ctx.beginPath();ctx.arc(tx2,ty2-6,16,0,7);ctx.fill();
+     ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx2-6,ty2-12,9,0,7);ctx.arc(tx2+7,ty2-10,7,0,7);ctx.fill();
+   }
+   // postes de luz ao longo das ruas
+   for(const [lx,ly] of [[360,140],[440,140],[360,340],[440,340],[240,240],[560,240]]){
+     ctx.fillStyle='#334155';ctx.fillRect(lx-2,ly,4,16);
+     ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=12;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(lx,ly-4,5,0,7);ctx.fill();ctx.restore();
+   }
    for(const n of NPCS)drawNPC(n);
  }
  // --- tochas com chama tremeluzente + brasas subindo ---
