@@ -67,7 +67,7 @@ function drawNatureFence(x,y,w){const im=tileImgs.natureFence;if(!im)return fals
 // (O lago e a cachoeira foram removidos da cidade a pedido do Magno.)
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
-function show(){const aw=document.getElementById('authWrap');if(aw)aw.style.display='none';document.getElementById('game').style.display='flex'}
+function show(){const aw=document.getElementById('authWrap');if(aw)aw.style.display='none';const bg=document.getElementById('authBg');if(bg)bg.style.display='none';document.getElementById('game').style.display='flex'}
 // ===== Telas de acesso: login / criar conta / escolher personagem =====
 // Estilo das referências do Magno: castelo noturno, painel dourado.
 // Fluxo: login entra direto (herói já existe) · criar conta vai para a
@@ -82,6 +82,7 @@ const CLASS_STATS={
 let selClass='Guerreiro', regPending=null, pendingHero=null;
 function showAuthView(v){
  const aw=document.getElementById('authWrap');if(aw)aw.style.display='flex';
+ const bg=document.getElementById('authBg');if(bg)bg.style.display='block';
  document.getElementById('game').style.display='none';
  for(const id of ['login','register','charselect'])document.getElementById(id).style.display=id===v?'block':'none';
  if(v==='charselect')renderCharSelect();
