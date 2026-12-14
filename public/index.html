@@ -12,7 +12,7 @@
 <label class="save-login"><input type="checkbox" id="saveLogin"> Salvar login e senha</label>
 <button id="btnLogin" class="btn-green">ENTRAR NO JOGO</button>
 <p id="loginErr" class="auth-err"></p>
-<p class="auth-links">Esqueceu a senha? <a href="#" onclick="forgotPass();return false">Clique aqui</a><br>Novo por aqui? <a href="#" onclick="showAuthView('register');return false">Criar conta</a></p>
+<p class="auth-links">Recuperar conta? <a href="#" onclick="forgotPass();return false">Clique aqui</a><br>Novo por aqui? <a href="#" onclick="showAuthView('register');return false">Criar conta</a></p>
 <p class="auth-note">O progresso salva no servidor a cada 2 segundos. O save do Muse não vem para cá: aqui começa um herói novo.</p>
 </div>
 
@@ -21,7 +21,7 @@
 <h2 class="auth-title">CRIAÇÃO DE CONTA</h2>
 <label class="fld-label">USUÁRIO (LOGIN)</label>
 <div class="fld"><span class="fld-ic">👤</span><input id="regUser" placeholder="Escolha seu login (ex: Aris01)" autocomplete="username"></div>
-<label class="fld-label">EMAIL <span class="opt">(opcional)</span></label>
+<label class="fld-label">EMAIL</label>
 <div class="fld"><span class="fld-ic">✉️</span><input id="regEmail" type="email" placeholder="seu.email@exemplo.com" autocomplete="email"></div>
 <label class="fld-label">SENHA <button type="button" class="linklike" onclick="togglePass('regPass',this)">mostrar senha</button></label>
 <div class="fld"><span class="fld-ic">🔒</span><input id="regPass" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass',this)" title="Mostrar senha">👁️</button></div>
@@ -41,7 +41,7 @@
 </div>
 <div class="char-bottom">
 <button class="ghost" onclick="showAuthView('register')">← Voltar</button>
-<input id="heroName" placeholder="Nome" maxlength="20">
+<input id="heroName" placeholder="Nome do herói (5 a 16 letras)" maxlength="16" minlength="5">
 <button id="btnCreateHero" class="btn-gold">Criar</button>
 </div>
 <p id="charErr" class="auth-err"></p>
@@ -84,6 +84,7 @@
 </div>
 <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
 <button id="chatFab" onclick="toggleChat()" title="Chat">💬<span id="chatBadge" style="display:none">0</span></button>
+<button id="interactBtn" style="display:none" onclick="doInteract()">💬 Falar</button>
 <div id="chatbox" style="display:none"><div class="chat-head"><b>💬 Chat</b><button class="ghost" onclick="toggleChat()">✕</button></div><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
 <div class="panel" id="panel"><h2 id="panelTitle"></h2><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div>
 <div id="menuPanel" class="menu-panel" style="display:none"></div></div>

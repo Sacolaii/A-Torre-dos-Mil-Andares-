@@ -59,10 +59,12 @@ function powerOf(hero) {
   for (const it of Object.values(hero.equipment || {})) if (it) eq += (it.power || 0) * (1 + 0.1 * (it.plus || 0));
   return Math.floor(hero.level * 10 + attr * 8 + eq + (hero.ascensions || 0) * 500 + (hero.zodiacPoints || 0) * 120 + (hero.pet ? 150 : 0) + (hero.runes || []).length * 80);
 }
-function newHero(username, className) {
+function newHero(accountUsername, className, heroName) {
+  // username = NOME DO HERÓI (o que aparece no jogo, escolhido pelo jogador).
+  // account = LOGIN da conta. São coisas diferentes: o herói NÃO usa o login como nome.
   const c = CLASSES[className] || CLASSES.Guerreiro;
   return {
-    username, className, level: 1, xp: 0, gold: 100, stones: 0, diamonds: 0,
+    username: heroName || accountUsername, account: accountUsername, className, level: 1, xp: 0, gold: 100, stones: 0, diamonds: 0,
     hp: c.hp, maxHp: c.hp, mp: c.mp, maxMp: c.mp,
     floor: 1, maxFloor: 1, returnFloor: 1, ancestralFloor: 0, maxAncestralFloor: 0,
     ascensions: 0, zodiacPoints: 0, zodiac: {}, runes: [], pet: null,

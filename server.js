@@ -50,7 +50,9 @@ async function dbInit() {
     await pool.query(`CREATE TABLE IF NOT EXISTS accounts (id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, passhash TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS heroes (account_id INT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, data JSONB NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS guilds (id SERIAL PRIMARY KEY, name TEXT UNIQUE NOT NULL, leader TEXT NOT NULL, members JSONB NOT NULL DEFAULT '[]', power INT NOT NULL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS banned (username TEXT PRIMARY KEY);`);
+    CREATE TABLE IF NOT EXISTS banned (username TEXT PRIMARY KEY);
+    ALTER TABLE accounts ADD COLUMN IF NOT EXISTS email TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS accounts_email_unique ON accounts(email) WHERE email IS NOT NULL;`);
     const br = await pool.query('SELECT username FROM banned'); br.rows.forEach(r => banned.add(String(r.username).toLowerCase()));
     console.log('Postgres pronto');
   } catch (e) { console.log('Postgres falhou, usando memória:', e.message); pool = null; }
@@ -85,16 +87,34 @@ async function findAccount(username) {
   if (pool) { const r = await pool.query('SELECT * FROM accounts WHERE username=$1', [username]); return r.rows[0] || null; }
   return mem.accounts.get(username) || null;
 }
+async function findAccountByEmail(email) {
+  const low = String(email || '').toLowerCase();
+  if (pool) { const r = await pool.query('SELECT * FROM accounts WHERE lower(email)=$1', [low]); return r.rows[0] || null; }
+  for (const a of mem.accounts.values()) if (String(a.email || '').toLowerCase() === low) return a;
+  return null;
+}
+async function heroNameTaken(name) {
+  // Nome de personagem duplicado (case-insensitive) — checa o nome do HERÓI, não o login.
+  const low = String(name || '').toLowerCase();
+  if (pool) { const r = await pool.query("SELECT data FROM heroes WHERE lower(data->>'username')=$1 LIMIT 1", [low]); return !!r.rows[0]; }
+  for (const h of mem.heroes.values()) if (String(h.username || '').toLowerCase() === low) return true;
+  return false;
+}
+// Criar conta: só LOGIN + SENHA + EMAIL. NÃO cria o herói aqui.
+// O cliente volta automaticamente para a tela de login; depois de entrar,
+// uma conta sem herói cai na seleção de personagem (ver /api/create-hero).
 app.post('/api/register', async (req, res) => {
-  const { username, password, className } = req.body || {};
-  if (!username || !password || password.length < 8) return res.status(400).json({ error: 'Usuário e senha (mín. 8) obrigatórios.' });
+  const { username, password, email } = req.body || {};
+  if (!username || username.length < 3) return res.status(400).json({ error: 'O login precisa de ao menos 3 letras.' });
+  if (!password || password.length < 8) return res.status(400).json({ error: 'A senha precisa de no mínimo 8 caracteres.' });
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Digite um email válido.' });
   if (banned.has(String(username).toLowerCase())) return res.status(403).json({ error: 'Essa conta está banida.' });
-  if (!G.CLASSES[className]) return res.status(400).json({ error: 'Classe inválida.' });
   if (await findAccount(username)) return res.status(400).json({ error: 'Esse usuário já existe.' });
+  if (await findAccountByEmail(email)) return res.status(400).json({ error: 'Email já existe.' });
   const hash = await bcrypt.hash(password, 10);
-  if (pool) { const a = await pool.query('INSERT INTO accounts(username,passhash) VALUES($1,$2) RETURNING id', [username, hash]); await pool.query('INSERT INTO heroes(account_id,data) VALUES($1,$2)', [a.rows[0].id, G.newHero(username, className)]); }
-  else { mem.accounts.set(username, { username, passhash: hash }); mem.heroes.set(username, G.newHero(username, className)); }
-  res.json({ token: tokenFor(username), hero: await loadHero(username) });
+  if (pool) { await pool.query('INSERT INTO accounts(username,passhash,email) VALUES($1,$2,$3)', [username, hash, email]); }
+  else { mem.accounts.set(username, { username, passhash: hash, email }); }
+  res.json({ ok: true });
 });
 app.post('/api/login', async (req, res) => {
   const { username, password } = req.body || {};
@@ -102,12 +122,27 @@ app.post('/api/login', async (req, res) => {
   const acc = await findAccount(username);
   if (!acc || !(await bcrypt.compare(password, acc.passhash))) return res.status(401).json({ error: 'Usuário ou senha errados.' });
   let hero = await loadHero(username);
-  if (!hero) { hero = G.newHero(username, 'Guerreiro'); await saveHero(username, hero); }
+  if (!hero) return res.json({ token: tokenFor(username), hero: null, needsCharacter: true });
   res.json({ token: tokenFor(username), hero });
+});
+// Criar o herói (depois do login, na seleção de personagem).
+// Nome do herói é escolhido pelo jogador, separado do login: 5 a 16 letras,
+// e não pode repetir o nome de outro herói (case-insensitive).
+app.post('/api/create-hero', authMw, async (req, res) => {
+  const { className, heroName } = req.body || {};
+  const name = String(heroName || '').trim();
+  if (!G.CLASSES[className]) return res.status(400).json({ error: 'Escolha uma classe.' });
+  if (name.length < 5 || name.length > 16) return res.status(400).json({ error: 'O nome do herói precisa ter de 5 a 16 letras.' });
+  if (await heroNameTaken(name)) return res.status(400).json({ error: 'Nome de personagem já existe.' });
+  const existing = await loadHero(req.user);
+  if (existing) return res.status(400).json({ error: 'Você já tem um herói.' });
+  const hero = G.newHero(req.user, className, name);
+  await saveHero(req.user, hero);
+  res.json({ token: tokenFor(req.user), hero });
 });
 function authMw(req, res, next) { const u = userFromToken(req.headers.authorization?.replace('Bearer ', '')); if (!u) return res.status(401).json({ error: 'Não logado.' }); req.user = u; next(); }
 app.get('/api/hero', authMw, async (req, res) => res.json({ hero: await loadHero(req.user) }));
-app.post('/api/save', authMw, async (req, res) => { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); });
+app.post('/api/save', authMw, async (req, res) => { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.account = req.user; if (!hero.username) hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); });
 app.get('/api/ranking', async (req, res) => res.json({ ranking: await computeRanking() }));
 app.get('/api/health', (req, res) => res.json({ ok: true, db: pool ? 'postgres' : 'memoria', players: online.size, resetAt: serverResetAt }));
 app.get('/api/version', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'); res.json(APP_VERSION); });
@@ -189,8 +224,8 @@ io.on('connection', async (socket) => {
   socket.join(room);
   const p = { username, hero, room, x: hero.x || 400, y: hero.y || 300, pvp: false };
   online.set(socket.id, p);
-  socket.emit('init', { hero, room: roomMonsters(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, className: x.hero.className, level: x.hero.level, x: x.x, y: x.y })) });
-  socket.to(room).emit('playerJoin', { username, className: hero.className, level: hero.level, x: p.x, y: p.y });
+  socket.emit('init', { hero, room: roomMonsters(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, x: x.x, y: x.y })) });
+  socket.to(room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: p.x, y: p.y });
   socket.on('move', (d) => { p.x = Math.max(20, Math.min(780, d.x || p.x)); p.y = Math.max(20, Math.min(460, d.y || p.y)); hero.x = p.x; hero.y = p.y; socket.to(room).emit('playerMove', { username, x: p.x, y: p.y }); });
   socket.on('changeFloor', (d) => {
     const ancestral = !!d.ancestral;
@@ -202,7 +237,7 @@ io.on('connection', async (socket) => {
     hero.location = ancestral ? 'ancestral' : 'tower'; hero.x = 400; hero.y = 420; p.x = 400; p.y = 420;
     socket.join(p.room);
     socket.emit('floor', { hero, room: roomMonsters(p.room) });
-    socket.to(p.room).emit('playerJoin', { username, className: hero.className, level: hero.level, x: 400, y: 420 });
+    socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, x: 400, y: 420 });
   });
   socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: roomMonsters('city') }); });
   socket.on('attack', (d) => {
@@ -226,14 +261,27 @@ io.on('connection', async (socket) => {
   });
   socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; const item = makeItem(hero, G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(item); io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('toast', 'Baú aberto! +' + gold + ' ouro e 1 item.'); });
   socket.on('chat', (d) => {
-    const msg = { from: username, text: String(d.text || '').slice(0, 200), channel: d.channel || 'global', to: d.to || null, at: Date.now(), isAdmin: isAdmin(username) };
+    const msg = { from: hero.username || username, text: String(d.text || '').slice(0, 200), channel: d.channel || 'global', to: d.to || null, at: Date.now(), isAdmin: isAdmin(username) };
     if (msg.channel === 'private' && msg.to) { for (const [id, q] of online) if (q.username === msg.to) io.to(id).emit('chat', msg); socket.emit('chat', msg); }
     else if (msg.channel === 'guild') { for (const [id, q] of online) if (q.hero.guild === hero.guild) io.to(id).emit('chat', msg); }
     else io.emit('chat', msg);
   });
   socket.on('pvp', (d) => { p.pvp = !!d.on; io.to(p.room).emit('pvp', { username, on: p.pvp }); });
   socket.on('trade', (d) => { const target = [...online.values()].find(x => x.username === d.to); if (!target) return socket.emit('toast', 'Jogador offline.'); io.to([...online.entries()].find(([_, x]) => x.username === d.to)[0]).emit('tradeOffer', { from: username, itemId: d.itemId, gold: d.gold || 0 }); });
-  socket.on('save', async (d) => { if (d.hero) { Object.assign(hero, d.hero, { username }); await saveHero(username, hero); } });
+  socket.on('buyShop', async (d) => {
+    const COST = { Normal: 100, Incomum: 300, Raro: 800, 'Épico': 2500, 'Lendário': 8000, 'Mítico': 20000, Divino: 50000 };
+    const rarity = COST[d.rarity] ? d.rarity : 'Raro';
+    const cost = COST[rarity];
+    if (hero.gold < cost) return socket.emit('toast', 'Ouro insuficiente: ' + rarity + ' custa ' + cost + ' de ouro.');
+    if ((hero.inventory || []).length >= 40) return socket.emit('toast', 'Mochila cheia (40).');
+    const slot = G.SLOTS.includes(d.slot) ? d.slot : G.SLOTS[Math.floor(Math.random() * G.SLOTS.length)];
+    hero.gold -= cost;
+    const item = { id: 'loja-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: rarity + ' ' + slot + ' da Loja', slot, rarity, power: Math.floor((5 + hero.floor * 2) * G.RARITIES[rarity].mult), plus: 0 };
+    hero.inventory.push(item);
+    await saveHero(username, hero); socket.emit('hero', hero);
+    socket.emit('toast', 'Comprou ' + item.name + ' por ' + cost + ' de ouro!');
+  });
+  socket.on('save', async (d) => { if (d.hero) { Object.assign(hero, d.hero, { account: username }); if (!hero.username) hero.username = username; await saveHero(username, hero); } });
   socket.on('buyUpgrade', (d) => {
     const cost = G.upgradeCost(d.kind, d.name, (hero.upgrades[d.name] || hero.skills?.[d.name] || 0));
     if (hero.gold < cost) return socket.emit('toast', 'Ouro insuficiente.');

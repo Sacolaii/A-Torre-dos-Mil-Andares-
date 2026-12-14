@@ -32,8 +32,11 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   else if(st.moving){row=(A.walk[st.dir]??A.walk.down);frame=Math.floor(now/120)%7;}
   else if(st.dir==='right'){row=A.idleRight;frame=0;}
   else{row=(A.walk[st.dir]??A.walk.down);frame=0;}
-  const cw=A.cellW, ch=A.cellH, dw=62*scale, dh=50*scale;
+  const cw=A.cellW, ch=A.cellH, dw=68*scale, dh=56*scale;
   ctx.save();
+  // Nítido: sem suavização ao desenhar o sprite (a suavização borrava as
+  // bordas e deixava o herói parecendo transparente/furado).
+  ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+13*scale,13*scale,4.5*scale,0,0,7);ctx.fill();
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
@@ -76,7 +79,7 @@ const CLASS_STATS={
  Assassino:{weapons:'Adagas · corpo a corpo · furtivo',atk:88,def:34,vida:55,mana:55,vel:96,alc:30,basic:'Apunhalada',basicDesc:'Golpe · Recarga 0.4s'},
  'Guardião':{weapons:'Relíquia · Escudo Sagrado · defesa',atk:58,def:98,vida:95,mana:62,vel:42,alc:35,basic:'Proteção Divina',basicDesc:'Escudo · Recarga 1.0s'},
 };
-let selClass='Guerreiro', regPending=null;
+let selClass='Guerreiro', regPending=null, pendingHero=null;
 function showAuthView(v){
  const aw=document.getElementById('authWrap');if(aw)aw.style.display='flex';
  document.getElementById('game').style.display='none';
@@ -89,7 +92,7 @@ function togglePass(id,btn){
  i.type=i.type==='password'?'text':'password';
  if(btn)btn.textContent=i.type==='password'?'👁️':'🙈';
 }
-function forgotPass(){toast('Recuperação de senha ainda não disponível — fale com o ADM (sacola) no jogo.')}
+function forgotPass(){toast('Recuperar conta: ainda não há recuperação por email — fale com o ADM (sacola) no jogo.')}
 function loadSavedLogin(){
  try{const s=JSON.parse(localStorage.getItem('torre_saved_login')||'null');
   if(s&&s.user){document.getElementById('user').value=s.user;document.getElementById('pass').value=s.pass||'';document.getElementById('saveLogin').checked=true}
@@ -109,23 +112,35 @@ async function authLogin(){
  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
  const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao entrar.';return}
  saveLoginPref(u,p);
- token=j.token;localStorage.setItem('torre_token',token);hero=j.hero;startGame();
+ token=j.token;localStorage.setItem('torre_token',token);
+ // Conta nova: ainda não tem herói -> vai para a seleção de personagem
+ // (escolher classe + digitar o NOME DO HERÓI, separado do login).
+ if(j.needsCharacter||!j.hero){pendingHero={username:u,password:p};document.getElementById('heroName').value='';showAuthView('charselect');return}
+ hero=j.hero;startGame();
 }
 document.getElementById('btnLogin').onclick=authLogin;
 document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')authLogin()});
-document.getElementById('btnToChar').onclick=()=>{
+// Criar conta: pede LOGIN + SENHA + EMAIL. Depois de criar, volta
+// AUTOMATICAMENTE para a tela de login — o herói só é criado depois,
+// na seleção de personagem (após entrar com login e senha).
+document.getElementById('btnToChar').onclick=async()=>{
  const u=document.getElementById('regUser').value.trim(),
        em=document.getElementById('regEmail').value.trim(),
        p=document.getElementById('regPass').value,
        p2=document.getElementById('regPass2').value;
  const err=document.getElementById('regErr');err.textContent='';
  if(!u){err.textContent='Escolha um login.';return}
- if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent='Email inválido.';return}
+ if(!em||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent='Digite um email válido.';return}
  if(p.length<8){err.textContent='A senha precisa de no mínimo 8 caracteres.';return}
  if(p!==p2){err.textContent='As senhas não são iguais.';return}
- regPending={username:u,email:em,password:p};
- document.getElementById('heroName').value=u;
- showAuthView('charselect');
+ const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,email:em})});
+ const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao criar a conta.';return}
+ // Conta criada: volta sozinha para o login.
+ document.getElementById('user').value=u;
+ document.getElementById('pass').value='';
+ document.getElementById('loginErr').textContent='';
+ showAuthView('login');
+ toast('Conta criada! Agora entre com login e senha.');
 };
 function renderCharSelect(){
  const list=document.getElementById('charList');
@@ -171,17 +186,18 @@ function drawCharPreview(){
  c2.restore();
 }
 function rr2(c2,x,y,w,h,r){c2.beginPath();c2.moveTo(x+r,y);c2.arcTo(x+w,y,x+w,y+h,r);c2.arcTo(x+w,y+h,x,y+h,r);c2.arcTo(x,y+h,x,y,r);c2.arcTo(x,y,x+w,y,r);c2.closePath()}
+// Criar o herói: o NOME é digitado pelo jogador e é SEPARADO do login.
+// Mínimo 5 letras, máximo 16. Se o nome já existir, o servidor recusa.
 document.getElementById('btnCreateHero').onclick=async()=>{
- if(!regPending){showAuthView('register');return}
+ if(!token){showAuthView('login');return}
  const name=document.getElementById('heroName').value.trim();
  const err=document.getElementById('charErr');err.textContent='';
- if(!name){err.textContent='Digite o nome do herói.';return}
- const username=name; // o nome do herói é o login da conta
- const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:regPending.password,className:selClass,email:regPending.email||undefined})});
- const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao criar a conta.';return}
- regPending=null;
- saveLoginPref(username,document.getElementById('regPass').value);
- token=j.token;localStorage.setItem('torre_token',token);hero=j.hero;startGame();
+ if(name.length<5||name.length>16){err.textContent='O nome do herói precisa ter de 5 a 16 letras.';return}
+ const r=await fetch('/api/create-hero',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({className:selClass,heroName:name})});
+ const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao criar o herói.';return}
+ pendingHero=null;
+ if(j.token){token=j.token;localStorage.setItem('torre_token',token)}
+ hero=j.hero;startGame();
 };
 function startGame(){
  show(); connect(); resize();
@@ -479,6 +495,64 @@ let chatOpen=false, unread=0;
 function updateChatBadge(){const b=document.getElementById('chatBadge');if(!b)return;b.style.display=unread>0?'flex':'none';b.textContent=unread>99?'99+':String(unread)}
 function toggleChat(){chatOpen=!chatOpen;document.getElementById('chatbox').style.display=chatOpen?'block':'none';if(chatOpen){unread=0;updateChatBadge();const l=document.getElementById('chatlog');l.scrollTop=9999;document.getElementById('chatIn').focus()}}
 function sendChat(){const t=document.getElementById('chatIn').value.trim();if(!t||!socket)return;socket.emit('chat',{text:t,channel:document.getElementById('chatCh').value});document.getElementById('chatIn').value=''}
+// ===== Interagir: portal da torre e NPCs =====
+// Quando o herói encosta no portal ou num NPC, aparece o botão de interagir
+// (não precisa adivinhar: o botão diz o que vai acontecer).
+let nearInteract=null, _interactLabel='';
+function setInteract(item){
+  const b=document.getElementById('interactBtn'); if(!b)return;
+  if(!item){ if(_interactLabel!==''){_interactLabel='';b.style.display='none'} return }
+  if(_interactLabel!==item.label){_interactLabel=item.label;b.textContent=item.label}
+  b.style.display='block';
+}
+function updateInteract(){
+  if(!hero||!socket||hero.location!=='city'){nearInteract=null;setInteract(null);return}
+  const px=hero.x, py=hero.y;
+  if(Math.hypot(px-400,py-62)<70){nearInteract={type:'portal',label:'⛩ Entrar na Torre'};setInteract(nearInteract);return}
+  let best=null,bd=75;
+  const all=[...NPCS.map(n=>({x:n.x,y:n.y,name:n.name,role:n.role,kind:'npc'})),...CITIZENS.map(c=>({x:c.x,y:c.y,name:c.name,role:c.kind,kind:'citizen'}))];
+  for(const n of all){const d=Math.hypot(px-n.x,py-n.y);if(d<bd){bd=d;best=n}}
+  if(best){nearInteract={type:'npc',npc:best,label:'💬 Falar com '+best.name};setInteract(nearInteract)}
+  else{nearInteract=null;setInteract(null)}
+}
+function doInteract(){
+  if(!nearInteract)return;
+  if(nearInteract.type==='portal'){enterTower();return}
+  const n=nearInteract.npc;
+  if(n.name.startsWith('Seraphina'))showSeraphina();
+  else if(n.name.startsWith('Mestre'))showMaster();
+  else if(n.name==='Marta')showShop();
+  else if(n.name==='Borin')showForge();
+  else showTalk(n);
+}
+function enterTower(){
+  const f=Math.max(1,Math.min(hero.maxFloor||1,hero.returnFloor||hero.floor||1));
+  closePanel(); socket.emit('changeFloor',{floor:f});
+}
+function enterAncestral(){
+  if((hero.ascensions||0)<15){toast('Torre Ancestral precisa de 15 ascensões.');return}
+  const f=Math.max(1,Math.min(100,hero.ancestralFloor||1));
+  closePanel(); socket.emit('changeFloor',{floor:f,ancestral:true});
+}
+function showMaster(){
+  const asc=hero.ascensions||0;
+  openPanel('Mestre das Torres',`<p>A Torre tem 1000 andares. Você está no andar ${hero.floor} (máx. ${hero.maxFloor}).</p><button onclick="enterTower()">⛩ Entrar na Torre — andar ${hero.returnFloor||hero.floor}</button><p style="margin-top:10px">Torre Ancestral: 100 andares, monstros muito mais fortes. ${asc>=15?'Liberada!':'Precisa de 15 ascensões (você tem '+asc+').'}</p><button onclick="enterAncestral()">Torre Ancestral</button>`);
+}
+const SHOP_ITEMS=[['Normal',100],['Incomum',300],['Raro',800],['Épico',2500],['Lendário',8000],['Mítico',20000],['Divino',50000]];
+function showShop(){
+  openPanel('Loja da Marta',SHOP_ITEMS.map(([r,c])=>`<div class="item"><span>${r} — ${fmt(c)} 🪙</span><button onclick="buyShop('${r}')">Comprar</button></div>`).join('')+`<p>Você tem ${fmt(hero.gold)} de ouro.</p>`);
+}
+function buyShop(rarity){socket.emit('buyShop',{rarity})}
+const NPC_TALK={
+  Guarda:'A cidade está segura... por enquanto. A Torre não perdoa os despreparados.',
+  Mercador:'Tenho bugigangas e mapas! Quer ver a loja da Marta? É a melhor da cidade.',
+  Ana:'Você viu o portal? Dizem que no andar 1000 mora um deus...',
+  Lia:'Quando eu crescer quero ser Arqueira igual você!',
+  'Ancião':'Jovem, a Torre testa a paciência. Suba um andar de cada vez.'
+};
+function showTalk(n){
+  openPanel(n.name,`<p>${NPC_TALK[n.name]||('Olá, '+hero.username+'!')}</p>${n.name==='Mercador'?'<button onclick="showShop()">Ver a Loja da Marta</button>':''}`);
+}
 // Movimento: toque/arrastar + WASD, câmera afastada 0.56x
 let target=null;
 cv.addEventListener('pointerdown',e=>{closeMenu();const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
@@ -502,6 +576,7 @@ function loop(){
  if(dx||dy){heroMoving=true;heroDir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}else heroMoving=false;
  if(hero.hp<=0){if(!heroDeadStart)heroDeadStart=Date.now()}else heroDeadStart=0;
  if(dx||dy){hero.x=Math.max(20,Math.min(780,hero.x+dx));hero.y=Math.max(20,Math.min(460,hero.y+dy));socket.emit('move',{x:hero.x,y:hero.y})}
+ updateInteract();
  // tiro automático (1 ascensão) e ataque automático perto
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
  if(near&&!auto)doAttack(near.id);
@@ -781,6 +856,7 @@ function drawCitizen(c){
 }
 function draw(){
  const w=cv.width,h=cv.height;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ ctx.imageSmoothingEnabled=false; // sprites nítidos, sem borrar
  const W=cv.clientWidth,H=cv.clientHeight, t=Date.now()/1000;
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const fl=hero.location==='city'?0:(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
@@ -966,9 +1042,10 @@ function draw(){
  // --- pet ---
  drawPetSprite(hero.x-26,hero.y+18);
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.05,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-44)}
- // --- herói menor (1.15x na cidade, 1.05x na torre) — antes 1.45x/1.32x, estava grande demais ---
- const heroScale=hero.location==='city'?1.15:1.05, heroLabelY=hero.y-(hero.location==='city'?48:46);
+ for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)}
+ // --- herói um pouco menor de novo (0.88x na cidade, 0.80x na torre) ---
+ // O tamanho é o multiplicador direto da célula 68x56 da folha: cidade ~60x49px.
+ const heroScale=hero.location==='city'?0.88:0.80, heroLabelY=hero.y-(hero.location==='city'?42:40);
  drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart});
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
@@ -996,4 +1073,5 @@ function draw(){
  ctx.restore();
 }
 
-if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}}).catch(()=>{})}
+function tokenUser(){try{let b=token.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return decodeURIComponent(escape(atob(b)))||null}catch(e){return null}}
+if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}
