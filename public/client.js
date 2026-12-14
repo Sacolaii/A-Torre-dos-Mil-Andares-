@@ -2,6 +2,8 @@
 let socket=null, token=localStorage.getItem('torre_token')||'', hero=null, cls='Guerreiro';
 let players={}, monsters=[], chests=[], auto=false, autoTimer=null, keys={};
 let cleared=new Set(JSON.parse(localStorage.getItem('torre_cleared')||'[]'));
+let floaters=[];
+function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
 let cam={x:0,y:0,zoom:0.56};
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
@@ -27,12 +29,12 @@ addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
  socket.on('init',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);renderHero();toast('Bem-vindo, '+hero.username+'!')});
- socket.on('floor',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor);toast(f);document.getElementById('place').textContent=f});
+ socket.on('floor',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor);toast(f)});
  socket.on('hero',h=>{hero=h;renderHero()});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
  socket.on('playerMove',p=>{if(players[p.username]){players[p.username].x=p.x;players[p.username].y=p.y}});
- socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m)m.hp=d.hp});
- socket.on('killed',d=>{monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
+ socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m){m.hp=d.hp;addFloater(m.x,m.y-28,'-'+d.dmg,'#ff8080')}});
+ socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
  socket.on('chat',m=>{const l=document.getElementById('chatlog');l.innerHTML+=`<div><b>${m.from}:</b> ${m.text.replace(/</g,'&lt;')}</div>`;l.scrollTop=9999});
  socket.on('ranking',r=>{window._ranking=r});
@@ -45,20 +47,26 @@ function connect(){
 function renderHero(){
  if(!hero)return;
  document.getElementById('hName').textContent=hero.username;
- document.getElementById('hClass').textContent=hero.className+' · '+hero.title;
- document.getElementById('hTitle').textContent='';
+ document.getElementById('hClass').textContent=hero.className;
+ document.getElementById('hClassIcon').textContent=(CLASSES[hero.className]||{}).e||'🛡️';
  document.getElementById('hGold').textContent=fmt(hero.gold);
- document.getElementById('hDiam').textContent=fmt(hero.stones||0);
+ document.getElementById('hDiam').textContent=fmt(hero.stones||hero.diamonds||0);
  document.getElementById('hLvl').textContent=hero.level; document.getElementById('hAsc').textContent=hero.ascensions||0;
  document.getElementById('hpBar').style.width=(100*hero.hp/hero.maxHp)+'%';
  document.getElementById('mpBar').style.width=(100*hero.mp/hero.maxMp)+'%';
  const need=100*Math.pow(hero.level,1.55);
- document.getElementById('xpBar').style.width=Math.min(100,100*hero.xp/need)+'%';
- document.getElementById('place').textContent=hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor+' · '+hero.title:'Andar '+hero.floor+' · '+hero.title);
+ const xpPct=Math.min(100,100*hero.xp/need);
+ document.getElementById('xpBar').style.width=xpPct+'%';
+ document.getElementById('hpText').textContent='HP '+Math.floor(hero.hp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxHp).toLocaleString('pt-BR');
+ document.getElementById('mpText').textContent='MP '+Math.floor(hero.mp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxMp).toLocaleString('pt-BR');
+ document.getElementById('xpText').textContent='XP '+xpPct.toFixed(1).replace('.',',')+'%';
+ document.getElementById('place').textContent=(hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor))+' ▾';
  const boss=monsters.find(m=>m.boss&&m.hp>0);
  document.getElementById('bossbar').style.display=boss?'block':'none';
  if(boss){document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
+ updateAutoBtn();
 }
+function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?'LIGADO · caçando':'DESLIGADO'}
 function closePanel(){document.getElementById('panel').style.display='none'}
 function openPanel(t,html){document.getElementById('panelTitle').textContent=t;document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
 function fullSetAura(){
@@ -71,11 +79,11 @@ function openTab(tab){
  if(tab==='passivas'){openPanel('Passivas',`<div class="item"><span>Passivas Nv ${hero.skills.passivas||0}</span><button onclick="buy('passiva','passivas')">Melhorar ${fmt(80*Math.pow(1.32,hero.skills.passivas||0))} 🪙</button></div><p>Sem pontos por level: tudo sobe com ouro.</p>`)}
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
-function goCity(){socket.emit('goCity');auto=false;document.getElementById('autoBtn').classList.remove('on')}
-function toggleAuto(){auto=!auto;document.getElementById('autoBtn').classList.toggle('on',auto);toast(auto?'Automático ligado':'Automático desligado')}
+function goCity(){socket.emit('goCity');auto=false;updateAutoBtn()}
+function toggleAuto(){auto=!auto;updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
 function openMenu(){
  openPanel('☰ Menu',`<div class="tabs">
- <button onclick="showHero()">Herói</button><button onclick="showBag()">Mochila</button><button onclick="showZodiac()">Zodíaco</button><button onclick="showRanking()">Ranking</button><button onclick="showFloors()">Andares Liberados</button><button onclick="showForge()">Forja (andar 55)</button><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button><button onclick="showSeraphina()">Seraphina ✦ Ascensão</button><button onclick="showConfig()">Config / Publicar</button></div>`);
+ <button onclick="goCity();closePanel()">🏰 Cidade</button><button onclick="showHero()">Herói</button><button onclick="showBag()">Mochila</button><button onclick="showZodiac()">Zodíaco</button><button onclick="showRanking()">Ranking</button><button onclick="showFloors()">Andares Liberados</button><button onclick="showForge()">Forja (andar 55)</button><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button><button onclick="showSeraphina()">Seraphina ✦ Ascensão</button><button onclick="showConfig()">Config / Publicar</button></div>`);
 }
 function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
@@ -227,8 +235,12 @@ function drawMonsterSprite(m){
   ctx.restore();
   // barra de HP + nome/nível
   const bw=m.boss?56:40;
-  ctx.fillStyle='#fff';ctx.font=(m.boss?'bold 12px':'11px')+' sans-serif';ctx.textAlign='center';
-  ctx.fillText('Nv '+m.level+' · '+m.name,m.x,m.y-(m.boss?32:24));
+  const label='Nv '+m.level+' ✕ · '+m.name;
+  ctx.font=(m.boss?'bold 12px':'bold 11px')+' sans-serif';ctx.textAlign='center';
+  const lw=ctx.measureText(label).width+16, ly=m.y-(m.boss?38:30);
+  ctx.fillStyle='rgba(6,20,12,.92)';rr(m.x-lw/2,ly-13,lw,18,9);ctx.fill();
+  ctx.strokeStyle='#22c55e';ctx.lineWidth=1.5;rr(m.x-lw/2,ly-13,lw,18,9);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.fillText(label,m.x,ly);
   ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(m.x-bw/2,m.y-(m.boss?27:19),bw,5);
   ctx.fillStyle=m.boss?'#dc2626':'#ef4444';ctx.fillRect(m.x-bw/2,m.y-(m.boss?27:19),bw*Math.max(0,m.hp/m.maxHp),5);
 }
@@ -270,11 +282,14 @@ function draw(){
  // --- chão: lajes de pedra com variação por andar ---
  for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){
    const v=tileShade(tx,ty,fl);
+   const wall=hash2(tx*3+fl,ty*5+fl)<0.16;
    if(hero.location==='city'){ctx.fillStyle=v<.33?'#3f3a33':v<.66?'#46403a':'#4b453d'}
    else if(hero.location==='ancestral'){ctx.fillStyle=v<.33?'#2e1a3a':v<.66?'#351f42':'#3d2348'}
-   else{ctx.fillStyle=v<.33?'#262640':v<.66?'#2b2b47':'#232338'}
+   else{ctx.fillStyle=wall?'#1c1436':(v<.33?'#2a2145':v<.66?'#2f2550':'#251d3f')}
    ctx.fillRect(tx*40,ty*40,40,40);
-   if(v>.85){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.moveTo(tx*40+8,ty*40+10);ctx.lineTo(tx*40+20,ty*40+22);ctx.lineTo(tx*40+14,ty*40+34);ctx.stroke()}
+   ctx.strokeStyle=wall?'#120b26':'#3d2f66';ctx.lineWidth=1;ctx.strokeRect(tx*40+0.5,ty*40+0.5,39,39);
+   if(!wall&&v>.45&&v<.85){ctx.strokeStyle='rgba(139,114,200,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(tx*40+20,ty*40+20,7,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(tx*40+13,ty*40+20);ctx.lineTo(tx*40+27,ty*40+20);ctx.moveTo(tx*40+20,ty*40+13);ctx.lineTo(tx*40+20,ty*40+27);ctx.stroke()}
+   if(!wall&&hash2(tx*13,ty*17+fl)>.82){ctx.strokeStyle='#4ade80';ctx.lineWidth=1.5;for(let g=-1;g<=1;g++){ctx.beginPath();ctx.moveTo(tx*40+14+g*7,ty*40+34);ctx.lineTo(tx*40+14+g*7,ty*40+24);ctx.stroke()}}
  }
  ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;
  for(let x=0;x<=800;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,480);ctx.stroke()}
@@ -297,8 +312,8 @@ function draw(){
  for(const tx of [60,740])for(const ty of [60,240,420]){
    const f=6+Math.sin(t*7+tx+ty)*2;
    ctx.fillStyle='#78350f';ctx.fillRect(tx-2,ty,4,12);
-   ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(tx,ty-4,f,0,7);ctx.fill();
-   ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(tx,ty-3,f*.55,0,7);ctx.fill();
+   ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(tx,ty-4,f,0,7);ctx.fill();
+   ctx.fillStyle='#f5d0fe';ctx.beginPath();ctx.arc(tx,ty-3,f*.55,0,7);ctx.fill();
  }
  // --- baús ---
  for(const c of chests)drawChestSprite(c);
@@ -310,8 +325,7 @@ function draw(){
  for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,0.95,false);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-34)}
  // --- herói ---
  drawHeroSprite(hero.x,hero.y,hero.className,1,true);
- ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(hero.username,hero.x,hero.y-34);
- ctx.fillStyle='#c9a7ff';ctx.font='10px sans-serif';ctx.fillText(hero.title||'',hero.x,hero.y-44);
+ ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,hero.y-34);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,hero.y-34);
  // --- névoa preta: cada laje só clareia para sempre onde o herói passou ---
  const locKey=hero.location+':'+(hero.location==='city'?0:fl)+':';
  for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){
@@ -324,6 +338,8 @@ function draw(){
  const lg=ctx.createRadialGradient(hero.x,hero.y,20,hero.x,hero.y,120+Math.sin(t*3)*6);
  lg.addColorStop(0,'rgba(255,220,130,0.14)');lg.addColorStop(1,'rgba(255,220,130,0)');
  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(hero.x,hero.y,126,0,7);ctx.fill();
+ for(const f of floaters){f.y-=0.4;f.life-=0.016;ctx.globalAlpha=Math.max(0,Math.min(1,f.life));ctx.fillStyle=f.color;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillText(f.text,f.x,f.y);ctx.globalAlpha=1}
+ floaters=floaters.filter(f=>f.life>0);
  ctx.restore();
 }
 

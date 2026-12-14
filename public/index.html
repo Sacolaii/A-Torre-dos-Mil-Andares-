@@ -5,12 +5,33 @@
 <div style="display:flex;gap:8px"><button id="btnLogin" style="flex:1">Entrar</button><button id="btnReg" class="gold" style="flex:1">Criar conta</button></div>
 <p id="loginErr" style="color:#ff8080;margin-top:8px"></p><p style="color:#888;font-size:12px;margin-top:10px">O progresso salva no servidor a cada 2 segundos. O save do Muse não vem para cá: aqui começa um herói novo.</p></div>
 <div id="game">
-<div id="hud"><div><span class="name" id="hName">—</span> · <span class="cls" id="hClass">—</span> <span id="hTitle"></span></div>
-<div class="grids"><div class="grid">🪙 <span id="hGold">0</span></div><div class="grid">💎 <span id="hDiam">0</span></div><div class="grid">Nv <span id="hLvl">1</span> · Asc <span id="hAsc">0</span>✦</div></div>
-<div class="bar"><i class="hp" id="hpBar" style="width:100%"></i></div><div class="bar"><i class="mp" id="mpBar" style="width:100%"></i></div><div class="bar"><i class="xp" id="xpBar" style="width:0%"></i></div>
-<div id="place">Cidade</div><div id="bossbar"><b>Boss</b> <span id="bossHp"></span><div class="bar"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div></div>
+<div id="toprow">
+<div id="hud">
+<div class="hud-top">
+<div class="hud-left">
+<span class="name" id="hName">—</span>
+<span class="cls"><span id="hClassIcon">🏹</span> <span id="hClass">—</span></span>
+</div>
+<div class="grids"><div class="grid gold">🪙 <span id="hGold">0</span></div><div class="grid diam">💎 <span id="hDiam">0</span></div></div>
+</div>
+<div class="bar hpbar"><i class="hp" id="hpBar" style="width:100%"></i><span id="hpText">HP 0 / 0</span></div>
+<div class="bar mpbar"><i class="mp" id="mpBar" style="width:100%"></i><span id="mpText">MP 0 / 0</span></div>
+<div class="bar xpbar"><i class="xp" id="xpBar" style="width:0%"></i><span id="xpText">XP 0%</span></div>
+<div class="hud-bottom"><span>Level <b id="hLvl">1</b></span><span class="asc">Ascensão ✦ <b id="hAsc">0</b></span></div>
+<div id="bossbar"><b>Boss</b> <span id="bossHp"></span><div class="bar boss"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div>
+</div>
+<div id="topright">
+<button id="place" onclick="showFloors()">Andar 1 ▾</button>
+<button id="menuBtn" onclick="openMenu()">☰<span>Menu</span></button>
+</div>
+</div>
 <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
 <div id="chatbox"><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
 <div class="panel" id="panel"><h2 id="panelTitle"></h2><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div></div>
-<div id="bottombar"><button onclick="openTab('ataques')">Ataques</button><button onclick="openTab('magias')">Magias</button><button onclick="openTab('passivas')">Passivas</button><button onclick="goCity()">🏰 Cidade</button><button id="autoBtn" onclick="toggleAuto()">Automático</button><button onclick="openMenu()">☰ Menu</button></div>
+<div id="bottombar">
+<button class="bb" onclick="openTab('ataques')"><i class="dot"></i><span class="ic">⚔️</span><b>Ataques</b><small>atributos c/ ouro</small></button>
+<button class="bb" onclick="openTab('magias')"><i class="dot"></i><span class="ic">✨</span><b>Magias</b><small>habilidades c/ ouro</small></button>
+<button class="bb" onclick="openTab('passivas')"><i class="dot"></i><span class="ic">🛡️</span><b>Passivas</b><small>bônus c/ ouro</small></button>
+<button class="bb" id="autoBtn" onclick="toggleAuto()"><i class="dot"></i><span class="ic">🤖</span><b>Automático</b><small id="autoState">DESLIGADO</small></button>
+</div>
 </div><script src="/client.js"></script></body></html>
