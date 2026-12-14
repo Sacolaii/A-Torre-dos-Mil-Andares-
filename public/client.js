@@ -480,7 +480,7 @@ function logout(){
  // Dá um tempinho para o save chegar ao servidor antes de desconectar.
  setTimeout(done,350);
 }
-function resize(){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio}
+function resize(){const s=gfxScale();cv.width=cv.clientWidth*s;cv.height=cv.clientHeight*s}
 addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
@@ -603,25 +603,20 @@ function menuItems(){
   {k:'mochila',ic:'🎒',lb:'Mochila'},
   {k:'missoes',ic:'📜',lb:'Missões'},
   {k:'ranking',ic:'🏆',lb:'Ranking'},
-  {k:'runas',ic:'◆',lb:'Runas',rune:true,lock:asc<2?2:null,lockMsg:'Runas liberam com 2 ascensões.'},
-  {k:'pet',ic:'🐾',lb:'Pet',lock:asc<4?4:null,lockMsg:'Pet libera com 4 ascensões.'},
-  {k:'asas',ic:'🪽',lb:'Asas',lock:asc<7?7:null,lockMsg:'Asas liberam com 7 ascensões.'},
-  {k:'forja',ic:'🔨',lb:'Forja',lock:lockedForge?55:null,lockMsg:'Forja libera no andar 55.'},
-  {k:'social',ic:'💬',lb:'Social'},
+  {k:'runas',ic:'◆',lb:'Runas',rune:true,lock:asc<2?2:null,lockIcon:'⭐',lockMsg:'Runas liberam com 2 ascensões.'},
+  {k:'pet',ic:'🐾',lb:'Pet',lock:asc<4?4:null,lockIcon:'⭐',lockMsg:'Pet libera com 4 ascensões.'},
+  {k:'asas',ic:'🪽',lb:'Asas',lock:asc<7?7:null,lockIcon:'⭐',lockMsg:'Asas liberam com 7 ascensões.'},
+  {k:'forja',ic:'🔨',lb:'Forja',lock:lockedForge?55:null,lockIcon:'🔒',lockMsg:'Forja libera no andar 55.'},
   {k:'config',ic:'⚙️',lb:'Config'},
-  {k:'fullscreen',ic:'⛶',lb:'Tela cheia'},
-  {k:'instalar',ic:'📲',lb:'Instalar'},
-  {k:'sair',ic:'🚪',lb:'Sair'},
   ...(isAdmin()?[{k:'adm',ic:'👑',lb:'ADM'}]:[]),
  ];
 }
 function renderMenu(){
  const m=document.getElementById('menuPanel');if(!m)return;
  m.innerHTML=`<button class="menu-city" onclick="goCity()"><span class="ic">🏰</span><span class="tt"><b>Voltar à Cidade</b><small>voltar p/ cidade</small></span></button>
- <div class="menu-grid">${menuItems().map(it=>`<button class="menu-item${menuSel===it.k?' sel':''}${it.lock?' locked':''}${it.k==='sair'?' sair':''}" onclick="menuItem('${it.k}')"><span class="${it.rune?'rune-ic':'ic'}">${it.ic}</span><span class="lb">${it.lb}</span>${it.lock?`<span class="lk">🔒 ${it.lock}</span>`:''}</button>`).join('')}</div>`;
+ <div class="menu-grid">${menuItems().map(it=>`<button class="menu-item${menuSel===it.k?' sel':''}${it.lock?' locked':''}" onclick="menuItem('${it.k}')"><span class="${it.rune?'rune-ic':'ic'}">${it.ic}</span><span class="lb">${it.lb}</span>${it.lock?`<span class="lk">${it.lockIcon||'🔒'} ${it.lock}</span>`:''}</button>`).join('')}</div>`;
 }
 function menuItem(k){
- if(k==='sair'){logout();return}
  const it=menuItems().find(x=>x.k===k);if(!it)return;
  menuSel=k;renderMenu();closeMenu();
  if(it.lock){toast(it.lockMsg);if(k==='runas')showRunes();else if(k==='pet')showPet();else if(k==='asas')showWings();else if(k==='forja')showForge();return}
@@ -633,10 +628,7 @@ function menuItem(k){
  else if(k==='pet')showPet();
  else if(k==='asas')showWings();
  else if(k==='forja')showForge();
- else if(k==='social')showSocial();
  else if(k==='config')showConfig();
- else if(k==='fullscreen')toggleFullscreen();
- else if(k==='instalar')installApp();
  else if(k==='adm')showAdmin();
 }
 function showMissions(){
@@ -749,6 +741,40 @@ function installApp(){
  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;return}
  openPanel('Instalar o jogo',`<p>Para deixar o jogo na tela inicial e abrir em tela cheia:</p><p><b>Android (Chrome):</b> toque nos ⋮ do navegador → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p><p><b>iPhone (Safari):</b> toque em Compartilhar → <b>Adicionar à Tela de Início</b>.</p><p>Depois é só abrir o ícone da Torre: ele já abre em tela cheia, sem as barras do navegador.</p><button onclick="toggleFullscreen()">Abrir em tela cheia agora</button>`);
 }
+// ===== Música, volume e gráficos (Config) — sem arquivos externos =====
+// Música de fundo simples em WebAudio: um loop suave de notas (escala
+// menor) com oscilador. Começa SÓ quando o jogador liga em Config — nada
+// toca sozinho ao abrir, porque o navegador bloqueia som sem toque.
+// Volume (0–100) controla o ganho da música; Gráficos controla a
+// resolução do canvas: Alto = total, Médio = até 1.5x, Baixo = 1x.
+let _ac=null,_mgain=null,_musicTimer=null,_musicNote=0;
+const _MUSIC_NOTES=[220,261.6,329.6,392,329.6,261.6,196,246.9];
+function musicOn(){try{return localStorage.getItem('torre_music')==='1'}catch(e){return false}}
+function setVolume(v){v=Math.max(0,Math.min(100,+v||0));try{localStorage.setItem('torre_volume',String(v))}catch(e){}const e=document.getElementById('volVal');if(e)e.textContent=' '+v+'%';if(_mgain)_mgain.gain.value=v/100*0.12}
+function startMusic(){
+ if(!musicOn()||_musicTimer)return;
+ try{
+  if(!_ac){_ac=new (window.AudioContext||window.webkitAudioContext)();_mgain=_ac.createGain();_mgain.gain.value=(+(localStorage.getItem('torre_volume')||70))/100*0.12;_mgain.connect(_ac.destination)}
+  if(_ac.state==='suspended')_ac.resume();
+  _musicTimer=setInterval(()=>{
+   const o=_ac.createOscillator(),g=_ac.createGain();
+   o.type='sine';o.frequency.value=_MUSIC_NOTES[_musicNote%_MUSIC_NOTES.length];_musicNote++;
+   g.gain.setValueAtTime(0.0001,_ac.currentTime);g.gain.exponentialRampToValueAtTime(0.5,_ac.currentTime+0.05);g.gain.exponentialRampToValueAtTime(0.0001,_ac.currentTime+0.9);
+   o.connect(g);g.connect(_mgain);o.start();o.stop(_ac.currentTime+1);
+  },450);
+ }catch(e){/* sem áudio neste navegador */}
+}
+function stopMusic(){if(_musicTimer){clearInterval(_musicTimer);_musicTimer=null}}
+function toggleMusic(btn){
+ const on=!musicOn();try{localStorage.setItem('torre_music',on?'1':'0')}catch(e){}
+ if(on)startMusic();else stopMusic();
+ if(btn)btn.textContent=on?'✅ Ligada':'○ Desligada';
+ toast(on?'Música ligada':'Música desligada');
+}
+// Se a música estava ligada, retoma no primeiro toque do jogador.
+addEventListener('pointerdown',()=>{if(musicOn())startMusic()});
+function gfxScale(){let g='alto';try{g=localStorage.getItem('torre_graphics')||'alto'}catch(e){}return g==='baixo'?1:g==='medio'?Math.min(devicePixelRatio||1,1.5):(devicePixelRatio||1)}
+function setGraphics(g){try{localStorage.setItem('torre_graphics',g)}catch(e){}resize();showConfig();toast('Gráficos: '+g)}
 function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'} · Asas: ${hero.wing?(WINGS.find(w=>w.key===hero.wing)?.name||hero.wing)+' Nv '+((hero.wingLevels||{})[hero.wing]||1):'nenhuma (libera com 7 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
 // ===== Inventário em 3 PARTES, igual aos prints do Magno =====
@@ -912,7 +938,16 @@ function admBan(){const t=admVal('admTarget5');if(!t){toast('Digite o jogador.')
 let admResetArmed=false;
 function admReset(){if(!admResetArmed){admResetArmed=true;const b=document.getElementById('admResetBtn');if(b)b.textContent='CONFIRMAR RESET — todos voltam ao andar 1';toast('Toque de novo para CONFIRMAR o reset.');setTimeout(()=>{admResetArmed=false;const b2=document.getElementById('admResetBtn');if(b2)b2.textContent='Resetar servidor'},5000);return}admResetArmed=false;socket.emit('admin',{cmd:'resetServer',confirm:true});closePanel()}
 
-function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p><p>Atualização: o jogo instalado busca a versão nova sozinho ao abrir. Se não atualizar, toque abaixo:</p><div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button><button onclick="checkAppVersion();toast('Verificando atualização...')">↻ Verificar atualização</button><button onclick="logout()" style="background:#dc2626">🚪 Sair da conta</button></div><p style="font-size:12px;color:#aaa">Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.</p>`)}
+function showConfig(){
+ const vol=+(localStorage.getItem('torre_volume')||70);
+ const mus=musicOn();
+ const gfx=localStorage.getItem('torre_graphics')||'alto';
+ openPanel('⚙️ Configurações',`<p class="panel-intro">Ajustes do jogo.</p>
+ <div class="item"><span>🔊 Volume</span><span><input type="range" min="0" max="100" value="${vol}" style="width:130px;vertical-align:middle" oninput="setVolume(this.value)"><b id="volVal"> ${vol}%</b></span></div>
+ <div class="item"><span>🎵 Música</span><button onclick="toggleMusic(this)">${mus?'✅ Ligada':'○ Desligada'}</button></div>
+ <div class="item"><span>🎨 Gráficos</span><span><button class="${gfx==='baixo'?'':'ghost'}" onclick="setGraphics('baixo')">Baixo</button> <button class="${gfx==='medio'?'':'ghost'}" onclick="setGraphics('medio')">Médio</button> <button class="${gfx==='alto'?'':'ghost'}" onclick="setGraphics('alto')">Alto</button></span></div>
+ <div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button><button onclick="checkAppVersion();toast('Verificando atualização...')">↻ Verificar atualização</button><button onclick="logout()" style="background:#dc2626">🚪 Sair da conta</button></div>
+ <p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Atualização: o jogo instalado busca a versão nova sozinho ao abrir.</p><p style="font-size:12px;color:#aaa">Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.</p>`)}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 // ===== Chat: só o ícone 💬 na tela. Tocar abre o painel; mensagem nova com ele fechado soma no selo. =====

@@ -49,22 +49,23 @@
 
 /* Menu rápido — painel PEQUENO e compacto, no topo à direita, como no print da versão antiga.
    Não é painel de tela cheia: só ~360px de largura, ícones pequenos com nomezinho embaixo. */
-.menu-panel{position:absolute;top:8px;right:8px;width:min(94vw,360px);background:#241a3d;border:2px solid #5b4a8a;border-radius:16px;padding:10px;z-index:7;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.menu-panel{position:absolute;top:8px;right:8px;width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);background:#241a3d;border:2px solid #5b4a8a;border-radius:16px;padding:10px;z-index:7;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 .menu-city{width:100%;display:flex;align-items:center;gap:10px;background:#33241a;border:2px solid #b8860b;border-radius:12px;padding:9px 12px;color:#fff;text-align:left}
 .menu-city .ic{font-size:28px;line-height:1;flex-shrink:0}
 .menu-city .tt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .menu-city .tt b{font-size:19px;font-weight:800;color:#fff}
 .menu-city .tt small{font-size:13px;color:#b8a0d0;font-weight:600}
-.menu-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 2px;margin-top:10px}
-.menu-item{background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 2px 4px;color:#e6e0f5;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;line-height:1.15}
-.menu-item .ic{font-size:26px;line-height:1}
-.menu-item .lb{font-size:12px}
+.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;margin-top:10px}
+.menu-item{background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 1px 4px;color:#e6e0f5;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;line-height:1.15;min-width:0;overflow:hidden}
+.menu-item .ic{font-size:24px;line-height:1}
+.menu-item .lb{font-size:11px;white-space:normal;text-align:center;overflow-wrap:break-word;line-height:1.25}
+@media (max-width:360px){.menu-panel{padding:8px}.menu-item .ic{font-size:22px}.menu-item .lb{font-size:10px}.menu-city .tt b{font-size:17px}}
 .menu-item .lk{font-size:11px;color:#c9b8e8;font-weight:700}
 .menu-item.sel{border-color:#f5c542;background:rgba(245,197,66,.12);color:#f5c542}
 .menu-item.sair{color:#f87171}
 .menu-item.sair .lb{color:#f87171}
 .menu-item.locked{opacity:.9}
-.menu-item .rune-ic{color:#f59e0b;font-size:26px;line-height:1}
+.menu-item .rune-ic{color:#f59e0b;font-size:24px;line-height:1}
 
 .chat-adm{color:#ef4444;font-weight:800;text-shadow:0 0 10px #facc15,0 0 4px #facc15}
 .adm-sec{border:1px solid #f5c542;border-radius:10px;padding:10px;margin:10px 0}
