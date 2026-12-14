@@ -68,24 +68,28 @@ function skillBonus(hero) {
   }
   return out;
 }
-// ---- Asas (Loja do Chaos) — 8 tipos, desbloqueiam com 7 ascensões ----
-// Modelo do print do Magno (Dark Wizard – Loja do Chaos): cada asa tem
+// ---- Asas — 10 tipos, desbloqueiam com 7 ascensões ----
+// 6 criadas com materiais (Comum, Incomum, Raro, Épico, Lendário x2) e
+// 4 Míticas compradas com diamantes 💎 (sem rolagem de sucesso: comprou, criou).
+// Modelo do print do Magno (Dark Wizard): cada asa tem
 // nível mínimo, % de sucesso na criação, bônus (dano %, vida, mana, defesa,
 // velocidade %) e materiais (Pena, Núcleo, Chaos, Essência e Zen = ouro).
 // Os 3 primeiros são os do print; os outros 5 crescem em poder, exigência
 // e custo, com sucesso cada vez menor. Só uma asa fica equipada por vez;
 // melhorar a asa equipada (com ouro) soma +5% dos bônus por nível.
 const WINGS = [
-  { key: 'asaCeu', name: 'Asa do Céu', icon: '🪽', level: 10, chance: 0.80, dmgPct: 0.20, hp: 50, mp: 30, def: 12, spdPct: 0.10, cost: { pena: 5, nucleo: 1, chaos: 1, essencia: 0, zen: 500 }, color: '#f8fafc' },
-  { key: 'asaAlma', name: 'Asa da Alma', icon: '🪽', level: 16, chance: 0.65, dmgPct: 0.38, hp: 90, mp: 60, def: 22, spdPct: 0.14, cost: { pena: 10, nucleo: 2, chaos: 2, essencia: 0, zen: 1500 }, color: '#67e8f9' },
-  { key: 'asaChaos', name: 'Asa do Chaos', icon: '🪽', level: 22, chance: 0.50, dmgPct: 0.65, hp: 140, mp: 100, def: 36, spdPct: 0.18, cost: { pena: 16, nucleo: 6, chaos: 3, essencia: 5, zen: 3000 }, color: '#ef4444' },
-  { key: 'asaFenix', name: 'Asa da Fênix', icon: '🔥', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, zen: 6000 }, color: '#f97316' },
-  { key: 'asaDragao', name: 'Asa do Dragão', icon: '🐉', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, zen: 10000 }, color: '#22c55e' },
-  { key: 'asaCelestial', name: 'Asa Celestial', icon: '✨', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, zen: 16000 }, color: '#facc15' },
-  { key: 'asaSombria', name: 'Asa Sombria', icon: '🌑', level: 110, chance: 0.30, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, cost: { pena: 90, nucleo: 40, chaos: 20, essencia: 60, zen: 25000 }, color: '#a855f7' },
-  { key: 'asaDivina', name: 'Asa Divina', icon: '👼', level: 150, chance: 0.25, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, cost: { pena: 130, nucleo: 60, chaos: 30, essencia: 100, zen: 40000 }, color: '#ffd700' },
+  { key: 'asaCeu', name: 'Asa do Céu', icon: '🪽', rarity: 'Comum', level: 10, chance: 0.80, dmgPct: 0.20, hp: 50, mp: 30, def: 12, spdPct: 0.10, cost: { pena: 5, nucleo: 1, chaos: 1, essencia: 0, joia: 0, artefato: 0, zen: 500 }, color: '#f8fafc' },
+  { key: 'asaAlma', name: 'Asa da Alma', icon: '🪽', rarity: 'Incomum', level: 16, chance: 0.65, dmgPct: 0.38, hp: 90, mp: 60, def: 22, spdPct: 0.14, cost: { pena: 10, nucleo: 2, chaos: 2, essencia: 0, joia: 0, artefato: 0, zen: 1500 }, color: '#67e8f9' },
+  { key: 'asaChaos', name: 'Asa do Chaos', icon: '🪽', rarity: 'Raro', level: 22, chance: 0.50, dmgPct: 0.65, hp: 140, mp: 100, def: 36, spdPct: 0.18, cost: { pena: 16, nucleo: 6, chaos: 3, essencia: 5, joia: 0, artefato: 0, zen: 3000 }, color: '#ef4444' },
+  { key: 'asaFenix', name: 'Asa da Fênix', icon: '🔥', rarity: 'Épico', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, joia: 2, artefato: 0, zen: 6000 }, color: '#f97316' },
+  { key: 'asaDragao', name: 'Asa do Dragão', icon: '🐉', rarity: 'Lendário', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, joia: 5, artefato: 1, zen: 10000 }, color: '#22c55e' },
+  { key: 'asaCelestial', name: 'Asa Celestial', icon: '✨', rarity: 'Lendário', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, joia: 10, artefato: 3, zen: 16000 }, color: '#facc15' },
+  { key: 'asaSombria', name: 'Asa Sombria', icon: '🌑', rarity: 'Mítico', level: 110, chance: 1.00, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, diamondPrice: 80, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#a855f7' },
+  { key: 'asaDivina', name: 'Asa Divina', icon: '👼', rarity: 'Mítico', level: 150, chance: 1.00, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, diamondPrice: 120, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#ffd700' },
+  { key: 'asaTrovao', name: 'Asa do Trovão', icon: '⚡', rarity: 'Mítico', level: 180, chance: 1.00, dmgPct: 2.60, hp: 900, mp: 650, def: 190, spdPct: 0.45, diamondPrice: 200, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#38bdf8' },
+  { key: 'asaEterna', name: 'Asa Eterna', icon: '👑', rarity: 'Mítico', level: 200, chance: 1.00, dmgPct: 3.00, hp: 1100, mp: 800, def: 220, spdPct: 0.50, diamondPrice: 300, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#f0abfc' },
 ];
-const WING_MATS = [['pena', 'Pena 🪶'], ['nucleo', 'Núcleo 💠'], ['chaos', 'Chaos 🔮'], ['essencia', 'Essência ✨'], ['zen', 'Zen 🪙']];
+const WING_MATS = [['pena', 'Pena 🪶'], ['nucleo', 'Núcleo 💠'], ['chaos', 'Chaos 🔮'], ['essencia', 'Essência ✨'], ['joia', 'Joia 🔷'], ['artefato', 'Artefato 🏺'], ['zen', 'Zen 🪙']];
 function wingBonus(hero) {
   // Bônus da asa equipada. Herói sem asa (ou asa antiga sem nível) = 0.
   const out = { dmgPct: 0, hp: 0, mp: 0, def: 0, spdPct: 0 };
@@ -251,7 +255,7 @@ function newHero(accountUsername, className, heroName) {
     hp: c.hp, maxHp: c.hp, mp: c.mp, maxMp: c.mp, baseAtk: c.atk, baseDef: c.def,
     floor: 1, maxFloor: 1, returnFloor: 1, ancestralFloor: 0, maxAncestralFloor: 0,
     ascensions: 0, zodiacPoints: 0, zodiac: {}, runes: [], pet: null,
-    wing: null, wingLevels: {}, wings: [], materials: { pena: 0, nucleo: 0, chaos: 0, essencia: 0 },
+    wing: null, wingLevels: {}, wings: [], materials: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0 },
     upgrades: { 'Força': 0, Agilidade: 0, Defesa: 0, Energia: 0, Velocidade: 0 },
     skills: Object.assign({ magias: 0, passivas: 0, tiro: 0, regenHp: 0, regenMp: 0 },
       Object.fromEntries(Object.values(CLASS_SKILLS).flat().map(s => [s.key, 0]))),

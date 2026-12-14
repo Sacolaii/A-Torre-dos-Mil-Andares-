@@ -76,20 +76,22 @@ function mazeWallAt(tx,ty){
   const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
   return !!mazeForFloor(fl,hero.location==='ancestral')[ty][tx];
 }
-// ---- Asas (Loja do Chaos) — mesmo conteúdo de src/game.js ----
+// ---- Asas — mesmo conteúdo de src/game.js ----
 // 8 tipos; liberam com 7 ascensões. Cada asa: nível mínimo, % de sucesso,
 // bônus e materiais (Pena, Núcleo, Chaos, Essência, Zen = ouro).
-const WINGS=[
- {key:'asaCeu',name:'Asa do Céu',icon:'🪽',level:10,chance:0.80,dmgPct:0.20,hp:50,mp:30,def:12,spdPct:0.10,cost:{pena:5,nucleo:1,chaos:1,essencia:0,zen:500},color:'#f8fafc'},
- {key:'asaAlma',name:'Asa da Alma',icon:'🪽',level:16,chance:0.65,dmgPct:0.38,hp:90,mp:60,def:22,spdPct:0.14,cost:{pena:10,nucleo:2,chaos:2,essencia:0,zen:1500},color:'#67e8f9'},
- {key:'asaChaos',name:'Asa do Chaos',icon:'🪽',level:22,chance:0.50,dmgPct:0.65,hp:140,mp:100,def:36,spdPct:0.18,cost:{pena:16,nucleo:6,chaos:3,essencia:5,zen:3000},color:'#ef4444'},
- {key:'asaFenix',name:'Asa da Fênix',icon:'🔥',level:40,chance:0.45,dmgPct:0.85,hp:200,mp:140,def:50,spdPct:0.22,cost:{pena:25,nucleo:10,chaos:5,essencia:10,zen:6000},color:'#f97316'},
- {key:'asaDragao',name:'Asa do Dragão',icon:'🐉',level:60,chance:0.40,dmgPct:1.10,hp:280,mp:190,def:68,spdPct:0.26,cost:{pena:40,nucleo:16,chaos:8,essencia:20,zen:10000},color:'#22c55e'},
- {key:'asaCelestial',name:'Asa Celestial',icon:'✨',level:80,chance:0.35,dmgPct:1.40,hp:380,mp:260,def:90,spdPct:0.30,cost:{pena:60,nucleo:25,chaos:12,essencia:35,zen:16000},color:'#facc15'},
- {key:'asaSombria',name:'Asa Sombria',icon:'🌑',level:110,chance:0.30,dmgPct:1.75,hp:500,mp:350,def:115,spdPct:0.34,cost:{pena:90,nucleo:40,chaos:20,essencia:60,zen:25000},color:'#a855f7'},
- {key:'asaDivina',name:'Asa Divina',icon:'👼',level:150,chance:0.25,dmgPct:2.20,hp:700,mp:500,def:150,spdPct:0.40,cost:{pena:130,nucleo:60,chaos:30,essencia:100,zen:40000},color:'#ffd700'},
+const WINGS=[ 
+ { key: 'asaCeu', name: 'Asa do Céu', icon: '🪽', rarity: 'Comum', level: 10, chance: 0.80, dmgPct: 0.20, hp: 50, mp: 30, def: 12, spdPct: 0.10, cost: { pena: 5, nucleo: 1, chaos: 1, essencia: 0, joia: 0, artefato: 0, zen: 500 }, color: '#f8fafc' }, 
+ { key: 'asaAlma', name: 'Asa da Alma', icon: '🪽', rarity: 'Incomum', level: 16, chance: 0.65, dmgPct: 0.38, hp: 90, mp: 60, def: 22, spdPct: 0.14, cost: { pena: 10, nucleo: 2, chaos: 2, essencia: 0, joia: 0, artefato: 0, zen: 1500 }, color: '#67e8f9' }, 
+ { key: 'asaChaos', name: 'Asa do Chaos', icon: '🪽', rarity: 'Raro', level: 22, chance: 0.50, dmgPct: 0.65, hp: 140, mp: 100, def: 36, spdPct: 0.18, cost: { pena: 16, nucleo: 6, chaos: 3, essencia: 5, joia: 0, artefato: 0, zen: 3000 }, color: '#ef4444' }, 
+ { key: 'asaFenix', name: 'Asa da Fênix', icon: '🔥', rarity: 'Épico', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, joia: 2, artefato: 0, zen: 6000 }, color: '#f97316' }, 
+ { key: 'asaDragao', name: 'Asa do Dragão', icon: '🐉', rarity: 'Lendário', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, joia: 5, artefato: 1, zen: 10000 }, color: '#22c55e' }, 
+ { key: 'asaCelestial', name: 'Asa Celestial', icon: '✨', rarity: 'Lendário', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, joia: 10, artefato: 3, zen: 16000 }, color: '#facc15' }, 
+ { key: 'asaSombria', name: 'Asa Sombria', icon: '🌑', rarity: 'Mítico', level: 110, chance: 1.00, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, diamondPrice: 80, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#a855f7' }, 
+ { key: 'asaDivina', name: 'Asa Divina', icon: '👼', rarity: 'Mítico', level: 150, chance: 1.00, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, diamondPrice: 120, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#ffd700' }, 
+ { key: 'asaTrovao', name: 'Asa do Trovão', icon: '⚡', rarity: 'Mítico', level: 180, chance: 1.00, dmgPct: 2.60, hp: 900, mp: 650, def: 190, spdPct: 0.45, diamondPrice: 200, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#38bdf8' }, 
+ { key: 'asaEterna', name: 'Asa Eterna', icon: '👑', rarity: 'Mítico', level: 200, chance: 1.00, dmgPct: 3.00, hp: 1100, mp: 800, def: 220, spdPct: 0.50, diamondPrice: 300, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#f0abfc' },
 ];
-const WING_MATS=[['pena','Pena 🪶'],['nucleo','Núcleo 💠'],['chaos','Chaos 🔮'],['essencia','Essência ✨'],['zen','Zen 🪙']];
+const WING_MATS=[['pena','Pena 🪶'],['nucleo','Núcleo 💠'],['chaos','Chaos 🔮'],['essencia','Essência ✨'],['joia','Joia 🔷'],['artefato','Artefato 🏺'],['zen','Zen 🪙']];
 function wingBonusClient(h){const o={dmgPct:0,hp:0,mp:0,def:0,spdPct:0};if(!h||!h.wing)return o;const w=WINGS.find(x=>x.key===h.wing);if(!w)return o;const lvl=(h.wingLevels&&h.wingLevels[h.wing])||1;const m=1+0.05*(lvl-1);o.dmgPct=w.dmgPct*m;o.hp=Math.floor(w.hp*m);o.mp=Math.floor(w.mp*m);o.def=Math.floor(w.def*m);o.spdPct=w.spdPct*m;return o}
 function wingUpCost(lvl){return Math.floor(1000*Math.pow(1.5,(lvl||1)-1))}
 // ---- Skills por classe (aba Magias) — mesmo conteúdo de src/game.js ----
@@ -248,7 +250,7 @@ function showChestLoot(d){
     const col=RAR[it.rarity]||'#fff';
     const cur=(hero.equipment||{})[it.slot];
     const cmp=cur?(it.power>(cur.power||0)?'▲ melhor que o equipado':it.power<(cur.power||0)?'▼ pior que o equipado':'= igual ao equipado'):'— sem item equipado nesse slot';
-    itemCard=`<div class="loot-card glow" style="border-color:${col};color:${col}"><div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}</div><div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><button onclick="equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
+    itemCard=`<div class="loot-card ${glowCls(it.rarity)}" style="border-color:${col};color:${col}"><div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}</div><div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><button onclick="equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
   } else if(d.full){
     itemCard=`<div class="loot-card"><div class="loot-img">🎒</div><div class="loot-name">Mochila cheia!</div><div class="loot-stat">O item do baú não coube (40). Venda ou equipe algo para abrir espaço.</div></div>`;
   }
@@ -518,7 +520,7 @@ function renderHero(){
  document.getElementById('hClass').textContent=hero.className;
  document.getElementById('hClassIcon').textContent=(CLASSES[hero.className]||{}).e||'🛡️';
  document.getElementById('hGold').textContent=fmt(hero.gold);
- document.getElementById('hDiam').textContent=fmt(hero.stones||hero.diamonds||0);
+ document.getElementById('hDiam').textContent=fmt(hero.diamonds||0); // 💎 = diamantes de verdade (as 4 asas Míticas são compradas com eles; pedras de fortalecimento continuam na Mochila)
  document.getElementById('hLvl').textContent=hero.level; document.getElementById('hAsc').textContent=hero.ascensions||0;
  document.getElementById('hpBar').style.width=(100*hero.hp/hero.maxHp)+'%';
  document.getElementById('mpBar').style.width=(100*hero.mp/hero.maxMp)+'%';
@@ -670,7 +672,7 @@ function showPet(){
  openPanel('Pet — 4 ascensões',PETS_LIST.map(p=>`<div class="item"><span>${hero.pet===p?'✅ ':''}${p}</span><button onclick="choosePet('${p}')">Escolher</button></div>`).join(''));
 }
 function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
-// ===== Asas — Loja do Chaos (8 tipos, liberam com 7 ascensões) =====
+// ===== Asas (8 tipos, liberam com 7 ascensões) =====
 // Modelo do print do Magno: cada asa mostra o nível mínimo, a % de sucesso,
 // os bônus (dano %, vida, mana, defesa, velocidade %) e os materiais
 // (o que o jogador tem / o que precisa), com o botão "Criar Asa...".
@@ -680,21 +682,24 @@ function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);sho
 function showWings(){
  const locked=(hero.ascensions||0)<7;
  window._upTab='asas';
- const mats=hero.materials||{pena:0,nucleo:0,chaos:0,essencia:0};
+ const mats=hero.materials||{pena:0,nucleo:0,chaos:0,essencia:0,joia:0,artefato:0};
  const owned=hero.wings||[];
  const equipped=hero.wing?WINGS.find(w=>w.key===hero.wing):null;
  const eqLvl=equipped?((hero.wingLevels||{})[equipped.key]||1):0;
  const eqBonus=equipped?wingBonusClient(hero):null;
- const lockLine=locked?`<p class="panel-intro">🔒 <b>Trancado: Asas liberam com 7 ascensões.</b> Fale com Seraphina na cidade para ascender. (Você tem ${hero.ascensions||0}/7 ascensões) — abaixo estão as 8 asas para você ver o que vai liberar.</p>`:'';
- const matLine=`<p class="panel-intro">Seus materiais: 🪶 Pena <b>${mats.pena||0}</b> · 💠 Núcleo <b>${mats.nucleo||0}</b> · 🔮 Chaos <b>${mats.chaos||0}</b> · ✨ Essência <b>${mats.essencia||0}</b> · 🪙 Zen (ouro) <b>${fmt(hero.gold)}</b><br>Materiais caem no jogo: Pena de monstro, Núcleo do Boss, Chaos e Essência de baú.</p>`;
+ const lockLine=locked?`<p class="panel-intro">🔒 <b>Trancado: Asas liberam com 7 ascensões.</b> Fale com Seraphina na cidade para ascender. (Você tem ${hero.ascensions||0}/7 ascensões) — abaixo estão as 10 asas para você ver o que vai liberar.</p>`:'';
+ const matLine=`<p class="panel-intro">Seus materiais: 🪶 Pena <b>${mats.pena||0}</b> · 💠 Núcleo <b>${mats.nucleo||0}</b> · 🔮 Chaos <b>${mats.chaos||0}</b> · ✨ Essência <b>${mats.essencia||0}</b> · 🔷 Joia <b>${mats.joia||0}</b> · 🏺 Artefato <b>${mats.artefato||0}</b> · 🪙 Zen (ouro) <b>${fmt(hero.gold)}</b> · 💎 Diamantes <b>${fmt(hero.diamonds||0)}</b><br>Materiais caem no jogo: Pena de monstro, Núcleo do Boss, Chaos e Essência de baú. Joia cai de monstros e Boss a partir do andar 70, Artefato a partir do andar 80 (mais no 100+). Diamantes 💎 caem de Boss (3) e de baús do andar 70+.</p><p class="panel-intro">Escolha a raridade da asa que você quer criar — quanto maior a raridade, mais difíceis os materiais:</p><div class="tabs">${['Todas','Comum','Incomum','Raro','Épico','Lendário','Mítico'].map(r=>`<button onclick="window._wingRar='${r}';showWings()" style="${(window._wingRar||'Todas')===r?'background:#7c3aed;color:#fff':''}">${r}</button>`).join('')}</div>`;
  const curLine=locked?`<p class="panel-intro">Nenhuma asa equipada — libere com 7 ascensões para criar a sua.</p>`:equipped?`<p class="panel-intro">Asa equipada: <b style="color:${equipped.color}">${equipped.icon} ${equipped.name} Nv ${eqLvl}</b> — Dano +${Math.round(eqBonus.dmgPct*100)}% · Vida +${eqBonus.hp} · Mana +${eqBonus.mp} · Defesa +${eqBonus.def} · Vel +${Math.round(eqBonus.spdPct*100)}%<br><button onclick="socket.emit('upgradeWing')" ${hero.gold<wingUpCost(eqLvl)?'disabled':''}>⬆️ Melhorar asa — 🪙 ${fmt(wingUpCost(eqLvl))} (+5% dos bônus)</button></p>`:`<p class="panel-intro">Nenhuma asa equipada. Crie uma asa abaixo — ela aparece nas costas do herói.</p>`;
- const cards=WINGS.map(w=>{
+ const _rarFilter=window._wingRar||'Todas';
+ const cards=WINGS.filter(w=>_rarFilter==='Todas'||w.rarity===_rarFilter).map(w=>{
   const isOwned=owned.includes(w.key), isEq=hero.wing===w.key;
-  const matHtml=WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);return `<span style="color:${have>=need?'#4ade80':'#f87171'}">${label} ${have}/${need}</span>`}).join(' · ');
-  const btn=locked?`<button disabled>🔒 Trancada</button>`:isEq?`<button disabled>✅ Equipada</button>`:isOwned?`<button onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:`<button onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
-  return `<div class="up-row${locked?' wing-locked':''}" style="border-color:${w.color}"><span class="up-ic" style="color:${w.color}">${w.icon}</span><div class="up-info"><b style="color:${w.color}">${locked?'🔒 ':''}${w.name}</b> · Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%<div class="up-cur">Dano +${Math.round(w.dmgPct*100)}% · Vida +${w.hp} · Mana +${w.mp} · Defesa +${w.def} · Vel +${Math.round(w.spdPct*100)}%</div><div class="up-cur">${matHtml}</div></div>${btn}</div>`;
- }).join('');
- openPanel('🪽 Asas — Loja do Chaos',lockLine+matLine+curLine+cards);
+  const isMythic=w.rarity==='Mítico';
+  const matHtml=isMythic?`<span style="color:${(hero.diamonds||0)>=(w.diamondPrice||0)?'#4ade80':'#f87171'}">💎 Diamantes ${(hero.diamonds||0)}/${w.diamondPrice||0}</span> · <span style="color:#e6e0f5">Comprada com diamantes — sem materiais, sem chance de falhar</span>`:WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);return `<span style="color:${have>=need?'#4ade80':'#f87171'}">${label} ${have}/${need}</span>`}).join(' · ');
+  const btn=locked?`<button disabled>🔒 Trancada</button>`:isEq?`<button disabled>✅ Equipada</button>`:isOwned?`<button onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:isMythic?`<button onclick="socket.emit('createWing',{key:'${w.key}'})">💎 Comprar — ${w.diamondPrice||0} diamantes</button>`:`<button onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
+  const rarCol=RAR[w.rarity]||'#fff';
+  return `<div class="up-row${locked?' wing-locked':''} ${isMythic?'glow glow-mitico':''}" style="border-color:${w.color}"><span class="up-ic" style="color:${w.color}">${w.icon}</span><div class="up-info"><b style="color:${w.color}">${locked?'🔒 ':''}${w.name}</b> <span style="color:${rarCol};font-weight:800">· ${w.rarity}</span> · Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%<div class="up-cur">Dano +${Math.round(w.dmgPct*100)}% · Vida +${w.hp} · Mana +${w.mp} · Defesa +${w.def} · Vel +${Math.round(w.spdPct*100)}%</div><div class="up-cur">${matHtml}</div></div>${btn}</div>`;
+ }).join('')||'<p class="panel-intro">Nenhuma asa dessa raridade.</p>';
+ openPanel('🪽 Asas',lockLine+matLine+curLine+cards);
 }
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);
@@ -810,6 +815,7 @@ function cmpText(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '—
 function cmpCls(m){return m==='▲'?'cmp-better':m==='▼'?'cmp-worse':'cmp-equal'}
 function shortItemName(it){return String(it.name||'').replace(/^(Normal|Incomum|Raro|Épico|Lendário|Mítico|Divino)\s+/,'').replace(/\s+da Torre$/,'').replace(/\s+da Loja$/,'').replace(/\s+ADM$/,'')}
 function rarityGlow(it){return it.rarity!=='Normal'&&it.rarity!=='Incomum'}
+function glowCls(r){return {Raro:'glow glow-raro','Épico':'glow glow-epico','Lendário':'glow glow-lendario','Mítico':'glow glow-mitico',Divino:'glow glow-divino'}[r]||''}
 function showBag(){
  const p=document.getElementById('panel');const st=p?p.scrollTop:0;
  const eq=hero.equipment||{};const inv=hero.inventory||[];
@@ -818,7 +824,7 @@ function showBag(){
   const it=eq[slot];
   if(!it)return `<div class="inv-cell empty"><span class="ic">${SLOT_ICON[slot]||'📦'}</span><span class="nm">${slot}</span><span class="nm dim">vazio</span></div>`;
   const col=RAR[it.rarity]||'#fff';
-  return `<button class="inv-cell ${rarityGlow(it)?'glow':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
  }).join('');
  // --- Parte 3: Venda em massa (caixa dourada) ---
  const rarBtns=Object.keys(RAR).map(r=>{
@@ -833,7 +839,7 @@ function showBag(){
  // --- Parte 2: grade da Mochila (5 colunas, slots vazios com pontinho) ---
  const bagCells=inv.map(it=>{
   const col=RAR[it.rarity]||'#fff';const m=cmpMark(it);const sel=_sellSel.has(it.rarity);
-  return `<button class="inv-cell ${rarityGlow(it)?'glow':''} ${sel?'sel':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''} ${sel?'sel':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
  }).join('');
  const emptyCells=Array.from({length:Math.max(0,40-inv.length)},()=>`<div class="inv-cell empty"><span class="dot">•</span></div>`).join('');
  openPanel('🎒 Inventário e Equipamentos',
@@ -880,7 +886,7 @@ function zod(z){if(!hero.zodiacPoints)return toast('Sem pontos de zodíaco.');he
 function showRanking(){const r=window._ranking||[];openPanel('Ranking Mundial',r.map((x,i)=>`<div class="item"><span>${i+1}. ${x.name} — ${x.className}</span><span>Nv ${x.level} · Poder ${fmt(x.power)}</span></div>`).join('')||'<p>Carregando... atualiza a cada 5 segundos.</p>')}
 function showFloors(){let h='';for(let f=1;f<=hero.maxFloor;f++)h+=`<button onclick="goFloor(${f})" style="margin:2px">Andar ${f} – ${floorName(f)}</button>`;openPanel('Andares Liberados',h||'Só o andar 1.')}
 function goFloor(f){socket.emit('changeFloor',{floor:f});closePanel()}
-function showForge(){if(hero.floor<55&&hero.maxFloor<55){openPanel('Forja','Trancada: chegue no andar 55.');return}openPanel('Forja — andar 55',`<p>Escolha um item da mochila para forjar. Custo em ouro + pedras.</p><button onclick="forge()">Forjar item aleatório (Comum)</button> <button onclick="forge()">Forjar Rara (garante Raro+)</button> <button onclick="forge()">Forjar Lendária (garante Lendário+)</button>`)}
+function showForge(){if(hero.floor<55&&hero.maxFloor<55){openPanel('Forja','Trancada: chegue no andar 55.');return}openPanel('Forja — andar 55',`<p>Escolha um item da mochila para forjar. Custo em ouro + pedras. Itens Raro em diante brilham na cor da raridade.</p><button onclick="forge()">Forjar item aleatório (Comum)</button> <button class="glow glow-raro" onclick="forge()">Forjar Rara (garante Raro+)</button> <button class="glow glow-lendario" onclick="forge()">Forjar Lendária (garante Lendário+)</button>`)}
 function forge(){const r=['Raro','Épico','Lendário'][Math.floor(Math.random()*3)];const it={id:'f'+Date.now(),name:r+' Espada da Forja',slot:'Arma',rarity:r,power:20+hero.floor*2,plus:0};hero.inventory.push(it);hero.gold=Math.max(0,hero.gold-100);socket.emit('save',{hero});toast('Forja: '+it.name);showForge()}
 function showGuild(){openPanel('Guilda',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><input id="gname" placeholder="Nome da guilda"><button onclick="mkGuild()">Criar guilda</button><p>Chat da guilda: use o chat com o canal Guilda.</p>`)}
 function mkGuild(){const n=document.getElementById('gname').value.trim();if(!n)return;hero.guild=n;socket.emit('save',{hero});toast('Guilda '+n+' criada!')}
@@ -1033,7 +1039,7 @@ function showMaster(){
 }
 const SHOP_ITEMS=[['Normal',100],['Incomum',300],['Raro',800],['Épico',2500],['Lendário',8000],['Mítico',20000],['Divino',50000]];
 function showShop(){
-  openPanel('Loja da Marta',SHOP_ITEMS.map(([r,c])=>`<div class="item"><span>${r} — ${fmt(c)} 🪙</span><button onclick="buyShop('${r}')">Comprar</button></div>`).join('')+`<p>Você tem ${fmt(hero.gold)} de ouro.</p>`);
+  openPanel('Loja da Marta',SHOP_ITEMS.map(([r,c])=>`<div class="item ${glowCls(r)}" style="border-color:${RAR[r]}"><span style="color:${RAR[r]}">${r} — ${fmt(c)} 🪙</span><button onclick="buyShop('${r}')">Comprar</button></div>`).join('')+`<p>Você tem ${fmt(hero.gold)} de ouro.</p>`);
 }
 function buyShop(rarity){socket.emit('buyShop',{rarity})}
 const NPC_TALK={
@@ -1276,10 +1282,12 @@ function drawHeroBackOrSide(className,C,dir){
   else{ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(7,-2);ctx.lineTo(18,-14);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(5,-4,5,3)}
   ctx.restore();
 }
-// ===== Asas no herói (Loja do Chaos) — desenhadas nas costas do personagem =====
+// ===== Asas no herói  — desenhadas nas costas do personagem =====
 // Desenha nas coordenadas locais do herói (origem no centro, escala já aplicada).
 // Bate as asas devagar; de costas elas abrem mais (spread maior).
 function drawWingShapes(color,dir){
+  // Brilho da asa (vista de cima): contorno luminoso na cor da asa.
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=8+Math.sin(Date.now()/300)*4;
   const flap=Math.sin(Date.now()/220)*2.5;
   const spread=dir==='up'?1.2:1;
   ctx.save();ctx.scale(spread,1);
@@ -1293,9 +1301,12 @@ function drawWingShapes(color,dir){
     ctx.beginPath();ctx.ellipse(sgn*3,4,7,4,0,0,7);ctx.fill();
     ctx.globalAlpha=.45;ctx.fillStyle='#fff';
     ctx.beginPath();ctx.ellipse(0,-6,5,2.2,0,0,7);ctx.fill();
+    // penas separadas (vista de cima: cada pena da asa aparece)
+    ctx.globalAlpha=.55;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(-4,-10);ctx.lineTo(-6,-2);ctx.moveTo(0,-11);ctx.lineTo(0,-2);ctx.moveTo(4,-10);ctx.lineTo(6,-2);ctx.stroke();
     ctx.restore();
   }
-  ctx.restore();
+  ctx.restore();ctx.restore();
 }
 function drawHeroSprite(x,y,className,scale,glow,state){
   if(className==='Guerreiro'&&guerreiroReady){
@@ -1367,7 +1378,7 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   else{ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-26,2.5,0,7);ctx.fill()}
   // arma por classe (com brilho da raridade da arma equipada)
   const wc=weaponGlowColor();
-  ctx.save();if(wc){ctx.shadowColor=wc;ctx.shadowBlur=10}
+  ctx.save();if(wc){ctx.shadowColor=wc;ctx.shadowBlur=8+Math.sin(Date.now()/280)*6} // brilho da arma pulsando na cor da raridade
   if(className==='Guerreiro'){ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(13,-2);ctx.lineTo(22,-16);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(11,-4,5,3);ctx.fillStyle='#3b82f6';rr(13,2,9,12,3);ctx.fill();ctx.strokeStyle='#93c5fd';ctx.lineWidth=1;ctx.stroke()}
   else if(className==='Arqueiro'){ctx.strokeStyle='#92400e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(14,-6,10,-1.2,1.2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14,-16);ctx.lineTo(14,4);ctx.stroke()}
   else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(-18,-18);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(-18,-20,4.5,0,7);ctx.fill();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-18,-20,2,0,7);ctx.fill()}
@@ -1432,6 +1443,9 @@ function drawMonsterSprite(m){
   const R=m.boss?1.7:1;
   const lvlScale=1+Math.min(0.25,(m.level||1)/200); // monstro de andar alto fica um pouco maior
   ctx.scale(R*lvlScale,R*lvlScale);
+  // Vista de cima (top-down): anel no chão + luz vindo de cima na cabeça/costas.
+  ctx.save();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,12,14,4.5,0,0,7);ctx.stroke();ctx.restore();
+  ctx.save();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(0,-13,7,3,0,0,7);ctx.fill();ctx.restore();
   if(m.hp/m.maxHp<0.3){ctx.save();ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.stroke();ctx.restore()}
   // olhos com brilho (reutilizável): branco + pupila + ponto de luz
   function mEye(x,y,r,iris){

@@ -475,9 +475,18 @@ io.on('connection', async (socket) => {
     const leveled = gainXp(hero, mon.xp);
     // Materiais das Asas: Pena cai de monstro (12%), Núcleo do Boss.
     // (Chaos cai de baú, Essência também — ver 'openChest'.)
-    if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0 };
+    if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0 };
     if (Math.random() < 0.12) hero.materials.pena++;
     if (mon.boss) hero.materials.nucleo++;
+    // Materiais das asas mais fortes: Joia cai de monstros/boss a partir do
+    // andar 70, Artefato a partir do andar 80 (mais chance no andar 100+).
+    // Diamantes 💎: boss sempre dá 3, monstro comum tem 2% de dar 1.
+    if (hero.floor >= 70 && Math.random() < 0.10) hero.materials.joia++;
+    if (mon.boss && hero.floor >= 70) hero.materials.joia++;
+    if (hero.floor >= 80 && Math.random() < 0.06) hero.materials.artefato++;
+    if (mon.boss && hero.floor >= 80) hero.materials.artefato++;
+    if (hero.floor >= 100 && Math.random() < 0.08) hero.materials.artefato++;
+    if (mon.boss) hero.diamonds = (hero.diamonds || 0) + 3; else if (Math.random() < 0.02) hero.diamonds = (hero.diamonds || 0) + 1;
     let drop = null;
     if (mon.boss || Math.random() < 0.10) { drop = makeItem(hero, mon.boss ? (Math.random() < 0.5 ? 'Lendário' : 'Épico') : G.rollRarity()); if (hero.inventory.length < 40) hero.inventory.push(drop); }
     // Andar limpo: matou TODOS os monstros do andar (o Boss conta) — o
@@ -508,7 +517,7 @@ io.on('connection', async (socket) => {
     // Skills da classe (Magias): +dano / +defesa — valem em todo ataque,
     // inclusive no Automático, porque o ataque passa sempre por aqui.
     const sb = G.skillBonus(hero);
-    // Bônus da asa equipada (Loja do Chaos): +% de dano no ataque.
+    // Bônus da asa equipada: +% de dano no ataque.
     const wb = G.wingBonus(hero);
     const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct + wb.dmgPct) - m.def * 0.5));
     m.hp -= dmg;
@@ -534,7 +543,7 @@ io.on('connection', async (socket) => {
   // com o andar, igual aos drops). O loot vai no evento 'chestLoot' só para
   // quem abriu — o cliente mostra o painel em grade com a imagem, a cor,
   // a raridade, o slot e os status do item.
-  socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; if (Math.hypot(c.x - p.x, c.y - p.y) > 70) return socket.emit('toast', 'Chegue mais perto do baú para abrir.'); c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; let item = null, full = false; if ((hero.inventory || []).length >= 40) full = true; else { item = makeItem(hero, G.rollRarity()); hero.inventory.push(item); } if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0 }; hero.materials.chaos++; if (Math.random() < 0.25) hero.materials.essencia++; io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('chestLoot', { gold, item, full, materials: hero.materials }); });
+  socket.on('openChest', (d) => { const r = roomMonsters(p.room); const c = r.chests.find(x => x.id === d.chestId && !x.opened); if (!c) return; if (Math.hypot(c.x - p.x, c.y - p.y) > 70) return socket.emit('toast', 'Chegue mais perto do baú para abrir.'); c.opened = true; const gold = 50 + hero.floor * 10; hero.gold += gold; let item = null, full = false; if ((hero.inventory || []).length >= 40) full = true; else { item = makeItem(hero, G.rollRarity()); hero.inventory.push(item); } if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0 }; hero.materials.chaos++; if (Math.random() < 0.25) hero.materials.essencia++; if (hero.floor >= 70) hero.diamonds = (hero.diamonds || 0) + 1; if (hero.floor >= 100) hero.diamonds = (hero.diamonds || 0) + 1; io.to(p.room).emit('chestOpened', { chestId: c.id, by: username }); socket.emit('hero', hero); socket.emit('chestLoot', { gold, item, full, materials: hero.materials }); });
   socket.on('chat', (d) => {
     const msg = { from: hero.username || username, text: String(d.text || '').slice(0, 200), channel: d.channel || 'global', to: d.to || null, at: Date.now(), isAdmin: isAdmin(username) };
     if (msg.channel === 'private' && msg.to) { for (const [id, q] of online) if (q.username === msg.to) io.to(id).emit('chat', msg); socket.emit('chat', msg); }
@@ -556,7 +565,7 @@ io.on('connection', async (socket) => {
     await saveHero(username, hero); socket.emit('hero', hero);
     socket.emit('toast', 'Comprou ' + item.name + ' por ' + cost + ' de ouro!');
   });
-  // ---------- Asas (Loja do Chaos) — liberam com 7 ascensões ----------
+  // ---------- Asas — liberam com 7 ascensões ----------
   // Criar: gasta os materiais + Zen (ouro) e rola a % de sucesso do print;
   // se falhar, os materiais se perdem. Criou com sucesso, já equipa.
   function applyWing(hero, key) {
@@ -573,7 +582,18 @@ io.on('connection', async (socket) => {
     if ((hero.ascensions || 0) < 7) return socket.emit('toast', 'Asas liberam com 7 ascensões. Fale com Seraphina para ascender.');
     if (hero.level < w.level) return socket.emit('toast', w.name + ' precisa do nível ' + w.level + ' (você está no ' + hero.level + ').');
     if ((hero.wings || []).includes(w.key)) return socket.emit('toast', 'Você já criou a ' + w.name + '.');
-    if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0 };
+    // Asas MÍTICAS: são COMPRADAS com diamantes 💎 (sem materiais, sem
+    // rolagem de sucesso — comprou, criou e já equipa).
+    if (w.rarity === 'Mítico') {
+      const price = w.diamondPrice || 0;
+      if ((hero.diamonds || 0) < price) return socket.emit('toast', 'Faltam diamantes 💎 para a ' + w.name + ' (' + (hero.diamonds || 0) + '/' + price + '). Diamantes caem de Boss e de baús a partir do andar 70.');
+      hero.diamonds -= price;
+      if (!hero.wings) hero.wings = [];
+      hero.wings.push(w.key); applyWing(hero, w.key);
+      saveHero(username, hero); socket.emit('hero', hero);
+      return socket.emit('toast', '✨ ' + w.name + ' comprada com ' + price + ' diamantes 💎! Ela já está equipada.');
+    }
+    if (!hero.materials) hero.materials = { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0 };
     for (const [mk, label] of G.WING_MATS) {
       const need = w.cost[mk] || 0;
       const have = mk === 'zen' ? hero.gold : (hero.materials[mk] || 0);
@@ -679,7 +699,7 @@ io.on('connection', async (socket) => {
         if (!amount) return socket.emit('toast', 'Quantidade inválida.');
         const h = await loadAnyHero(target);
         if (!h) return socket.emit('toast', 'Jogador não encontrado: ' + target);
-        if (cmd === 'giveGold') h.gold = (h.gold || 0) + amount; else h.stones = (h.stones || 0) + amount;
+        if (cmd === 'giveGold') h.gold = (h.gold || 0) + amount; else h.diamonds = (h.diamonds || 0) + amount; // 'Dar diamantes' dá diamantes de verdade (usados nas asas Míticas)
         await persistHero(target, h);
         return socket.emit('adminResult', { ok: true, msg: (cmd === 'giveGold' ? amount + ' de ouro' : amount + ' diamantes 💎') + ' dados para ' + target + '.' });
       }
