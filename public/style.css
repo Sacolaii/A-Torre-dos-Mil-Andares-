@@ -52,6 +52,8 @@
 .menu-item .lb{font-size:12px}
 .menu-item .lk{font-size:11px;color:#c9b8e8;font-weight:700}
 .menu-item.sel{border-color:#f5c542;background:rgba(245,197,66,.12);color:#f5c542}
+.menu-item.sair{color:#f87171}
+.menu-item.sair .lb{color:#f87171}
 .menu-item.locked{opacity:.9}
 .menu-item .rune-ic{color:#f59e0b;font-size:26px;line-height:1}
 

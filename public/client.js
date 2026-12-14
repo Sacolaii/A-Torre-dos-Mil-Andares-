@@ -72,7 +72,31 @@ async function auth(mode){
 document.getElementById('btnLogin').onclick=()=>auth('login');
 document.getElementById('btnReg').onclick=()=>auth('register');
 function startGame(){
- show(); connect(); resize(); requestAnimationFrame(loop);
+ show(); connect(); resize();
+ // O loop já roda para sempre (requestAnimationFrame dentro de loop());
+ // sem esse guarda, entrar de novo depois de sair criaria um segundo loop.
+ if(!window._loopStarted){window._loopStarted=true;requestAnimationFrame(loop)}
+}
+// ===== Sair / Logout =====
+// Salva o herói primeiro, desconecta o Socket.IO, apaga o token salvo e
+// volta para a tela inicial de login (Entrar / Criar conta). A conta e o
+// herói NÃO são apagados — entrar de novo restaura o mesmo herói.
+function logout(){
+ closeMenu(); closePanel();
+ if(chatOpen)toggleChat();
+ auto=false; updateAutoBtn();
+ const done=()=>{
+   if(socket){try{socket.disconnect()}catch(e){}socket=null}
+   token=''; localStorage.removeItem('torre_token');
+   hero=null; players={}; monsters=[]; chests=[]; unread=0; updateChatBadge();
+   const p=document.getElementById('pass'); if(p)p.value='';
+   const e=document.getElementById('loginErr'); if(e)e.textContent='';
+   document.getElementById('game').style.display='none';
+   document.getElementById('login').style.display='block';
+ };
+ if(socket&&hero){try{socket.emit('save',{hero})}catch(e){}}
+ // Dá um tempinho para o save chegar ao servidor antes de desconectar.
+ setTimeout(done,350);
 }
 function resize(){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio}
 addEventListener('resize',resize);
@@ -162,15 +186,17 @@ function menuItems(){
   {k:'config',ic:'⚙️',lb:'Config'},
   {k:'fullscreen',ic:'⛶',lb:'Tela cheia'},
   {k:'instalar',ic:'📲',lb:'Instalar'},
+  {k:'sair',ic:'🚪',lb:'Sair'},
   ...(isAdmin()?[{k:'adm',ic:'👑',lb:'ADM'}]:[]),
  ];
 }
 function renderMenu(){
  const m=document.getElementById('menuPanel');if(!m)return;
  m.innerHTML=`<button class="menu-city" onclick="goCity()"><span class="ic">🏰</span><span class="tt"><b>Voltar à Cidade</b><small>voltar p/ cidade</small></span></button>
- <div class="menu-grid">${menuItems().map(it=>`<button class="menu-item${menuSel===it.k?' sel':''}${it.lock?' locked':''}" onclick="menuItem('${it.k}')"><span class="${it.rune?'rune-ic':'ic'}">${it.ic}</span><span class="lb">${it.lb}</span>${it.lock?`<span class="lk">🔒 ${it.lock}</span>`:''}</button>`).join('')}</div>`;
+ <div class="menu-grid">${menuItems().map(it=>`<button class="menu-item${menuSel===it.k?' sel':''}${it.lock?' locked':''}${it.k==='sair'?' sair':''}" onclick="menuItem('${it.k}')"><span class="${it.rune?'rune-ic':'ic'}">${it.ic}</span><span class="lb">${it.lb}</span>${it.lock?`<span class="lk">🔒 ${it.lock}</span>`:''}</button>`).join('')}</div>`;
 }
 function menuItem(k){
+ if(k==='sair'){logout();return}
  const it=menuItems().find(x=>x.k===k);if(!it)return;
  menuSel=k;renderMenu();closeMenu();
  if(it.lock){toast(it.lockMsg);if(k==='runas')showRunes();else if(k==='pet')showPet();else if(k==='forja')showForge();return}
@@ -334,7 +360,7 @@ function admBan(){const t=admVal('admTarget5');if(!t){toast('Digite o jogador.')
 let admResetArmed=false;
 function admReset(){if(!admResetArmed){admResetArmed=true;const b=document.getElementById('admResetBtn');if(b)b.textContent='CONFIRMAR RESET — todos voltam ao andar 1';toast('Toque de novo para CONFIRMAR o reset.');setTimeout(()=>{admResetArmed=false;const b2=document.getElementById('admResetBtn');if(b2)b2.textContent='Resetar servidor'},5000);return}admResetArmed=false;socket.emit('admin',{cmd:'resetServer',confirm:true});closePanel()}
 
-function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p><p>Atualização: o jogo instalado busca a versão nova sozinho ao abrir. Se não atualizar, toque abaixo:</p><div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button><button onclick="checkAppVersion();toast('Verificando atualização...')">↻ Verificar atualização</button></div>`)}
+function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p><p>Atualização: o jogo instalado busca a versão nova sozinho ao abrir. Se não atualizar, toque abaixo:</p><div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button><button onclick="checkAppVersion();toast('Verificando atualização...')">↻ Verificar atualização</button><button onclick="logout()" style="background:#dc2626">🚪 Sair da conta</button></div><p style="font-size:12px;color:#aaa">Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.</p>`)}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 // ===== Chat: só o ícone 💬 na tela. Tocar abre o painel; mensagem nova com ele fechado soma no selo. =====
