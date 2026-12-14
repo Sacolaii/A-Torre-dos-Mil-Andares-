@@ -277,9 +277,23 @@ function loop(){
  // tiro automático (1 ascensão) e ataque automático perto
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
  if(near&&!auto)socket.emit('attack',{monsterId:near.id});
- // clarear mapa preto para sempre
- const key=hero.location+':'+(hero.location==='city'?0:(hero.location==='ancestral'?hero.ancestralFloor:hero.floor))+':'+Math.floor(hero.x/40)+','+Math.floor(hero.y/40);
- if(!cleared.has(key)){cleared.add(key);localStorage.setItem('torre_cleared',JSON.stringify([...cleared]))}
+ // clarear mapa para sempre (só na torre — a cidade nunca tem névoa).
+ // Marca TODAS as lajes num raio de ~120px do herói, não só a laje onde ele está,
+ // para o mapa ir clareando aos poucos enquanto ele anda. A chave é por andar
+ // (tower:N ou ancestral:N), então sair do andar, voltar à cidade ou recarregar
+ // a página nunca apaga o que já foi clareado.
+ if(hero.location!=='city'){
+   const floorKey=hero.location+':'+(hero.location==='ancestral'?hero.ancestralFloor:hero.floor)+':';
+   let changed=false;
+   const tx0=Math.max(0,Math.floor((hero.x-120)/40)),tx1=Math.min(19,Math.floor((hero.x+120)/40));
+   const ty0=Math.max(0,Math.floor((hero.y-120)/40)),ty1=Math.min(11,Math.floor((hero.y+120)/40));
+   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){
+     if(Math.hypot(tx*40+20-hero.x,ty*40+20-hero.y)>120)continue;
+     const key=floorKey+tx+','+ty;
+     if(!cleared.has(key)){cleared.add(key);changed=true}
+   }
+   if(changed)localStorage.setItem('torre_cleared',JSON.stringify([...cleared]));
+ }
  draw();
 }
 // ===== Sprites detalhados desenhados em canvas (sem arquivos externos) =====
@@ -542,18 +556,26 @@ function draw(){
  // --- herói ---
  drawHeroSprite(hero.x,hero.y,hero.className,1.35,true);
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,hero.y-50);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,hero.y-50);
- // --- névoa preta: cada laje só clareia para sempre onde o herói passou ---
- const locKey=hero.location+':'+(hero.location==='city'?0:fl)+':';
+ // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
+ // A cidade NUNCA tem névoa: fica sempre aberta e clara, normal.
+ // Na torre, a laje clareada nunca escurece de novo: a chave é por andar
+ // (tower:N / ancestral:N) e fica salva em localStorage para sempre, mesmo
+ // saindo do andar, voltando à cidade ou recarregando a página.
+ if(hero.location!=='city'){
+ const locKey=hero.location+':'+fl+':';
  for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){
    const key=locKey+tx+','+ty;
    const d=Math.hypot(tx*40+20-hero.x,ty*40+20-hero.y);
    if(!cleared.has(key)&&d>120){ctx.fillStyle='rgba(0,0,0,0.96)';ctx.fillRect(tx*40,ty*40,40,40)}
    else if(!cleared.has(key)){ctx.fillStyle='rgba(0,0,0,'+(0.55*(d/120))+')';ctx.fillRect(tx*40,ty*40,40,40)}
  }
- // luz tremeluzente ao redor do herói
+ }
+ // luz tremeluzente ao redor do herói (só na torre, onde há névoa)
+ if(hero.location!=='city'){
  const lg=ctx.createRadialGradient(hero.x,hero.y,20,hero.x,hero.y,120+Math.sin(t*3)*6);
  lg.addColorStop(0,'rgba(255,220,130,0.14)');lg.addColorStop(1,'rgba(255,220,130,0)');
  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(hero.x,hero.y,126,0,7);ctx.fill();
+ }
  for(const f of floaters){f.y-=0.4;f.life-=0.016;ctx.globalAlpha=Math.max(0,Math.min(1,f.life));ctx.fillStyle=f.color;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillText(f.text,f.x,f.y);ctx.globalAlpha=1}
  floaters=floaters.filter(f=>f.life>0);
  ctx.restore();
