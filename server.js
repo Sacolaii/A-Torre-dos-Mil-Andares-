@@ -68,7 +68,7 @@ async function loadHero(username) {
   for (const [k, v] of mem.heroes) if (k.toLowerCase() === low) return v;
   return null;
 }
-async function saveHero(username, hero) {
+async function saveHero(username, hero, opts) {
   hero.title = G.floorTitle(hero.floor);
   if (!hero.username) hero.username = username;
   hero.account = username;
@@ -81,9 +81,17 @@ async function saveHero(username, hero) {
   // Salvar o progresso do MESMO herói (mesmo nome) continua normal — um
   // duplicado antigo, se existir no banco, não perde o progresso por isso;
   // a barreira só impede CRIAR ou TROCAR para um nome já usado por outro.
+  // Além disso, um save comum NUNCA muda o nome do herói guardado: o
+  // cliente manda o herói inteiro a cada 2 s, e um save velho (com o nome
+  // antigo, antes de uma renomeação do ADM) desfaria a renomeação. Só o
+  // comando ADM 'renameHero' (opts.allowRename) pode mudar o nome.
   const existing = await loadHero(username);
   const newName = String(hero.username || '').toLowerCase();
   const oldName = existing ? String(existing.username || '').toLowerCase() : '';
+  if (existing && newName && oldName !== newName && !opts?.allowRename) {
+    console.log('saveHero BLOQUEADO: save comum não muda o nome do herói (guardado "' + existing.username + '", recebido "' + hero.username + '")');
+    return false;
+  }
   if (newName && (!existing || oldName !== newName)) {
     const owner = await heroNameOwner(hero.username);
     if (owner && owner.toLowerCase() !== String(username).toLowerCase()) {
@@ -222,6 +230,13 @@ app.post('/api/save', authMw, async (req, res) => {
     if (!hero) return res.status(400).json({ error: 'Sem herói.' });
     hero.account = req.user;
     if (!hero.username) hero.username = req.user;
+    // Save comum NUNCA muda o nome do herói guardado (só o comando ADM
+    // 'renameHero' muda): um save velho com o nome antigo não pode desfazer
+    // uma renomeação. Devolve o herói certo sem salvar nada.
+    const storedSave = await loadHero(req.user);
+    if (storedSave && String(hero.username || '').toLowerCase() !== String(storedSave.username || '').toLowerCase()) {
+      return res.status(400).json({ error: 'O nome do herói mudou — atualize o jogo.', hero: storedSave });
+    }
     // Barreira de nome: o cliente nunca pode salvar por cima do herói
     // desta conta um herói com o nome de OUTRA conta (ex.: o herói velho
     // de outra conta que ficou na tela ao trocar de login). Se bloquear,
@@ -591,6 +606,13 @@ io.on('connection', async (socket) => {
         if (stored) socket.emit('hero', stored);
         return;
       }
+      // Nome diferente do guardado mas livre (ex.: save velho do cliente
+      // com o nome antigo, logo depois de o ADM renomear o herói): um save
+      // comum NUNCA muda o nome — devolve o herói certo e não toca em nada.
+      if (stored && inName !== stName) {
+        socket.emit('hero', stored);
+        return;
+      }
     }
     Object.assign(hero, d.hero, { account: username });
     if (!hero.username) hero.username = username;
@@ -677,6 +699,27 @@ io.on('connection', async (socket) => {
         await persistHero(r.account, r.hero);
         broadcastPlayerUpdate(r.account);
         return socket.emit('adminResult', { ok: true, msg: r.hero.username + ' agora é Nível ' + n + ' (antes Nv ' + before + ').' });
+      }
+      if (cmd === 'renameHero') {
+        // Renomear personagem (só ADM): para o próprio herói ou outro
+        // jogador. Nome de 5 a 16 letras, único em todas as contas
+        // (case-insensitive) — a barreira anti-duplicata vale aqui também.
+        // Atualiza HUD, ranking, chat e lista de jogadores na hora, e o
+        // nome novo fica salvo (o save comum não pode desfazer a renomeação).
+        const newName = String(d.newName || '').trim();
+        if (newName.length < 5 || newName.length > 16) return socket.emit('toast', 'O novo nome precisa ter de 5 a 16 letras.');
+        const r = await resolveHero(target);
+        if (!r) return socket.emit('toast', 'Jogador não encontrado: ' + target);
+        const oldName = r.hero.username;
+        if (oldName === newName) return socket.emit('toast', 'O nome já é ' + oldName + '.');
+        const owner = await heroNameOwner(newName);
+        if (owner && owner.toLowerCase() !== String(r.account).toLowerCase()) return socket.emit('toast', 'Esse nome de personagem já existe em outra conta.');
+        r.hero.username = newName;
+        if (!await saveHero(r.account, r.hero, { allowRename: true })) return socket.emit('toast', 'Esse nome de personagem já existe em outra conta.');
+        const o = onlineSock(r.account);
+        if (o) io.to(o.id).emit('hero', r.hero);
+        broadcastPlayerUpdate(r.account);
+        return socket.emit('adminResult', { ok: true, msg: oldName + ' agora se chama ' + newName + '.' });
       }
       if (cmd === 'ban') {
         if (isAdmin(target)) return socket.emit('toast', 'Não dá para banir o ADM.');

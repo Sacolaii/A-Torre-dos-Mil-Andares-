@@ -866,6 +866,11 @@ function showAdmin(){
  <input id="admTarget6" placeholder="Jogador (vazio = você)" value="${hero.username}">
  <select id="admClass">${Object.keys(CLASSES).map(c=>`<option ${c===hero.className?'selected':''}>${c}</option>`).join('')}</select>
  <button onclick="admChangeClass()">Trocar de classe</button></div>
+ <div class="adm-sec"><h3>✏️ Renomear personagem</h3>
+ <p style="font-size:12px;color:#aaa">Muda o nome do herói na hora: HUD, ranking, chat e lista de jogadores. Nome de 5 a 16 letras, único — se o nome já existir em outra conta, é recusado.</p>
+ <input id="admTarget8" placeholder="Jogador (vazio = você)" value="${hero.username}">
+ <input id="admNewName" placeholder="Novo nome (5 a 16 letras)" maxlength="16">
+ <button onclick="admRename()">Renomear personagem</button></div>
  <div class="adm-sec"><h3>📈 Dar / tirar level</h3>
  <p style="font-size:12px;color:#aaa">Para você ou outro jogador (digite o nome do herói). Level 1 a 200, nunca abaixo de 1. Atualiza XP, HP/MP e poder.</p>
  <input id="admTarget7" placeholder="Jogador (vazio = você)" value="${hero.username}">
@@ -896,6 +901,7 @@ function showAdminItems(target,h){
 }
 function admCreate(){socket.emit('admin',{cmd:'createItem',target:admVal('admTarget1')||hero.username,rarity:admVal('admRarity'),slot:admVal('admSlot'),power:admVal('admPower')})}
 function admChangeClass(){const t=admVal('admTarget6')||hero.username;const c=admVal('admClass');if(!c){toast('Escolha uma classe.');return}socket.emit('admin',{cmd:'changeClass',target:t,className:c})}
+function admRename(){const t=admVal('admTarget8')||hero.username;const n=admVal('admNewName');if(!n){toast('Digite o novo nome.');return}if(n.length<5||n.length>16){toast('O novo nome precisa ter de 5 a 16 letras.');return}socket.emit('admin',{cmd:'renameHero',target:t,newName:n})}
 function admLevel(sign){const t=admVal('admTarget7')||hero.username;const amt=Math.max(1,Math.min(199,parseInt(admVal('admLevelAmt'),10)||1));socket.emit('admin',{cmd:'setLevel',target:t,delta:sign*amt})}
 function admSetLevel(){const t=admVal('admTarget7')||hero.username;const lvl=Math.max(1,Math.min(200,parseInt(admVal('admLevelSet'),10)||1));socket.emit('admin',{cmd:'setLevel',target:t,level:lvl})}
 function admGive(cmd,tid,aid){const t=admVal(tid);if(!t){toast('Digite o jogador.');return}socket.emit('admin',{cmd,target:t,amount:admVal(aid)})}
