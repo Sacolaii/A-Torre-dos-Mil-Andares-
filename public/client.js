@@ -73,7 +73,7 @@ function show(){const aw=document.getElementById('authWrap');if(aw)aw.style.disp
 // Fluxo: login entra direto (herói já existe) · criar conta vai para a
 // seleção de personagem, onde escolhe a classe e o nome do herói.
 const CLASS_STATS={
- Guerreiro:{weapons:'Espada · Machado · Escudo · corpo a corpo',atk:72,def:96,vida:88,mana:28,vel:52,alc:22,basic:'Golpe Pesado',basicDesc:'Golpe · Recarga 0.6s'},
+ Guerreiro:{weapons:'Espada · Machado · Escudo · corpo a corpo',atk:58,def:99,vida:92,mana:28,vel:52,alc:22,basic:'Golpe Pesado',basicDesc:'Golpe · Recarga 0.6s'},
  Arqueiro:{weapons:'Arco · Flecha · longo alcance',atk:84,def:42,vida:58,mana:48,vel:78,alc:92,basic:'Flecha Dupla',basicDesc:'Flecha · Recarga 0.5s'},
  Mago:{weapons:'Cajado · Grimório · magia',atk:95,def:28,vida:48,mana:96,vel:45,alc:85,basic:'Bola de Fogo',basicDesc:'Magia · Recarga 0.8s'},
  Assassino:{weapons:'Adagas · corpo a corpo · furtivo',atk:88,def:34,vida:55,mana:55,vel:96,alc:30,basic:'Apunhalada',basicDesc:'Golpe · Recarga 0.4s'},

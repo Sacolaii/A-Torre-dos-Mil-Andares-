@@ -1,7 +1,7 @@
 // Regras centrais de A Torre dos Mil Andares (versão Render).
 // Não coloque nenhuma senha ou segredo neste arquivo.
 const CLASSES = {
-  Guerreiro: { emoji: '🛡️', arma: 'Espada + Escudo', hp: 140, mp: 40, atk: 16, def: 10, spd: 1.0, cor: '#c0392b', skills: ['Golpe Pesado', 'Escudo Sagrado', 'Fúria'] },
+  Guerreiro: { emoji: '🛡️', arma: 'Espada + Escudo', hp: 155, mp: 40, atk: 12, def: 15, spd: 1.0, cor: '#c0392b', skills: ['Golpe Pesado', 'Escudo Sagrado', 'Fúria'] },
   Arqueiro: { emoji: '🏹', arma: 'Arco + Aljava', hp: 100, mp: 60, atk: 18, def: 6, spd: 1.2, cor: '#27ae60', skills: ['Flecha Dupla', 'Chuva de Flechas', 'Tiro Certeiro'] },
   Mago: { emoji: '🔮', arma: 'Cajado + Grimório', hp: 85, mp: 140, atk: 22, def: 4, spd: 0.9, cor: '#8e44ad', skills: ['Bola de Fogo', 'Raio Arcano', 'Explosão Mágica'] },
   Assassino: { emoji: '🗡️', arma: 'Adagas', hp: 95, mp: 70, atk: 20, def: 5, spd: 1.5, cor: '#2c3e50', skills: ['Apunhalada', 'Sombra', 'Golpe Fatal'] },
@@ -65,7 +65,7 @@ function newHero(accountUsername, className, heroName) {
   const c = CLASSES[className] || CLASSES.Guerreiro;
   return {
     username: heroName || accountUsername, account: accountUsername, className, level: 1, xp: 0, gold: 100, stones: 0, diamonds: 0,
-    hp: c.hp, maxHp: c.hp, mp: c.mp, maxMp: c.mp,
+    hp: c.hp, maxHp: c.hp, mp: c.mp, maxMp: c.mp, baseAtk: c.atk, baseDef: c.def,
     floor: 1, maxFloor: 1, returnFloor: 1, ancestralFloor: 0, maxAncestralFloor: 0,
     ascensions: 0, zodiacPoints: 0, zodiac: {}, runes: [], pet: null,
     upgrades: { 'Força': 0, Agilidade: 0, Defesa: 0, Energia: 0, Velocidade: 0 },

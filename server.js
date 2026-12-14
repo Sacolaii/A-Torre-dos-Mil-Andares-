@@ -245,7 +245,9 @@ io.on('connection', async (socket) => {
     if (!m) return;
     const dist = Math.hypot(m.x - p.x, m.y - p.y); if (dist > 120) return;
     const up = hero.upgrades || {};
-    const dmg = Math.max(1, Math.floor((10 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12) - m.def * 0.5));
+    // Ataque base da classe (Guerreiro: atk 12, menor dano) entra no dano.
+    const bAtk = hero.baseAtk ?? G.CLASSES[hero.className]?.atk ?? 16;
+    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12) - m.def * 0.5));
     m.hp -= dmg;
     io.to(p.room).emit('hit', { monsterId: m.id, hp: Math.max(0, m.hp), dmg, by: username });
     if (m.hp <= 0) {
@@ -373,7 +375,8 @@ setInterval(() => {
       const dist = Math.hypot(m.x - target.x, m.y - target.y);
       if (dist > 90) { m.x += Math.sign(target.x - m.x) * 8; m.y += Math.sign(target.y - m.y) * 8; }
       else {
-        const hero = target.hero; const def = 5 + (hero.upgrades?.Defesa || 0) * 2;
+        const hero = target.hero; const bDef = hero.baseDef ?? G.CLASSES[hero.className]?.def ?? 10;
+        const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5;
         const dmg = Math.max(1, Math.floor(m.atk - def * 0.4));
         hero.hp = Math.max(0, hero.hp - dmg);
         // Regeneração automática de HP/MP quando cai
