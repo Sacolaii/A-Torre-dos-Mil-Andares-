@@ -85,11 +85,78 @@ function openTab(tab){
  if(tab==='passivas'){openPanel('Passivas',`<div class="item"><span>Passivas Nv ${hero.skills.passivas||0}</span><button onclick="buy('passiva','passivas')">Melhorar ${fmt(80*Math.pow(1.32,hero.skills.passivas||0))} 🪙</button></div><p>Sem pontos por level: tudo sobe com ouro.</p>`)}
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
-function goCity(){socket.emit('goCity');auto=false;updateAutoBtn()}
+function goCity(){closeMenu();socket.emit('goCity');auto=false;updateAutoBtn()}
 function toggleAuto(){auto=!auto;updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
-function openMenu(){
- openPanel('☰ Menu',`<div class="tabs">
- ${isAdmin()?`<button onclick="showAdmin()" style="background:#7f1d1d;border:1px solid #f5c542">👑 ADM</button>`:''}<button onclick="goCity();closePanel()">🏰 Cidade</button><button onclick="showHero()">Herói</button><button onclick="showBag()">Mochila</button><button onclick="showZodiac()">Zodíaco</button><button onclick="showRanking()">Ranking</button><button onclick="showFloors()">Andares Liberados</button><button onclick="showForge()">Forja (andar 55)</button><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button><button onclick="showSeraphina()">Seraphina ✦ Ascensão</button><button onclick="showConfig()">Config / Publicar</button></div>`);
+// ===== Menu rápido — painel PEQUENO no topo à direita, igual ao print da versão antiga =====
+// Fechado, só aparece o botão ☰ Menu. Aberto, mostra só o painelzinho compacto:
+// "Voltar à Cidade" em cima e a grade de ícones pequenos com nomezinho embaixo.
+// NÃO usa o .panel grande de tela cheia.
+let menuSel='ranking';
+function closeMenu(){const m=document.getElementById('menuPanel');if(m)m.style.display='none'}
+function toggleMenu(){const m=document.getElementById('menuPanel');if(!m)return;if(m.style.display==='block'){closeMenu();return}renderMenu();m.style.display='block'}
+function openMenu(){toggleMenu()}
+function menuItems(){
+ const asc=hero.ascensions||0, lockedForge=(hero.floor<55&&hero.maxFloor<55);
+ return [
+  {k:'heroi',ic:'🧑',lb:'Herói'},
+  {k:'mochila',ic:'🎒',lb:'Mochila'},
+  {k:'missoes',ic:'📜',lb:'Missões'},
+  {k:'ranking',ic:'🏆',lb:'Ranking'},
+  {k:'runas',ic:'◆',lb:'Runas',rune:true,lock:asc<2?2:null,lockMsg:'Runas liberam com 2 ascensões.'},
+  {k:'pet',ic:'🐾',lb:'Pet',lock:asc<4?4:null,lockMsg:'Pet libera com 4 ascensões.'},
+  {k:'forja',ic:'🔨',lb:'Forja',lock:lockedForge?55:null,lockMsg:'Forja libera no andar 55.'},
+  {k:'social',ic:'💬',lb:'Social'},
+  {k:'config',ic:'⚙️',lb:'Config'},
+  ...(isAdmin()?[{k:'adm',ic:'👑',lb:'ADM'}]:[]),
+ ];
+}
+function renderMenu(){
+ const m=document.getElementById('menuPanel');if(!m)return;
+ m.innerHTML=`<button class="menu-city" onclick="goCity()"><span class="ic">🏰</span><span class="tt"><b>Voltar à Cidade</b><small>voltar p/ cidade</small></span></button>
+ <div class="menu-grid">${menuItems().map(it=>`<button class="menu-item${menuSel===it.k?' sel':''}${it.lock?' locked':''}" onclick="menuItem('${it.k}')"><span class="${it.rune?'rune-ic':'ic'}">${it.ic}</span><span class="lb">${it.lb}</span>${it.lock?`<span class="lk">🔒 ${it.lock}</span>`:''}</button>`).join('')}</div>`;
+}
+function menuItem(k){
+ const it=menuItems().find(x=>x.k===k);if(!it)return;
+ menuSel=k;renderMenu();closeMenu();
+ if(it.lock){toast(it.lockMsg);if(k==='runas')showRunes();else if(k==='pet')showPet();else if(k==='forja')showForge();return}
+ if(k==='heroi')showHero();
+ else if(k==='mochila')showBag();
+ else if(k==='missoes')showMissions();
+ else if(k==='ranking')showRanking();
+ else if(k==='runas')showRunes();
+ else if(k==='pet')showPet();
+ else if(k==='forja')showForge();
+ else if(k==='social')showSocial();
+ else if(k==='config')showConfig();
+ else if(k==='adm')showAdmin();
+}
+function showMissions(){
+ const ms=[
+  {n:'Chegue ao andar 10',ok:(hero.maxFloor||1)>=10},
+  {n:'Alcance o nível 20',ok:hero.level>=20},
+  {n:'Passe do Boss do andar 5',ok:(hero.maxFloor||1)>5},
+  {n:'Chegue ao andar 55 e libere a Forja',ok:(hero.maxFloor||1)>=55},
+  {n:'Alcance o nível 200 e ascenda 1 vez',ok:(hero.ascensions||0)>=1},
+  {n:'Libere as Runas (2 ascensões)',ok:(hero.ascensions||0)>=2},
+  {n:'Libere o Pet (4 ascensões)',ok:(hero.ascensions||0)>=4},
+ ];
+ openPanel('Missões',ms.map(x=>`<div class="item"><span>${x.ok?'✅':'○'} ${x.n}</span><span>${x.ok?'Feita':'Em aberto'}</span></div>`).join(''));
+}
+const RUNES_LIST=['Runa de Fogo','Runa de Gelo','Runa de Raio','Runa de Terra','Runa de Vento','Runa de Luz','Runa de Sombra','Runa de Vida'];
+function showRunes(){
+ if((hero.ascensions||0)<2){openPanel('Runas','Trancado: Runas liberam com 2 ascensões.');return}
+ const owned=hero.runes||[];
+ openPanel('Runas — 2 ascensões',RUNES_LIST.map(r=>`<div class="item"><span>${owned.includes(r)?'✅ ':''}${r}</span><button onclick="equipRune('${r}')">${owned.includes(r)?'Equipada':'Equipar'}</button></div>`).join('')||'<p>Sem runas.</p>');
+}
+function equipRune(r){if(!(hero.runes||[]).includes(r)){hero.runes.push(r);socket.emit('save',{hero});toast('Runa equipada: '+r)}showRunes()}
+const PETS_LIST=['Lobo','Dragãozinho','Fada','Golem','Coruja','Gato'];
+function showPet(){
+ if((hero.ascensions||0)<4){openPanel('Pet','Trancado: Pet libera com 4 ascensões.');return}
+ openPanel('Pet — 4 ascensões',PETS_LIST.map(p=>`<div class="item"><span>${hero.pet===p?'✅ ':''}${p}</span><button onclick="choosePet('${p}')">Escolher</button></div>`).join(''));
+}
+function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
+function showSocial(){
+ openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: use a caixa de chat (Global / Guilda / Privado).</p>`);
 }
 function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
@@ -161,7 +228,7 @@ document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Ent
 function sendChat(){const t=document.getElementById('chatIn').value.trim();if(!t||!socket)return;socket.emit('chat',{text:t,channel:document.getElementById('chatCh').value});document.getElementById('chatIn').value=''}
 // Movimento: toque/arrastar + WASD, câmera afastada 0.56x
 let target=null;
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
+cv.addEventListener('pointerdown',e=>{closeMenu();const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
 cv.addEventListener('pointermove',e=>{if(!target)return;const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
 addEventListener('pointerup',()=>target=null);
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);

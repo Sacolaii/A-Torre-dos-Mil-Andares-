@@ -23,12 +23,13 @@
 <div id="topright">
 <button id="place" onclick="showFloors()">Andar 1 ▾</button>
 <button id="admBtn" onclick="showAdmin()" style="display:none">👑<span>ADM</span></button>
-<button id="menuBtn" onclick="openMenu()">☰<span>Menu</span></button>
+<button id="menuBtn" onclick="toggleMenu()">☰<span>Menu</span></button>
 </div>
 </div>
 <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
 <div id="chatbox"><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
-<div class="panel" id="panel"><h2 id="panelTitle"></h2><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div></div>
+<div class="panel" id="panel"><h2 id="panelTitle"></h2><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div>
+<div id="menuPanel" class="menu-panel" style="display:none"></div></div>
 <div id="bottombar">
 <button class="bb" onclick="openTab('ataques')"><i class="dot"></i><span class="ic">⚔️</span><b>Ataques</b><small>atributos c/ ouro</small></button>
 <button class="bb" onclick="openTab('magias')"><i class="dot"></i><span class="ic">✨</span><b>Magias</b><small>habilidades c/ ouro</small></button>

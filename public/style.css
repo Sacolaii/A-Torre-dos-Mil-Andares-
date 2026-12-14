@@ -30,6 +30,23 @@
 #bottombar #autoBtn.on small{color:#eafff0}
 .panel{position:absolute;inset:8% 4%;background:#141428;border:1px solid #555;border-radius:14px;padding:14px;overflow:auto;z-index:6;display:none}.panel h2{margin-bottom:8px}.item{border:1px solid #444;border-radius:10px;padding:8px;margin:6px 0;display:flex;justify-content:space-between;gap:8px}.raro{color:#3b82f6}.epico{color:#a855f7}.lendario{color:#f59e0b}.mitico{color:#ef4444}.divino{color:#ffd700}.glow{animation:glow 1.2s infinite alternate}@keyframes glow{from{box-shadow:0 0 4px currentColor}to{box-shadow:0 0 14px currentColor}}#chatbox{position:absolute;left:6px;bottom:6px;width:min(92%,380px);background:#000a;border-radius:10px;padding:6px;z-index:4;font-size:13px}#chatlog{max-height:90px;overflow:auto}#chatlog div{margin:2px 0}#chatbox input{margin:2px 0;padding:6px}.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}.tabs button{background:#262640;padding:6px 8px;font-size:12px}
 
+/* Menu rápido — painel PEQUENO e compacto, no topo à direita, como no print da versão antiga.
+   Não é painel de tela cheia: só ~360px de largura, ícones pequenos com nomezinho embaixo. */
+.menu-panel{position:absolute;top:8px;right:8px;width:min(94vw,360px);background:#241a3d;border:2px solid #5b4a8a;border-radius:16px;padding:10px;z-index:7;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.menu-city{width:100%;display:flex;align-items:center;gap:10px;background:#33241a;border:2px solid #b8860b;border-radius:12px;padding:9px 12px;color:#fff;text-align:left}
+.menu-city .ic{font-size:28px;line-height:1;flex-shrink:0}
+.menu-city .tt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.menu-city .tt b{font-size:19px;font-weight:800;color:#fff}
+.menu-city .tt small{font-size:13px;color:#b8a0d0;font-weight:600}
+.menu-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 2px;margin-top:10px}
+.menu-item{background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 2px 4px;color:#e6e0f5;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;line-height:1.15}
+.menu-item .ic{font-size:26px;line-height:1}
+.menu-item .lb{font-size:12px}
+.menu-item .lk{font-size:11px;color:#c9b8e8;font-weight:700}
+.menu-item.sel{border-color:#f5c542;background:rgba(245,197,66,.12);color:#f5c542}
+.menu-item.locked{opacity:.9}
+.menu-item .rune-ic{color:#f59e0b;font-size:26px;line-height:1}
+
 #admBtn{background:#3d0a0a;border:2px solid #f5c542;border-radius:12px;padding:4px 12px 6px;color:#f5c542;font-size:26px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:0;animation:admpulse 1.4s infinite alternate}
 #admBtn span{font-size:13px;font-weight:800}
 @keyframes admpulse{from{box-shadow:0 0 4px #f5c542}to{box-shadow:0 0 16px #f5c542}}
