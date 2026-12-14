@@ -5,9 +5,9 @@
 // só usam o cache se estiver offline). Só ícones são cache-first.
 // O nome do cache muda a cada versão (torre-v3), e o worker novo assume
 // na hora com skipWaiting() + clients.claim().
-const CACHE = 'torre-v3';
+const CACHE = 'torre-v4';
 const ICONS = ['/icon-192.png', '/icon-512.png', '/icon.svg'];
-const NETWORK_FIRST = ['/', '/index.html', '/client.js', '/style.css', '/manifest.json', '/version.json', '/sw.js'];
+const NETWORK_FIRST = ['/', '/index.html', '/client.js', '/sprites.js', '/style.css', '/manifest.json', '/version.json', '/sw.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ICONS).catch(() => {})).then(() => self.skipWaiting()));
 });

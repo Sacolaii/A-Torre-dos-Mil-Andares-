@@ -10,6 +10,35 @@ let cam={x:0,y:0,zoom:0.72};
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
 function isAdmin(){return !!hero && String(hero.username).toLowerCase()==='sacola'}
+// ===== Sprite do Guerreiro do Magno (folha enviada por ele, 7x13, grade medida) =====
+// public/sprites.js (carregado antes deste arquivo) define window.GUERREIRO_SPRITE
+// (data URL PNG com fundo preto removido) e window.GUERREIRO_ATLAS.
+// Andar: cima=linha 0, baixo=1, direita=3, esquerda=4 (linha 2 = direita parado).
+// Ataque: cima=5, baixo=6, direita=7, esquerda=8. Morte: cima=9, baixo=10, direita=11, esquerda=12.
+// Se a imagem falhar, o herói volta para o desenho em canvas de antes.
+const guerreiroImg=new Image(); let guerreiroReady=false;
+if(window.GUERREIRO_SPRITE){guerreiroImg.onload=()=>{guerreiroReady=true};guerreiroImg.onerror=()=>{guerreiroReady=false};guerreiroImg.src=window.GUERREIRO_SPRITE}
+const G_ATLAS=window.GUERREIRO_ATLAS||{cols:7,rows:13,cellW:68,cellH:56,walk:{up:0,down:1,right:3,left:4},idleRight:2,attack:{up:5,down:6,right:7,left:8},death:{up:9,down:10,right:11,left:12}};
+let heroDir='down', heroMoving=false, heroAtkStart=0, heroDeadStart=0;
+function doAttack(monsterId){heroAtkStart=Date.now();socket.emit('attack',{monsterId})}
+function drawGuerreiroSprite(x,y,scale,glow,st){
+  if(!guerreiroReady)return false;
+  const A=G_ATLAS, now=Date.now();
+  let row, frame;
+  if(st.deadStart){row=A.death[st.dir]||A.death.down;frame=Math.min(6,Math.floor((now-st.deadStart)/120));}
+  else if(st.atkStart&&now<st.atkStart+490){row=A.attack[st.dir]||A.attack.down;frame=Math.min(6,Math.floor((now-st.atkStart)/70));}
+  else if(st.moving){row=A.walk[st.dir]||A.walk.down;frame=Math.floor(now/120)%7;}
+  else if(st.dir==='right'){row=A.idleRight;frame=0;}
+  else{row=A.walk[st.dir]||A.walk.down;frame=0;}
+  const cw=A.cellW, ch=A.cellH, dw=62*scale, dh=50*scale;
+  ctx.save();
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+13*scale,13*scale,4.5*scale,0,0,7);ctx.fill();
+  const aura=(hero&&glow!==false)?fullSetAura():null;
+  if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
+  ctx.drawImage(guerreiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
+  ctx.restore();
+  return true;
+}
 const RAR={Normal:'#bdc3c7',Incomum:'#2ecc71',Raro:'#3b82f6','Épico':'#a855f7','Lendário':'#f59e0b','Mítico':'#ef4444',Divino:'#ffd700'};
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
@@ -35,7 +64,7 @@ function connect(){
  socket.on('floor',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor);toast(f)});
  socket.on('hero',h=>{hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
- socket.on('playerMove',p=>{if(players[p.username]){players[p.username].x=p.x;players[p.username].y=p.y}});
+ socket.on('playerMove',p=>{const q=players[p.username];if(q){const dx=p.x-q.x,dy=p.y-q.y;if(dx||dy){q._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');q._moving=true;q._lastMove=Date.now()}q.x=p.x;q.y=p.y}});
  socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m){m.hp=d.hp;addFloater(m.x,m.y-28,'-'+d.dmg,'#ff8080')}});
  socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
@@ -311,14 +340,16 @@ function loop(){
  if(target){const ddx=target.x-hero.x,ddy=target.y-hero.y;const d=Math.hypot(ddx,ddy);if(d>6){dx=ddx/d*sp;dy=ddy/d*sp}else target=null}
  if(auto){
    const m=monsters.filter(x=>x.hp>0).sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
-   if(m){const d=Math.hypot(m.x-hero.x,m.y-hero.y);if(d>90){dx=(m.x-hero.x)/d*sp;dy=(m.y-hero.y)/d*sp}else socket.emit('attack',{monsterId:m.id})}
+   if(m){const d=Math.hypot(m.x-hero.x,m.y-hero.y);if(d>90){dx=(m.x-hero.x)/d*sp;dy=(m.y-hero.y)/d*sp}else doAttack(m.id)}
    else if(chests.length){const c=chests[0];const d=Math.hypot(c.x-hero.x,c.y-hero.y);if(d<40)socket.emit('openChest',{chestId:c.id});else{dx=(c.x-hero.x)/d*sp;dy=(c.y-hero.y)/d*sp}}
    else if(monsters.length===0&&hero.location!=='city'){socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)})}
  }
+ if(dx||dy){heroMoving=true;heroDir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}else heroMoving=false;
+ if(hero.hp<=0){if(!heroDeadStart)heroDeadStart=Date.now()}else heroDeadStart=0;
  if(dx||dy){hero.x=Math.max(20,Math.min(780,hero.x+dx));hero.y=Math.max(20,Math.min(460,hero.y+dy));socket.emit('move',{x:hero.x,y:hero.y})}
  // tiro automático (1 ascensão) e ataque automático perto
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110);
- if(near&&!auto)socket.emit('attack',{monsterId:near.id});
+ if(near&&!auto)doAttack(near.id);
  // clarear mapa para sempre (só na torre — a cidade nunca tem névoa).
  // Marca TODAS as lajes num raio de ~120px do herói, não só a laje onde ele está,
  // para o mapa ir clareando aos poucos enquanto ele anda. A chave é por andar
@@ -352,7 +383,11 @@ function weaponGlowColor(){
   const w=hero&&hero.equipment&&hero.equipment.Arma;
   return w&&RAR[w.rarity]?RAR[w.rarity]:null;
 }
-function drawHeroSprite(x,y,className,scale,glow){
+function drawHeroSprite(x,y,className,scale,glow,state){
+  if(className==='Guerreiro'&&guerreiroReady){
+    const st=state||{dir:'down',moving:false,atkStart:0,deadStart:0};
+    if(drawGuerreiroSprite(x,y,scale||1,glow,st))return;
+  }
   const s=scale||1, C=CLASSES[className]||CLASSES.Guerreiro;
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);
   // sombra
@@ -737,10 +772,10 @@ function draw(){
  // --- pet ---
  drawPetSprite(hero.x-26,hero.y+18);
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.45,false);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-52)}
+ for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.45,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-52)}
  // --- herói (maior: 1.65x na cidade, 1.5x na torre — antes era 1.35x) ---
  const heroScale=hero.location==='city'?1.65:1.5, heroLabelY=hero.y-(hero.location==='city'?60:56);
- drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true);
+ drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart});
  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
  // A cidade NUNCA tem névoa: fica sempre aberta e clara, normal.
