@@ -31,7 +31,7 @@ function connect(){
  socket=io({auth:{token}});
  socket.on('init',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;players={};d.players.forEach(p=>players[p.username]=p);renderHero();toast('Bem-vindo, '+hero.username+'!')});
  socket.on('floor',d=>{hero=d.hero;monsters=d.room.monsters;chests=d.room.chests;renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?'Torre Ancestral '+hero.ancestralFloor:'Andar '+hero.floor);toast(f)});
- socket.on('hero',h=>{hero=h;renderHero()});
+ socket.on('hero',h=>{hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
  socket.on('playerMove',p=>{if(players[p.username]){players[p.username].x=p.x;players[p.username].y=p.y}});
  socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m){m.hp=d.hp;addFloater(m.x,m.y-28,'-'+d.dmg,'#ff8080')}});
@@ -50,9 +50,6 @@ function connect(){
 function renderHero(){
  if(!hero)return;
  document.getElementById('hName').textContent=hero.username;
- document.getElementById('hName').classList.toggle('adm',isAdmin());
- document.getElementById('admBadge').style.display=isAdmin()?'inline-block':'none';
- document.getElementById('admBtn').style.display=isAdmin()?'flex':'none';
  document.getElementById('hClass').textContent=hero.className;
  document.getElementById('hClassIcon').textContent=(CLASSES[hero.className]||{}).e||'🛡️';
  document.getElementById('hGold').textContent=fmt(hero.gold);
@@ -70,19 +67,26 @@ function renderHero(){
  const boss=monsters.find(m=>m.boss&&m.hp>0);
  document.getElementById('bossbar').style.display=boss?'block':'none';
  if(boss){document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
- updateAutoBtn();
+ updateAutoBtn(); refreshUpBtns();
 }
 function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?'LIGADO · caçando':'DESLIGADO'}
-function closePanel(){document.getElementById('panel').style.display='none'}
+function closePanel(){window._upTab=null;document.getElementById('panel').style.display='none'}
 function openPanel(t,html){document.getElementById('panelTitle').textContent=t;document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
 function fullSetAura(){
  const eq=hero.equipment||{};const vals=Object.values(eq).filter(Boolean);if(vals.length<5)return null;
  const r=vals[0].rarity;return vals.every(v=>v.rarity===r)?r:null;
 }
+// Custo igual ao do servidor (src/game.js upgradeCost): base attr 30, magia 90, passiva 80, tiro 250; Velocidade 30*1.35^n.
+function upCost(kind,name,level){const base={attr:30,magia:90,passiva:80,tiro:250}[kind]||30;if(name==='Velocidade')return Math.floor(30*Math.pow(1.35,level));return Math.floor(base*Math.pow(1.32,level))}
+// Botão de upgrade: aceso e clicável com ouro suficiente; apagado e travado sem ouro. O custo aparece no botão.
+function upBtn(kind,name,level){const c=upCost(kind,name,level);const ok=hero.gold>=c;return `<button class="upBtn ${ok?'on':'off'}" data-cost="${c}" ${ok?'':'disabled'} onclick="buy('${kind}','${name}')">Melhorar +1 · ${fmt(c)} 🪙</button>`}
+function refreshUpBtns(){document.querySelectorAll('#panel .upBtn').forEach(b=>{const c=+b.dataset.cost||0;const ok=hero&&hero.gold>=c;b.disabled=!ok;b.classList.toggle('on',ok);b.classList.toggle('off',!ok)})}
 function openTab(tab){
- if(tab==='ataques'){const ups=hero.upgrades||{};openPanel('Ataques — melhora com ouro',Object.keys(ups).map(k=>{const c=Math.floor(30*Math.pow(1.32,ups[k]))*(k==='Velocidade'?1:1);return `<div class="item"><span>${k} Nv ${ups[k]}</span><button onclick="buy('attr','${k}')">Melhorar ${fmt(c)} 🪙</button></div>`}).join('')+`<div class="item"><span>🔫 Tiro (1 ascensão) Nv ${hero.skills.tiro||0}</span><button onclick="buy('tiro','tiro')">Melhorar ${fmt(250*Math.pow(1.32,hero.skills.tiro||0))} 🪙</button></div>`)}
- if(tab==='magias'){openPanel('Magias',`<div class="item"><span>Magias Nv ${hero.skills.magias||0}</span><button onclick="buy('magia','magias')">Melhorar ${fmt(90*Math.pow(1.32,hero.skills.magias||0))} 🪙</button></div><div class="item"><span>💚 Regen HP Nv ${hero.skills.regenHp||0} (automática)</span><button onclick="buy('passiva','regenHp')">Melhorar</button></div><div class="item"><span>💙 Regen Mana Nv ${hero.skills.regenMp||0} (automática)</span><button onclick="buy('passiva','regenMp')">Melhorar</button></div>`)}
- if(tab==='passivas'){openPanel('Passivas',`<div class="item"><span>Passivas Nv ${hero.skills.passivas||0}</span><button onclick="buy('passiva','passivas')">Melhorar ${fmt(80*Math.pow(1.32,hero.skills.passivas||0))} 🪙</button></div><p>Sem pontos por level: tudo sobe com ouro.</p>`)}
+ window._upTab=tab;
+ if(tab==='ataques'){const ups=hero.upgrades||{};openPanel('Ataques — melhora com ouro',Object.keys(ups).map(k=>`<div class="item"><span>${k} Nv ${ups[k]}</span>${upBtn('attr',k,ups[k])}</div>`).join('')+`<div class="item"><span>🔫 Tiro (1 ascensão) Nv ${hero.skills.tiro||0}</span>${upBtn('tiro','tiro',hero.skills.tiro||0)}</div>`)}
+ if(tab==='magias'){openPanel('Magias',`<div class="item"><span>Magias Nv ${hero.skills.magias||0}</span>${upBtn('magia','magias',hero.skills.magias||0)}</div><div class="item"><span>💚 Regen HP Nv ${hero.skills.regenHp||0} (automática)</span>${upBtn('passiva','regenHp',hero.skills.regenHp||0)}</div><div class="item"><span>💙 Regen Mana Nv ${hero.skills.regenMp||0} (automática)</span>${upBtn('passiva','regenMp',hero.skills.regenMp||0)}</div>`)}
+ if(tab==='passivas'){openPanel('Passivas',`<div class="item"><span>Passivas Nv ${hero.skills.passivas||0}</span>${upBtn('passiva','passivas',hero.skills.passivas||0)}</div><p>Sem pontos por level: tudo sobe com ouro.</p>`)}
+ refreshUpBtns();
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
 function goCity(){closeMenu();socket.emit('goCity');auto=false;updateAutoBtn()}
@@ -306,6 +310,11 @@ function drawHeroSprite(x,y,className,scale,glow){
   ctx.fillStyle='#ffd700';ctx.beginPath();ctx.arc(0,-1,3.2,0,7);ctx.fill();
   // braços
   ctx.fillStyle=C.c;rr(-13,-8,5,12,2);ctx.fill();rr(8,-8,5,12,2);ctx.fill();
+  // ombreiras, cinto e botas
+  ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.arc(-10,-8,4,0,7);ctx.arc(10,-8,4,0,7);ctx.fill();
+  ctx.fillStyle='#b45309';ctx.fillRect(-9,3,18,3);ctx.fillStyle='#facc15';ctx.fillRect(-2,3,4,3);
+  ctx.fillStyle='#1f2937';rr(-8,10,6,4,2);ctx.fill();rr(2,10,6,4,2);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(-8,9);ctx.moveTo(6,-6);ctx.lineTo(8,9);ctx.stroke();
   // cabeça
   ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,8,0,7);ctx.fill();
   // olhos
@@ -338,7 +347,7 @@ function drawPetSprite(x,y){
   ctx.restore();
 }
 function drawMonsterSprite(m){
-  ctx.save();ctx.translate(m.x,m.y);
+  ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
   const R=m.boss?1.7:1;
   ctx.scale(R,R);
@@ -347,9 +356,9 @@ function drawMonsterSprite(m){
     ctx.save();ctx.shadowColor='#ef4444';ctx.shadowBlur=16;ctx.fillStyle='#7f1d1d';ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(-20,-24);ctx.lineTo(-8,-14);ctx.moveTo(14,-10);ctx.lineTo(20,-24);ctx.lineTo(8,-14);ctx.fill();
     ctx.fillStyle='#facc15';ctx.beginPath();ctx.moveTo(-10,-16);ctx.lineTo(0,-24);ctx.lineTo(10,-16);ctx.lineTo(0,-19);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#fca5a5';ctx.beginPath();ctx.arc(-5,-2,2.5,0,7);ctx.arc(5,-2,2.5,0,7);ctx.fill();
+    ctx.save();ctx.shadowColor='#ef4444';ctx.shadowBlur=8;ctx.fillStyle='#fca5a5';ctx.beginPath();ctx.arc(-5,-2,2.5,0,7);ctx.arc(5,-2,2.5,0,7);ctx.fill();ctx.restore();
     ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-5,-2,1.2,0,7);ctx.arc(5,-2,1.2,0,7);ctx.fill();
-    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(6,8);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-7,6);ctx.lineTo(-5,10);ctx.lineTo(-3,6);ctx.moveTo(-1,6);ctx.lineTo(1,10);ctx.lineTo(3,6);ctx.moveTo(5,6);ctx.lineTo(7,10);ctx.lineTo(9,6);ctx.fill();
   } else if(m.name==='Slime'){
     ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(0,2,12,Math.PI,0);ctx.fill();ctx.fillRect(-12,0,24,8);ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(-4,-4,4,0,7);ctx.fill();ctx.fillStyle='#065f46';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-4,-3,1.4,0,7);ctx.arc(4,-3,1.4,0,7);ctx.fill();
   } else if(m.name==='Esqueleto'){
@@ -422,16 +431,24 @@ function draw(){
    else{ctx.fillStyle=wall?'#1c1436':(v<.33?'#2a2145':v<.66?'#2f2550':'#251d3f')}
    ctx.fillRect(tx*40,ty*40,40,40);
    ctx.strokeStyle=wall?'#120b26':'#3d2f66';ctx.lineWidth=1;ctx.strokeRect(tx*40+0.5,ty*40+0.5,39,39);
+   ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tx*40+1,ty*40+1);ctx.lineTo(tx*40+39,ty*40+1);ctx.stroke();
+   for(let sp=0;sp<3;sp++){const hx=hash2(tx*31+sp*7,ty*17+fl*3+sp);ctx.fillStyle=hx>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.18)';ctx.fillRect(tx*40+5+hx*30,ty*40+5+hash2(tx*7+sp,ty*23)*30,2,2)}
+   if(!wall&&hash2(tx*19+fl,ty*29)>.78){ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(tx*40+8,ty*40+6);ctx.lineTo(tx*40+18,ty*40+18);ctx.lineTo(tx*40+14,ty*40+30);ctx.stroke()}
+   if(!wall&&hash2(tx*23,ty*31+fl)>.86){ctx.fillStyle='rgba(34,197,94,.20)';ctx.beginPath();ctx.arc(tx*40+30,ty*40+30,7,0,7);ctx.fill()}
    if(!wall&&v>.45&&v<.85){ctx.strokeStyle='rgba(139,114,200,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(tx*40+20,ty*40+20,7,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(tx*40+13,ty*40+20);ctx.lineTo(tx*40+27,ty*40+20);ctx.moveTo(tx*40+20,ty*40+13);ctx.lineTo(tx*40+20,ty*40+27);ctx.stroke()}
    if(!wall&&hash2(tx*13,ty*17+fl)>.82){ctx.strokeStyle='#4ade80';ctx.lineWidth=1.5;for(let g=-1;g<=1;g++){ctx.beginPath();ctx.moveTo(tx*40+14+g*7,ty*40+34);ctx.lineTo(tx*40+14+g*7,ty*40+24);ctx.stroke()}}
  }
  ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;
  for(let x=0;x<=800;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,480);ctx.stroke()}
  for(let y=0;y<=480;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(800,y);ctx.stroke()}
- // --- paredes de tijolo nas bordas ---
- ctx.fillStyle='#3b2f5a';
- ctx.fillRect(0,0,800,14);ctx.fillRect(0,466,800,14);ctx.fillRect(0,0,14,480);ctx.fillRect(786,0,14,480);
- ctx.fillStyle='#4c3a6e';for(let x=0;x<800;x+=28){ctx.fillRect(x,2,24,5);ctx.fillRect(x+14,8,24,4)}
+ // --- paredes de tijolo nas bordas: fiadas com junta desencontrada, cantos reforçados ---
+ ctx.fillStyle='#2a2145';ctx.fillRect(0,0,800,14);ctx.fillRect(0,466,800,14);ctx.fillRect(0,0,14,480);ctx.fillRect(786,0,14,480);
+ ctx.strokeStyle='#17102e';ctx.lineWidth=1;
+ for(let x=0;x<800;x+=28){ctx.strokeRect(x+0.5,0.5,27,13);ctx.strokeRect(x+14.5,466.5,27,13)}
+ for(let y=0;y<480;y+=28){ctx.strokeRect(0.5,y+0.5,13,27);ctx.strokeRect(786.5,y+14.5,13,27)}
+ ctx.fillStyle='#4c3a6e';for(let x=0;x<800;x+=28){ctx.fillRect(x+1,2,25,3);ctx.fillRect(x+15,8,25,3)}
+ ctx.fillStyle='#5b4a8a';ctx.fillRect(0,0,16,16);ctx.fillRect(784,0,16,16);ctx.fillRect(0,464,16,16);ctx.fillRect(784,464,16,16);
+ ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(0,14.5);ctx.lineTo(800,14.5);ctx.stroke();
  // --- cidade: praça, fonte, casas e portal da torre ---
  if(hero.location==='city'){
    ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(400,180,34,0,7);ctx.fill();
@@ -444,6 +461,8 @@ function draw(){
  }
  // --- tochas com chama tremeluzente ---
  for(const tx of [60,740])for(const ty of [60,240,420]){
+   const tg=ctx.createRadialGradient(tx,ty-4,2,tx,ty-4,34);tg.addColorStop(0,'rgba(255,190,90,.28)');tg.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=tg;ctx.beginPath();ctx.arc(tx,ty-4,34,0,7);ctx.fill();
+   ctx.fillStyle='#4a2c14';ctx.fillRect(tx-5,ty+10,10,4);
    const f=6+Math.sin(t*7+tx+ty)*2;
    ctx.fillStyle='#78350f';ctx.fillRect(tx-2,ty,4,12);
    ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(tx,ty-4,f,0,7);ctx.fill();
@@ -456,10 +475,10 @@ function draw(){
  // --- pet ---
  drawPetSprite(hero.x-26,hero.y+18);
  // --- outros jogadores ---
- for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,0.95,false);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-34)}
+ for(const p of Object.values(players)){drawHeroSprite(p.x,p.y,p.className,1.25,false);ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(p.username+' Nv '+p.level,p.x,p.y-46)}
  // --- herói ---
- drawHeroSprite(hero.x,hero.y,hero.className,1,true);
- ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,hero.y-34);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,hero.y-34);
+ drawHeroSprite(hero.x,hero.y,hero.className,1.35,true);
+ ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,hero.y-50);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,hero.y-50);
  // --- névoa preta: cada laje só clareia para sempre onde o herói passou ---
  const locKey=hero.location+':'+(hero.location==='city'?0:fl)+':';
  for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){
