@@ -343,14 +343,24 @@ async function authLogin(){
  const u=document.getElementById('user').value.trim().toLowerCase(),p=document.getElementById('pass').value;
  const err=document.getElementById('loginErr');err.textContent='';
  if(!u||!p){err.textContent='Digite login e senha.';return}
- const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
- const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao entrar.';return}
- saveLoginPref(u,p);
- token=j.token;localStorage.setItem('torre_token',token);
- // Conta nova: ainda não tem herói -> vai para a seleção de personagem
- // (escolher classe + digitar o NOME DO HERÓI, separado do login).
- if(j.needsCharacter||!j.hero){pendingHero={username:u,password:p};document.getElementById('heroName').value='';showAuthView('charselect');return}
- hero=j.hero;startGame();
+ // Antes: se a rede falhasse (ex.: o Render grátis estava dormindo e
+ // acordando), o fetch estourava sem try/catch — o botão parecia morto,
+ // sem mensagem nenhuma, e o Magno não sabia o que tinha acontecido.
+ const btn=document.getElementById('btnLogin');btn.disabled=true;
+ err.textContent='Conectando ao servidor...';
+ try{
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  let j={}; try{j=await r.json()}catch(e){j={}}
+  if(!r.ok){err.textContent=j.error||'Erro ao entrar. Toque de novo.';return}
+  saveLoginPref(u,p);
+  token=j.token;localStorage.setItem('torre_token',token);
+  // Conta nova: ainda não tem herói -> vai para a seleção de personagem
+  // (escolher classe + digitar o NOME DO HERÓI, separado do login).
+  if(j.needsCharacter||!j.hero){pendingHero={username:u,password:p};document.getElementById('heroName').value='';showAuthView('charselect');return}
+  hero=j.hero;startGame();
+ }catch(e){
+  err.textContent='Sem conexão com o servidor. O servidor pode estar acordando — aguarde uns segundos e toque em ENTRAR NO JOGO de novo.';
+ }finally{btn.disabled=false}
 }
 document.getElementById('btnLogin').onclick=authLogin;
 document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')authLogin()});
@@ -367,8 +377,12 @@ document.getElementById('btnToChar').onclick=async()=>{
  if(!em||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent='Digite um email válido.';return}
  if(p.length<8){err.textContent='A senha precisa de no mínimo 8 caracteres.';return}
  if(p!==p2){err.textContent='As senhas não são iguais.';return}
- const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,email:em})});
- const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao criar a conta.';return}
+ let r,j;
+ try{
+  r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,email:em})});
+  j=await r.json();
+ }catch(e){err.textContent='Sem conexão com o servidor. Aguarde e toque de novo.';return}
+ if(!r.ok){err.textContent=j.error||'Erro ao criar a conta.';return}
  // Conta criada: volta sozinha para o login.
  document.getElementById('user').value=u;
  document.getElementById('pass').value='';
@@ -427,8 +441,12 @@ document.getElementById('btnCreateHero').onclick=async()=>{
  const name=document.getElementById('heroName').value.trim();
  const err=document.getElementById('charErr');err.textContent='';
  if(name.length<5||name.length>16){err.textContent='O nome do herói precisa ter de 5 a 16 letras.';return}
- const r=await fetch('/api/create-hero',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({className:selClass,heroName:name})});
- const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao criar o herói.';return}
+ let r,j;
+ try{
+  r=await fetch('/api/create-hero',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({className:selClass,heroName:name})});
+  j=await r.json();
+ }catch(e){err.textContent='Sem conexão com o servidor. Aguarde e toque de novo.';return}
+ if(!r.ok){err.textContent=j.error||'Erro ao criar o herói.';return}
  pendingHero=null;
  if(j.token){token=j.token;localStorage.setItem('torre_token',token)}
  hero=j.hero;startGame();
@@ -703,6 +721,7 @@ async function checkAppVersion(){
   try{
     const r=await fetch('/api/version',{cache:'no-store'});
     const j=await r.json(); if(!j.version) return;
+    const av=document.getElementById('authVer'); if(av) av.textContent='versão '+j.version;
     if(!_seenVersion){_seenVersion=j.version;localStorage.setItem('torre_seen_version',j.version);return}
     if(j.version!==_seenVersion){
       _seenVersion=j.version;localStorage.setItem('torre_seen_version',j.version);
@@ -1878,4 +1897,6 @@ function tokenUser(){try{let b=token.split('.')[0].replace(/-/g,'+').replace(/_/
 // Login automático com o token salvo: se o token expirou / ficou inválido
 // (ex.: segredo do servidor mudou), apaga ele e fica na tela de login
 // para digitar login e senha de novo — em vez de ficar parado sem erro.
-if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(!r.ok){token='';localStorage.removeItem('torre_token');return null}return r.json()}).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}
+// Só apaga o token com 401/403 (não autorizado): com erro de rede ou 500
+// o token fica guardado, senão um tropeço do servidor deslogava o jogador.
+if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(r.status===401||r.status===403){token='';localStorage.removeItem('torre_token');return null}if(!r.ok)return null;return r.json()}).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}

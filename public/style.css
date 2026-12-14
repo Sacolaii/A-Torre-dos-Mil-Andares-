@@ -124,6 +124,7 @@
 .btn-green{width:100%;background:linear-gradient(180deg,#2dd4a7,#0f9d7a);border:1px solid #5eead4;border-radius:8px;padding:13px;font-size:17px;letter-spacing:2px;color:#fff;box-shadow:0 4px 18px rgba(16,185,129,.4)}
 .btn-gold{width:100%;background:linear-gradient(180deg,#f5c542,#b8860b);border:1px solid #fde68a;border-radius:10px;padding:12px 20px;font-size:17px;color:#3a2503;box-shadow:0 4px 18px rgba(245,197,66,.35)}
 .auth-err{color:#ff8080;min-height:18px;margin-top:8px;font-size:13px;text-align:center}
+.auth-ver{color:#8a7fb8;font-size:11px;text-align:center;margin-top:2px}
 .auth-links{text-align:center;font-size:13px;color:#c9d2e8;line-height:1.9;margin-top:6px}
 .auth-links a{color:#5eead4;font-weight:700;text-decoration:none}
 .auth-note{text-align:center;color:#8a94ad;font-size:12px;margin-top:10px;line-height:1.5}

@@ -32,12 +32,15 @@ app.use(express.static(path.join(__dirname, 'public'), {
 
 // ---------- Banco (Postgres ou memória) ----------
 let pool = null;
-if (process.env.DATABASE_URL) {
+function ensurePool() {
+  if (pool || !process.env.DATABASE_URL) return pool;
   try {
     const { Pool } = require('pg');
     pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
-  } catch (e) { console.log('pg indisponível, usando memória:', e.message); }
+  } catch (e) { console.log('pg indisponível, usando memória:', e.message); pool = null; }
+  return pool;
 }
+ensurePool();
 const mem = { accounts: new Map(), heroes: new Map(), guilds: new Map(), trades: new Map() };
 // ---------- ADM: só a conta 'sacola' (case-insensitive) é admin. Nunca confie no cliente. ----------
 const ADMIN_USER = 'sacola';
@@ -45,7 +48,7 @@ const isAdmin = (u) => String(u || '').toLowerCase() === ADMIN_USER;
 const banned = new Set();
 let serverResetAt = null;
 async function dbInit() {
-  if (!pool) return;
+  if (!ensurePool()) return;
   try {
     await pool.query(`CREATE TABLE IF NOT EXISTS accounts (id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, passhash TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS heroes (account_id INT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, data JSONB NOT NULL, updated_at TIMESTAMPTZ DEFAULT NOW());
@@ -113,6 +116,7 @@ async function heroNameTaken(name) {
 // O cliente volta automaticamente para a tela de login; depois de entrar,
 // uma conta sem herói cai na seleção de personagem (ver /api/create-hero).
 app.post('/api/register', async (req, res) => {
+  try {
   const { password } = req.body || {};
   // Login sempre em minúsculas: "Sacola" e "sacola" passam a ser a mesma conta.
   const username = String(req.body?.username || '').trim().toLowerCase();
@@ -127,8 +131,10 @@ app.post('/api/register', async (req, res) => {
   if (pool) { await pool.query('INSERT INTO accounts(username,passhash,email) VALUES($1,$2,$3)', [username, hash, email]); }
   else { mem.accounts.set(username, { username, passhash: hash, email }); }
   res.json({ ok: true });
+  } catch (e) { console.log('register erro:', e.message); res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); }
 });
 app.post('/api/login', async (req, res) => {
+  try {
   const { password } = req.body || {};
   // Login sem diferenciar maiúscula/minúscula e sem exigir email nem
   // senha nova: contas antigas (como a ADM 'sacola', criada antes do
@@ -136,18 +142,26 @@ app.post('/api/login', async (req, res) => {
   const username = String(req.body?.username || '').trim().toLowerCase();
   if (banned.has(username)) return res.status(403).json({ error: 'Essa conta está banida.' });
   const acc = await findAccount(username);
-  if (!acc || !(await bcrypt.compare(password, acc.passhash))) return res.status(401).json({ error: 'Usuário ou senha errados.' });
+  // Senha vazia ou hash corrompido NÃO pode derrubar o servidor: antes o
+  // bcrypt.compare(undefined) estourava e o processo inteiro morria — o
+  // botão de entrar ficava sem resposta e sem erro nenhum na tela.
+  if (!acc || !password || !acc.passhash) return res.status(401).json({ error: 'Usuário ou senha errados.' });
+  let ok = false;
+  try { ok = await bcrypt.compare(password, acc.passhash); } catch (e) { ok = false; }
+  if (!ok) return res.status(401).json({ error: 'Usuário ou senha errados.' });
   // Usa o login canônico guardado no banco (ex.: "sacola") para o token
   // e para carregar o herói — nunca o texto digitado.
   const uname = acc.username;
   let hero = await loadHero(uname);
   if (!hero) return res.json({ token: tokenFor(uname), hero: null, needsCharacter: true });
   res.json({ token: tokenFor(uname), hero });
+  } catch (e) { console.log('login erro:', e.message); res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); }
 });
 // Criar o herói (depois do login, na seleção de personagem).
 // Nome do herói é escolhido pelo jogador, separado do login: 5 a 16 letras,
 // e não pode repetir o nome de outro herói (case-insensitive).
 app.post('/api/create-hero', authMw, async (req, res) => {
+  try {
   const { className, heroName } = req.body || {};
   const name = String(heroName || '').trim();
   if (!G.CLASSES[className]) return res.status(400).json({ error: 'Escolha uma classe.' });
@@ -158,14 +172,19 @@ app.post('/api/create-hero', authMw, async (req, res) => {
   const hero = G.newHero(req.user, className, name);
   await saveHero(req.user, hero);
   res.json({ token: tokenFor(req.user), hero });
+  } catch (e) { console.log('create-hero erro:', e.message); res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); }
 });
 function authMw(req, res, next) { const u = userFromToken(req.headers.authorization?.replace('Bearer ', '')); if (!u) return res.status(401).json({ error: 'Não logado.' }); req.user = u; next(); }
-app.get('/api/hero', authMw, async (req, res) => res.json({ hero: await loadHero(req.user) }));
-app.post('/api/save', authMw, async (req, res) => { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.account = req.user; if (!hero.username) hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); });
+app.get('/api/hero', authMw, async (req, res) => { try { res.json({ hero: await loadHero(req.user) }); } catch (e) { res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); } });
+app.post('/api/save', authMw, async (req, res) => { try { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.account = req.user; if (!hero.username) hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); } });
 app.get('/api/ranking', async (req, res) => res.json({ ranking: await computeRanking() }));
 app.get('/api/health', (req, res) => res.json({ ok: true, db: pool ? 'postgres' : 'memoria', players: online.size, resetAt: serverResetAt }));
 app.get('/api/version', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'); res.json(APP_VERSION); });
 app.get('*', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'); res.sendFile(path.join(__dirname, 'public', 'index.html')); });
+// Erro no servidor NUNCA devolve HTML: o cliente faz r.json() em toda
+// resposta da API — HTML quebrava o login sem mostrar erro nenhum.
+// E um erro numa rota async NUNCA mais derruba o processo inteiro.
+app.use((err, req, res, next) => { console.log('erro:', err && err.message); if (res.headersSent) return next(err); res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); });
 
 async function computeRanking() {
   let heroes = [];
@@ -653,3 +672,7 @@ setInterval(() => {
 }, 1000);
 
 dbInit().then(() => server.listen(PORT, () => console.log('A Torre dos Mil Andares online na porta ' + PORT + ' | banco: ' + (pool ? 'Postgres' : 'memória'))));
+// Se o Neon falhar na inicialização (ex.: banco ainda acordando), o servidor
+// caía para memória e NENHUMA conta do Neon entrava — login sempre 401.
+// Retenta a conexão a cada 60 s até o Postgres voltar.
+setInterval(() => { if (!pool && process.env.DATABASE_URL) { console.log('Tentando reconectar ao Postgres...'); dbInit(); } }, 60000);
