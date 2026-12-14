@@ -70,10 +70,32 @@ async function loadHero(username) {
 }
 async function saveHero(username, hero) {
   hero.title = G.floorTitle(hero.floor);
+  if (!hero.username) hero.username = username;
+  hero.account = username;
+  // BARREIRA DE PROTEÇÃO (vale em todo save: criar herói, save da API,
+  // save do Socket.IO, auto-save de 2 s e comandos ADM): o nome do herói
+  // NUNCA pode passar a ser um nome que já pertence a OUTRA conta.
+  // - Conta sem herói guardado + nome de outra conta -> bloqueia (não cria
+  //   o duplicado). - Herói guardado com outro nome + novo nome de outra
+  //   conta -> bloqueia (não deixa renomear / trocar o herói por cima).
+  // Salvar o progresso do MESMO herói (mesmo nome) continua normal — um
+  // duplicado antigo, se existir no banco, não perde o progresso por isso;
+  // a barreira só impede CRIAR ou TROCAR para um nome já usado por outro.
+  const existing = await loadHero(username);
+  const newName = String(hero.username || '').toLowerCase();
+  const oldName = existing ? String(existing.username || '').toLowerCase() : '';
+  if (newName && (!existing || oldName !== newName)) {
+    const owner = await heroNameOwner(hero.username);
+    if (owner && owner.toLowerCase() !== String(username).toLowerCase()) {
+      console.log('saveHero BLOQUEADO: nome "' + hero.username + '" já é da conta ' + owner + ' (não da conta ' + username + ')');
+      return false;
+    }
+  }
   if (pool) {
     const a = await pool.query('SELECT id FROM accounts WHERE lower(username)=$1', [String(username || '').toLowerCase()]);
     if (a.rows[0]) await pool.query('INSERT INTO heroes(account_id,data) VALUES($1,$2) ON CONFLICT(account_id) DO UPDATE SET data=$2, updated_at=NOW()', [a.rows[0].id, hero]);
   } else mem.heroes.set(username, hero);
+  return true;
 }
 
 // ---------- Auth (REST) ----------
@@ -111,6 +133,16 @@ async function heroNameTaken(name) {
   if (pool) { const r = await pool.query("SELECT data FROM heroes WHERE lower(data->>'username')=$1 LIMIT 1", [low]); return !!r.rows[0]; }
   for (const h of mem.heroes.values()) if (String(h.username || '').toLowerCase() === low) return true;
   return false;
+}
+// BARREIRA DE PROTEÇÃO — nunca dois heróis com o mesmo nome:
+// devolve o LOGIN da conta dona do herói com esse nome (case-insensitive),
+// ou null se o nome está livre. Vale para a conta ADM também.
+async function heroNameOwner(name) {
+  const low = String(name || '').toLowerCase();
+  if (!low) return null;
+  if (pool) { const r = await pool.query("SELECT a.username AS account FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE lower(h.data->>'username')=$1 LIMIT 1", [low]); return r.rows[0]?.account || null; }
+  for (const [acc, h] of mem.heroes) if (String(h.username || '').toLowerCase() === low) return acc;
+  return null;
 }
 // Criar conta: só LOGIN + SENHA + EMAIL. NÃO cria o herói aqui.
 // O cliente volta automaticamente para a tela de login; depois de entrar,
@@ -154,6 +186,11 @@ app.post('/api/login', async (req, res) => {
   const uname = acc.username;
   let hero = await loadHero(uname);
   if (!hero) return res.json({ token: tokenFor(uname), hero: null, needsCharacter: true });
+  // O herói é carregado SEMPRE pela CONTA (nunca pelo nome do herói):
+  // entrar como 'sacola' carrega o herói da conta sacola, e nenhum outro.
+  // Se o registro guardado tiver o campo 'account' com outra conta (resto
+  // de um save antigo cruzado), conserta o campo na hora — sem apagar nada.
+  if (hero.account && String(hero.account).toLowerCase() !== uname.toLowerCase()) { hero.account = uname; await saveHero(uname, hero); }
   res.json({ token: tokenFor(uname), hero });
   } catch (e) { console.log('login erro:', e.message); res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); }
 });
@@ -170,13 +207,32 @@ app.post('/api/create-hero', authMw, async (req, res) => {
   const existing = await loadHero(req.user);
   if (existing) return res.status(400).json({ error: 'Você já tem um herói.' });
   const hero = G.newHero(req.user, className, name);
-  await saveHero(req.user, hero);
+  // A barreira do saveHero é a última checagem: se o nome foi tomado por
+  // outra conta entre a checagem acima e o save (duas telas ao mesmo
+  // tempo), o herói NÃO é criado.
+  if (!await saveHero(req.user, hero)) return res.status(400).json({ error: 'Nome de personagem já existe.' });
   res.json({ token: tokenFor(req.user), hero });
   } catch (e) { console.log('create-hero erro:', e.message); res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); }
 });
 function authMw(req, res, next) { const u = userFromToken(req.headers.authorization?.replace('Bearer ', '')); if (!u) return res.status(401).json({ error: 'Não logado.' }); req.user = u; next(); }
 app.get('/api/hero', authMw, async (req, res) => { try { res.json({ hero: await loadHero(req.user) }); } catch (e) { res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); } });
-app.post('/api/save', authMw, async (req, res) => { try { const hero = req.body?.hero; if (!hero) return res.status(400).json({ error: 'Sem herói.' }); hero.account = req.user; if (!hero.username) hero.username = req.user; await saveHero(req.user, hero); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); } });
+app.post('/api/save', authMw, async (req, res) => {
+  try {
+    const hero = req.body?.hero;
+    if (!hero) return res.status(400).json({ error: 'Sem herói.' });
+    hero.account = req.user;
+    if (!hero.username) hero.username = req.user;
+    // Barreira de nome: o cliente nunca pode salvar por cima do herói
+    // desta conta um herói com o nome de OUTRA conta (ex.: o herói velho
+    // de outra conta que ficou na tela ao trocar de login). Se bloquear,
+    // o cliente recebe o herói certo de volta e o banco não muda.
+    if (!await saveHero(req.user, hero)) {
+      const kept = await loadHero(req.user);
+      return res.status(400).json({ error: 'Esse nome de personagem já existe em outra conta.', hero: kept });
+    }
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'Erro no servidor. Tente de novo.' }); }
+});
 app.get('/api/ranking', async (req, res) => res.json({ ranking: await computeRanking() }));
 app.get('/api/health', (req, res) => res.json({ ok: true, db: pool ? 'postgres' : 'memoria', players: online.size, resetAt: serverResetAt }));
 app.get('/api/version', (req, res) => { res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'); res.json(APP_VERSION); });
@@ -265,16 +321,28 @@ function onlineSock(target) { for (const [id, p] of online) if (p.username.toLow
 // igual ao login da conta — por isso os comandos ADM aceitam os dois.
 async function resolveHero(target) {
   const low = String(target || '').toLowerCase();
+  // Primeiro a CONTA (login) exata, depois o nome do herói: se duas contas
+  // tiverem heróis com o mesmo nome (duplicado antigo), o ADM mandar
+  // "sacola" tem que achar a CONTA sacola — e não o primeiro herói com
+  // aquele nome que aparecer. Vale para jogadores online e no banco.
   for (const p of online.values())
-    if (String(p.hero.username || '').toLowerCase() === low || p.username.toLowerCase() === low)
+    if (p.username.toLowerCase() === low)
+      return { account: p.username, hero: p.hero };
+  for (const p of online.values())
+    if (String(p.hero.username || '').toLowerCase() === low)
       return { account: p.username, hero: p.hero };
   if (pool) {
-    const r = await pool.query("SELECT a.username AS account, h.data FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE lower(h.data->>'username')=$1 OR lower(a.username)=$1 LIMIT 1", [low]);
+    let r = await pool.query('SELECT a.username AS account, h.data FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE lower(a.username)=$1 LIMIT 1', [low]);
+    if (r.rows[0]) return { account: r.rows[0].account, hero: r.rows[0].data };
+    r = await pool.query("SELECT a.username AS account, h.data FROM heroes h JOIN accounts a ON a.id=h.account_id WHERE lower(h.data->>'username')=$1 LIMIT 1", [low]);
     if (r.rows[0]) return { account: r.rows[0].account, hero: r.rows[0].data };
     return null;
   }
   for (const [acc, h] of mem.heroes)
-    if (String(h.username || '').toLowerCase() === low || acc.toLowerCase() === low)
+    if (acc.toLowerCase() === low)
+      return { account: acc, hero: h };
+  for (const [acc, h] of mem.heroes)
+    if (String(h.username || '').toLowerCase() === low)
       return { account: acc, hero: h };
   return null;
 }
@@ -306,7 +374,17 @@ async function banAccount(target) {
 io.on('connection', async (socket) => {
   const username = socket.username;
   let hero = await loadHero(username);
-  if (!hero) { hero = G.newHero(username, 'Guerreiro'); await saveHero(username, hero); }
+  if (!hero) {
+    // NUNCA criar um herói sozinho aqui: antes, uma conta sem herói ganhava
+    // na hora um herói com o NOME DO LOGIN (Guerreiro, Nv 1), sem passar
+    // pela seleção de personagem e sem checar se o nome já existia — e
+    // depois a seleção recusava ("Você já tem um herói"), então o nome
+    // escolhido pelo jogador NUNCA entrava. Conta sem herói vai para a
+    // seleção de personagem (o cliente mostra ela ao receber 'needCharacter').
+    socket.emit('needCharacter');
+    setTimeout(() => { try { socket.disconnect(true); } catch (e) {} }, 100);
+    return;
+  }
   const room = hero.location === 'city' ? 'city' : (hero.location === 'ancestral' ? 'ancestral:' + hero.ancestralFloor : 'tower:' + hero.floor);
   socket.join(room);
   const p = { username, hero, room, x: hero.x || 400, y: hero.y || 300, pvp: false };
@@ -496,7 +574,28 @@ io.on('connection', async (socket) => {
     saveHero(username, hero); socket.emit('hero', hero);
     socket.emit('toast', 'Asa melhorada para o nível ' + (lvl + 1) + '! Bônus maiores.');
   });
-  socket.on('save', async (d) => { if (d.hero) { Object.assign(hero, d.hero, { account: username }); if (!hero.username) hero.username = username; await saveHero(username, hero); } });
+  socket.on('save', async (d) => {
+    if (!d.hero) return;
+    // Barreira de nome ANTES de tocar no herói da sessão: o cliente manda
+    // o objeto inteiro do herói a cada 2 s — se a tela ainda tem o herói
+    // VELHO de outra conta (trocou de login sem sair direito), salvar por
+    // cima trocaria o herói desta conta pelo da outra. Nome de outra conta
+    // é recusado e o cliente recebe de volta o herói certo desta conta.
+    const inName = String(d.hero.username || '').toLowerCase();
+    const stored = await loadHero(username);
+    const stName = stored ? String(stored.username || '').toLowerCase() : '';
+    if (inName && (!stored || inName !== stName)) {
+      const owner = await heroNameOwner(d.hero.username);
+      if (owner && owner.toLowerCase() !== username.toLowerCase()) {
+        socket.emit('toast', 'Esse nome de personagem já existe em outra conta. Seu herói não foi alterado.');
+        if (stored) socket.emit('hero', stored);
+        return;
+      }
+    }
+    Object.assign(hero, d.hero, { account: username });
+    if (!hero.username) hero.username = username;
+    if (!await saveHero(username, hero) && stored) socket.emit('hero', stored);
+  });
   socket.on('buyUpgrade', (d) => {
     const cost = G.upgradeCost(d.kind, d.name, (hero.upgrades[d.name] || hero.skills?.[d.name] || 0));
     if (hero.gold < cost) return socket.emit('toast', 'Ouro insuficiente.');

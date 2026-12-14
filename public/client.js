@@ -452,6 +452,9 @@ document.getElementById('btnCreateHero').onclick=async()=>{
  hero=j.hero;startGame();
 };
 function startGame(){
+ // Nunca entrar no jogo sem herói: se não há herói, a conta cai na
+ // seleção de personagem — e o servidor também não cria herói sozinho.
+ if(!hero||!hero.username){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');return}
  show(); connect(); resize();
  // O loop já roda para sempre (requestAnimationFrame dentro de loop());
  // sem esse guarda, entrar de novo depois de sair criaria um segundo loop.
@@ -498,7 +501,8 @@ function connect(){
  socket.on('levelUp',d=>{toast('🎉 Parabéns, '+d.name+'! ⭐ Level up!')});
  socket.on('died',()=>{toast('Você morreu e voltou para a cidade. Andar salvo para voltar.')});
  socket.on('monsterMove',d=>{const m=monsters.find(x=>x.id===d.id);if(m){const dx=d.x-m.x,dy=d.y-m.y;if(dx||dy){m._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');m._moving=true;m._lastMove=Date.now()}m.x=d.x;m.y=d.y}});
- socket.on('connect_error',()=>{toast('Precisa entrar de novo.')});
+ socket.on('connect_error',(e)=>{if(e&&e.message==='no-hero'){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');toast('Essa conta ainda não tem personagem. Escolha o seu.')}else toast('Precisa entrar de novo.')});
+ socket.on('needCharacter',()=>{try{socket.disconnect()}catch(err){}socket=null;const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');toast('Essa conta ainda não tem personagem. Escolha o seu.')});
 }
 function renderHero(){
  if(!hero)return;
@@ -1899,4 +1903,12 @@ function tokenUser(){try{let b=token.split('.')[0].replace(/-/g,'+').replace(/_/
 // para digitar login e senha de novo — em vez de ficar parado sem erro.
 // Só apaga o token com 401/403 (não autorizado): com erro de rede ou 500
 // o token fica guardado, senão um tropeço do servidor deslogava o jogador.
-if(token){fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(r.status===401||r.status===403){token='';localStorage.removeItem('torre_token');return null}if(!r.ok)return null;return r.json()}).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}
+// E NUNCA entra sozinho com outra conta: se o login salvo ("Salvar login
+// e senha", ex.: sacola) é diferente do dono do token guardado (ex.: a
+// conta normal), NÃO entra automático — fica na tela de login para o
+// jogador entrar com a conta certa. Antes, o jogo entrava sozinho com a
+// conta do token velho e mostrava o personagem da outra conta.
+if(token){let savedUser=null;try{const s=JSON.parse(localStorage.getItem('torre_saved_login')||'null');savedUser=s&&s.user?String(s.user).toLowerCase():null}catch(e){}
+const tokUser=tokenUser();
+if(savedUser&&tokUser&&savedUser!==String(tokUser).toLowerCase()){token='';localStorage.removeItem('torre_token')}
+else fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(r.status===401||r.status===403){token='';localStorage.removeItem('torre_token');return null}if(!r.ok)return null;return r.json()}).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}
