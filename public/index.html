@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>A Torre dos Mil Andares</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script></head><body>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#241a3d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Torre 1000"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="icon" type="image/png" href="/icon-192.png"><title>A Torre dos Mil Andares</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script></head><body>
 <div id="login"><h1>🏰 A Torre dos Mil Andares</h1><p>MMORPG em tempo real — 1000 andares, 5 classes, ascensão e zodíaco.</p>
 <input id="user" placeholder="Usuário" autocomplete="username"><input id="pass" type="password" placeholder="Senha" autocomplete="current-password">
 <div class="classes" id="classes"></div>
@@ -22,6 +22,7 @@
 </div>
 <div id="topright">
 <button id="place" onclick="showFloors()">Andar 1 ▾</button>
+<button id="fsBtn" onclick="toggleFullscreen()" title="Tela cheia">⛶</button>
 <button id="admBtn" onclick="showAdmin()" style="display:none">👑<span>ADM</span></button>
 <button id="menuBtn" onclick="toggleMenu()">☰<span>Menu</span></button>
 </div>

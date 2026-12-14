@@ -107,6 +107,8 @@ function menuItems(){
   {k:'forja',ic:'🔨',lb:'Forja',lock:lockedForge?55:null,lockMsg:'Forja libera no andar 55.'},
   {k:'social',ic:'💬',lb:'Social'},
   {k:'config',ic:'⚙️',lb:'Config'},
+  {k:'fullscreen',ic:'⛶',lb:'Tela cheia'},
+  {k:'instalar',ic:'📲',lb:'Instalar'},
   ...(isAdmin()?[{k:'adm',ic:'👑',lb:'ADM'}]:[]),
  ];
 }
@@ -128,6 +130,8 @@ function menuItem(k){
  else if(k==='forja')showForge();
  else if(k==='social')showSocial();
  else if(k==='config')showConfig();
+ else if(k==='fullscreen')toggleFullscreen();
+ else if(k==='instalar')installApp();
  else if(k==='adm')showAdmin();
 }
 function showMissions(){
@@ -157,6 +161,21 @@ function showPet(){
 function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: use a caixa de chat (Global / Guilda / Privado).</p>`);
+}
+// ===== Tela cheia + instalar (PWA) =====
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
+function toggleFullscreen(){
+ const el=document.documentElement;
+ if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
+ const req=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(req){req.call(el).catch(()=>toast('Tela cheia não liberada neste navegador.'))}
+ else toast('Neste aparelho, use "Instalar" no Menu para abrir sem as barras do navegador.');
+}
+function installApp(){
+ if(deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;return}
+ openPanel('Instalar o jogo',`<p>Para deixar o jogo na tela inicial e abrir em tela cheia:</p><p><b>Android (Chrome):</b> toque nos ⋮ do navegador → <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</p><p><b>iPhone (Safari):</b> toque em Compartilhar → <b>Adicionar à Tela de Início</b>.</p><p>Depois é só abrir o ícone da Torre: ele já abre em tela cheia, sem as barras do navegador.</p><button onclick="toggleFullscreen()">Abrir em tela cheia agora</button>`);
 }
 function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'}</p>`)}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
@@ -222,7 +241,7 @@ function admBan(){const t=admVal('admTarget5');if(!t){toast('Digite o jogador.')
 let admResetArmed=false;
 function admReset(){if(!admResetArmed){admResetArmed=true;const b=document.getElementById('admResetBtn');if(b)b.textContent='CONFIRMAR RESET — todos voltam ao andar 1';toast('Toque de novo para CONFIRMAR o reset.');setTimeout(()=>{admResetArmed=false;const b2=document.getElementById('admResetBtn');if(b2)b2.textContent='Resetar servidor'},5000);return}admResetArmed=false;socket.emit('admin',{cmd:'resetServer',confirm:true});closePanel()}
 
-function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p>`)}
+function showConfig(){openPanel('Config / Publicar online',`<p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Versão Render 1.0 — o save do Muse não vem para cá.</p><div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button></div>`)}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 function sendChat(){const t=document.getElementById('chatIn').value.trim();if(!t||!socket)return;socket.emit('chat',{text:t,channel:document.getElementById('chatCh').value});document.getElementById('chatIn').value=''}
