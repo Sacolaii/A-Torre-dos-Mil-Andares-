@@ -1,9 +1,65 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#241a3d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Torre 1000"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="icon" type="image/png" href="/icon-192.png"><title>A Torre dos Mil Andares</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script></head><body>
-<div id="login"><h1>🏰 A Torre dos Mil Andares</h1><p>MMORPG em tempo real — 1000 andares, 5 classes, ascensão e zodíaco.</p>
-<input id="user" placeholder="Usuário" autocomplete="username"><input id="pass" type="password" placeholder="Senha" autocomplete="current-password">
-<div class="classes" id="classes"></div>
-<div style="display:flex;gap:8px"><button id="btnLogin" style="flex:1">Entrar</button><button id="btnReg" class="gold" style="flex:1">Criar conta</button></div>
-<p id="loginErr" style="color:#ff8080;margin-top:8px"></p><p style="color:#888;font-size:12px;margin-top:10px">O progresso salva no servidor a cada 2 segundos. O save do Muse não vem para cá: aqui começa um herói novo.</p></div>
+<div id="authBg" aria-hidden="true"><div class="moon"></div><div class="stars"></div><div class="castle"></div><div class="crystals"></div></div>
+<div id="authWrap">
+<div id="login" class="auth-panel">
+<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub">🏰 MMORPG em tempo real</span></div>
+<h2 class="auth-title">ACESSO DO HERÓI</h2>
+<label class="fld-label">LOGIN</label>
+<div class="fld"><span class="fld-ic">👤</span><input id="user" placeholder="sacola" autocomplete="username"></div>
+<label class="fld-label">SENHA <button type="button" class="linklike" onclick="togglePass('pass',this)">mostrar senha</button></label>
+<div class="fld"><span class="fld-ic">🔒</span><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="eye" onclick="togglePass('pass',this)" title="Mostrar senha">👁️</button></div>
+<p class="server-line">🟢 Servidor online: <b>Render + Neon</b> (jogo salvo no servidor)</p>
+<label class="save-login"><input type="checkbox" id="saveLogin"> Salvar login e senha</label>
+<button id="btnLogin" class="btn-green">ENTRAR NO JOGO</button>
+<p id="loginErr" class="auth-err"></p>
+<p class="auth-links">Esqueceu a senha? <a href="#" onclick="forgotPass();return false">Clique aqui</a><br>Novo por aqui? <a href="#" onclick="showAuthView('register');return false">Criar conta</a></p>
+<p class="auth-note">O progresso salva no servidor a cada 2 segundos. O save do Muse não vem para cá: aqui começa um herói novo.</p>
+</div>
+
+<div id="register" class="auth-panel" style="display:none">
+<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub">🏰 MMORPG em tempo real</span></div>
+<h2 class="auth-title">CRIAÇÃO DE CONTA</h2>
+<label class="fld-label">USUÁRIO (LOGIN)</label>
+<div class="fld"><span class="fld-ic">👤</span><input id="regUser" placeholder="Escolha seu login (ex: Aris01)" autocomplete="username"></div>
+<label class="fld-label">EMAIL <span class="opt">(opcional)</span></label>
+<div class="fld"><span class="fld-ic">✉️</span><input id="regEmail" type="email" placeholder="seu.email@exemplo.com" autocomplete="email"></div>
+<label class="fld-label">SENHA <button type="button" class="linklike" onclick="togglePass('regPass',this)">mostrar senha</button></label>
+<div class="fld"><span class="fld-ic">🔒</span><input id="regPass" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass',this)" title="Mostrar senha">👁️</button></div>
+<label class="fld-label">CONFIRMAR SENHA <button type="button" class="linklike" onclick="togglePass('regPass2',this)">mostrar senha</button></label>
+<div class="fld"><span class="fld-ic">🔒</span><input id="regPass2" type="password" placeholder="Repita a senha" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass2',this)" title="Mostrar senha">👁️</button></div>
+<button id="btnToChar" class="btn-green">CRIAR CONTA</button>
+<p id="regErr" class="auth-err"></p>
+<p class="auth-links">Já possui uma conta? <a href="#" onclick="showAuthView('login');return false">Clique aqui para fazer Login</a></p>
+</div>
+
+<div id="charselect" class="char-panel" style="display:none">
+<div class="char-title">✦ Escolha seu personagem ✦</div>
+<div class="char-wrap">
+<div class="char-list" id="charList"></div>
+<div class="char-preview"><canvas id="charCanvas" width="360" height="360"></canvas><div class="char-platform"></div></div>
+<div class="char-stats" id="charStats"></div>
+</div>
+<div class="char-bottom">
+<button class="ghost" onclick="showAuthView('register')">← Voltar</button>
+<input id="heroName" placeholder="Nome" maxlength="20">
+<button id="btnCreateHero" class="btn-gold">Criar</button>
+</div>
+<p id="charErr" class="auth-err"></p>
+</div>
+
+<div id="updatesPanel" class="updates-panel">
+<div class="updates-head">📰 ATUALIZAÇÕES <button class="ghost" onclick="toggleUpdates()" title="Fechar">✕</button></div>
+<ul>
+<li><b>AJUSTE:</b> Telas de login, criação de conta e escolha de personagem refeitas no estilo do castelo noturno.</li>
+<li><b>NOVO:</b> Sprite do Guerreiro do Magno, com andar, ataque e morte nas 4 direções.</li>
+<li><b>CIDADE:</b> Cidade aberta, sem labirinto, com grama, árvores e cerca.</li>
+<li><b>MAPA:</b> Torre escura que clareia para sempre onde o herói passa.</li>
+</ul>
+<div class="updates-social"><button onclick="toast('WhatsApp: fale com o ADM (sacola) no jogo.')" title="WhatsApp">💬</button><button onclick="toast('Discord em breve.')" title="Discord">🎮</button><button onclick="toast('Site oficial: a-torre-dos-mil-andares-1.onrender.com')" title="Site">🌐</button></div>
+</div>
+<button id="updatesFab" onclick="toggleUpdates()" title="Atualizações">📰</button>
+<div class="lang-sel">🇧🇷 PT ▾</div>
+</div>
 <div id="game">
 <div id="toprow">
 <div id="hud">

@@ -87,7 +87,7 @@ async function findAccount(username) {
 }
 app.post('/api/register', async (req, res) => {
   const { username, password, className } = req.body || {};
-  if (!username || !password || password.length < 4) return res.status(400).json({ error: 'Usuário e senha (mín. 4) obrigatórios.' });
+  if (!username || !password || password.length < 8) return res.status(400).json({ error: 'Usuário e senha (mín. 8) obrigatórios.' });
   if (banned.has(String(username).toLowerCase())) return res.status(403).json({ error: 'Essa conta está banida.' });
   if (!G.CLASSES[className]) return res.status(400).json({ error: 'Classe inválida.' });
   if (await findAccount(username)) return res.status(400).json({ error: 'Esse usuário já existe.' });

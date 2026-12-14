@@ -64,17 +64,125 @@ function drawNatureFence(x,y,w){const im=tileImgs.natureFence;if(!im)return fals
 // (O lago e a cachoeira foram removidos da cidade a pedido do Magno.)
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2600)}
-function show(id){document.getElementById('login').style.display='none';document.getElementById('game').style.display='flex'}
-document.getElementById('classes').innerHTML=Object.keys(CLASSES).map(c=>`<button onclick="selCls('${c}',this)">${CLASSES[c].e} ${c}</button>`).join('');
-function selCls(c,b){cls=c;document.querySelectorAll('#classes button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel')}
-async function auth(mode){
+function show(){const aw=document.getElementById('authWrap');if(aw)aw.style.display='none';document.getElementById('game').style.display='flex'}
+// ===== Telas de acesso: login / criar conta / escolher personagem =====
+// Estilo das referências do Magno: castelo noturno, painel dourado.
+// Fluxo: login entra direto (herói já existe) · criar conta vai para a
+// seleção de personagem, onde escolhe a classe e o nome do herói.
+const CLASS_STATS={
+ Guerreiro:{weapons:'Espada · Machado · Escudo · corpo a corpo',atk:72,def:96,vida:88,mana:28,vel:52,alc:22,basic:'Golpe Pesado',basicDesc:'Golpe · Recarga 0.6s'},
+ Arqueiro:{weapons:'Arco · Flecha · longo alcance',atk:84,def:42,vida:58,mana:48,vel:78,alc:92,basic:'Flecha Dupla',basicDesc:'Flecha · Recarga 0.5s'},
+ Mago:{weapons:'Cajado · Grimório · magia',atk:95,def:28,vida:48,mana:96,vel:45,alc:85,basic:'Bola de Fogo',basicDesc:'Magia · Recarga 0.8s'},
+ Assassino:{weapons:'Adagas · corpo a corpo · furtivo',atk:88,def:34,vida:55,mana:55,vel:96,alc:30,basic:'Apunhalada',basicDesc:'Golpe · Recarga 0.4s'},
+ 'Guardião':{weapons:'Relíquia · Escudo Sagrado · defesa',atk:58,def:98,vida:95,mana:62,vel:42,alc:35,basic:'Proteção Divina',basicDesc:'Escudo · Recarga 1.0s'},
+};
+let selClass='Guerreiro', regPending=null;
+function showAuthView(v){
+ const aw=document.getElementById('authWrap');if(aw)aw.style.display='flex';
+ document.getElementById('game').style.display='none';
+ for(const id of ['login','register','charselect'])document.getElementById(id).style.display=id===v?'block':'none';
+ if(v==='charselect')renderCharSelect();
+}
+function toggleUpdates(){document.getElementById('updatesPanel').classList.toggle('open')}
+function togglePass(id,btn){
+ const i=document.getElementById(id);if(!i)return;
+ i.type=i.type==='password'?'text':'password';
+ if(btn)btn.textContent=i.type==='password'?'👁️':'🙈';
+}
+function forgotPass(){toast('Recuperação de senha ainda não disponível — fale com o ADM (sacola) no jogo.')}
+function loadSavedLogin(){
+ try{const s=JSON.parse(localStorage.getItem('torre_saved_login')||'null');
+  if(s&&s.user){document.getElementById('user').value=s.user;document.getElementById('pass').value=s.pass||'';document.getElementById('saveLogin').checked=true}
+ }catch(e){}
+}
+loadSavedLogin();
+function saveLoginPref(u,p){
+ try{
+  if(document.getElementById('saveLogin').checked)localStorage.setItem('torre_saved_login',JSON.stringify({user:u,pass:p}));
+  else localStorage.removeItem('torre_saved_login');
+ }catch(e){}
+}
+async function authLogin(){
  const u=document.getElementById('user').value.trim(),p=document.getElementById('pass').value;
- const r=await fetch('/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p,className:cls})});
- const j=await r.json(); if(!r.ok){document.getElementById('loginErr').textContent=j.error||'Erro';return}
+ const err=document.getElementById('loginErr');err.textContent='';
+ if(!u||!p){err.textContent='Digite login e senha.';return}
+ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+ const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao entrar.';return}
+ saveLoginPref(u,p);
  token=j.token;localStorage.setItem('torre_token',token);hero=j.hero;startGame();
 }
-document.getElementById('btnLogin').onclick=()=>auth('login');
-document.getElementById('btnReg').onclick=()=>auth('register');
+document.getElementById('btnLogin').onclick=authLogin;
+document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')authLogin()});
+document.getElementById('btnToChar').onclick=()=>{
+ const u=document.getElementById('regUser').value.trim(),
+       em=document.getElementById('regEmail').value.trim(),
+       p=document.getElementById('regPass').value,
+       p2=document.getElementById('regPass2').value;
+ const err=document.getElementById('regErr');err.textContent='';
+ if(!u){err.textContent='Escolha um login.';return}
+ if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent='Email inválido.';return}
+ if(p.length<8){err.textContent='A senha precisa de no mínimo 8 caracteres.';return}
+ if(p!==p2){err.textContent='As senhas não são iguais.';return}
+ regPending={username:u,email:em,password:p};
+ document.getElementById('heroName').value=u;
+ showAuthView('charselect');
+};
+function renderCharSelect(){
+ const list=document.getElementById('charList');
+ list.innerHTML=Object.keys(CLASSES).map(c=>`<button class="char-item${c===selClass?' sel':''}" onclick="selCharClass('${c}')"><span class="ci">${CLASSES[c].e}</span><span><b>${c}</b><small>Novo personagem</small></span></button>`).join('');
+ const st=CLASS_STATS[selClass];
+ document.getElementById('charStats').innerHTML=`
+  <h3><span class="cls-ic">✦</span> ${selClass}</h3>
+  <div class="char-weapons">${st.weapons}</div>
+  ${[['⚔️ Ataque',st.atk,'#f97316'],['🛡️ Defesa',st.def,'#38bdf8'],['❤️ Vida',st.vida,'#ef4444'],['💧 Mana',st.mana,'#3b82f6'],['⚡ Velocidade',st.vel,'#a855f7'],['⭐ Alcance',st.alc,'#facc15']].map(([n,v,c])=>`<div class="stat-row"><span>${n}</span><span class="st-bar"><i style="width:${v}%;background:${c}"></i></span></div>`).join('')}
+  <div class="char-atk"><h4>Ataque básico</h4><div class="atk-line"><span class="atk-ic">🗡️</span><span><b>${st.basic}</b><small>${st.basicDesc}</small></span></div></div>`;
+ drawCharPreview();
+}
+function selCharClass(c){selClass=c;renderCharSelect()}
+function drawCharPreview(){
+ const cvs=document.getElementById('charCanvas');if(!cvs)return;
+ const c2=cvs.getContext('2d');c2.clearRect(0,0,cvs.width,cvs.height);
+ const cx=cvs.width/2, cy=cvs.height/2+40;
+ // plataforma de luz azul
+ c2.save();c2.strokeStyle='rgba(125,180,255,.9)';c2.lineWidth=5;c2.shadowColor='#508cff';c2.shadowBlur=24;
+ c2.beginPath();c2.ellipse(cx,cy+86,120,22,0,0,7);c2.stroke();c2.restore();
+ if(selClass==='Guerreiro'&&guerreiroReady){
+   // frame parado da folha do Magno (linha 2 = direita parado, coluna 0)
+   c2.imageSmoothingEnabled=false;
+   c2.drawImage(guerreiroImg,0,2*G_ATLAS.cellH,G_ATLAS.cellW,G_ATLAS.cellH,cx-85,cy-150,170,140);
+   return;
+ }
+ // outras classes: figura em canvas ampliada, mesma cara do jogo
+ const s=3.4, C=CLASSES[selClass];
+ c2.save();c2.translate(cx,cy);c2.scale(s,s);
+ c2.fillStyle='rgba(0,0,0,.45)';c2.beginPath();c2.ellipse(0,15,14,4.5,0,0,7);c2.fill();
+ const cape={Guerreiro:'#7f1d1d',Arqueiro:'#14532d',Mago:'#4c1d95',Assassino:'#111827','Guardião':'#a16207'}[selClass]||'#7f1d1d';
+ c2.fillStyle=cape;c2.beginPath();c2.moveTo(-8,-8);c2.lineTo(8,-8);c2.lineTo(11,10);c2.lineTo(-11,10);c2.closePath();c2.fill();
+ c2.fillStyle=C.c;rr2(c2,-9,-10,18,20,6);c2.fill();
+ c2.fillStyle='#ffd700';c2.beginPath();c2.arc(0,-1,3.2,0,7);c2.fill();
+ c2.fillStyle='#f2c89b';c2.beginPath();c2.arc(0,-16,8,0,7);c2.fill();
+ if(selClass==='Arqueiro'){c2.fillStyle='#166534';c2.beginPath();c2.moveTo(-9,-18);c2.lineTo(0,-30);c2.lineTo(9,-18);c2.closePath();c2.fill()}
+ else if(selClass==='Mago'){c2.fillStyle='#6d28d9';c2.beginPath();c2.moveTo(-10,-18);c2.lineTo(0,-34);c2.lineTo(10,-18);c2.closePath();c2.fill();c2.strokeStyle='#78350f';c2.lineWidth=3;c2.beginPath();c2.moveTo(-13,10);c2.lineTo(-18,-18);c2.stroke();c2.fillStyle='#a855f7';c2.beginPath();c2.arc(-18,-20,4.5,0,7);c2.fill()}
+ else if(selClass==='Assassino'){c2.fillStyle='#1f2937';c2.fillRect(-8,-24,16,7);c2.strokeStyle='#d1d5db';c2.lineWidth=2.5;c2.beginPath();c2.moveTo(13,2);c2.lineTo(20,-10);c2.stroke()}
+ else if(selClass==='Guardião'){c2.fillStyle='#facc15';c2.beginPath();c2.arc(0,-17,8.5,Math.PI,0);c2.fill();c2.fillStyle='#fff';c2.beginPath();c2.arc(0,-26,2.5,0,7);c2.fill()}
+ else{c2.fillStyle='#9ca3af';c2.beginPath();c2.arc(0,-17,8.5,Math.PI,0);c2.fill()}
+ if(selClass==='Arqueiro'){c2.strokeStyle='#92400e';c2.lineWidth=2.5;c2.beginPath();c2.arc(14,-6,10,-1.2,1.2);c2.stroke()}
+ if(selClass==='Guardião'){c2.fillStyle='#facc15';c2.beginPath();c2.arc(14,-2,5,0,7);c2.fill()}
+ c2.restore();
+}
+function rr2(c2,x,y,w,h,r){c2.beginPath();c2.moveTo(x+r,y);c2.arcTo(x+w,y,x+w,y+h,r);c2.arcTo(x+w,y+h,x,y+h,r);c2.arcTo(x,y+h,x,y,r);c2.arcTo(x,y,x+w,y,r);c2.closePath()}
+document.getElementById('btnCreateHero').onclick=async()=>{
+ if(!regPending){showAuthView('register');return}
+ const name=document.getElementById('heroName').value.trim();
+ const err=document.getElementById('charErr');err.textContent='';
+ if(!name){err.textContent='Digite o nome do herói.';return}
+ const username=name; // o nome do herói é o login da conta
+ const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:regPending.password,className:selClass,email:regPending.email||undefined})});
+ const j=await r.json(); if(!r.ok){err.textContent=j.error||'Erro ao criar a conta.';return}
+ regPending=null;
+ saveLoginPref(username,document.getElementById('regPass').value);
+ token=j.token;localStorage.setItem('torre_token',token);hero=j.hero;startGame();
+};
 function startGame(){
  show(); connect(); resize();
  // O loop já roda para sempre (requestAnimationFrame dentro de loop());
@@ -95,8 +203,7 @@ function logout(){
    hero=null; players={}; monsters=[]; chests=[]; unread=0; updateChatBadge();
    const p=document.getElementById('pass'); if(p)p.value='';
    const e=document.getElementById('loginErr'); if(e)e.textContent='';
-   document.getElementById('game').style.display='none';
-   document.getElementById('login').style.display='block';
+   showAuthView('login');
  };
  if(socket&&hero){try{socket.emit('save',{hero})}catch(e){}}
  // Dá um tempinho para o save chegar ao servidor antes de desconectar.
