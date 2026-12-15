@@ -103,42 +103,43 @@ function wingUpCost(lvl){return Math.floor(1000*Math.pow(1.5,(lvl||1)-1))}
 // raios azuis, Eterna = penas rosa/roxas. O mesmo desenho aparece no
 // painel (SVG) e nas costas do herói (canvas, drawWingShapes).
 function wingSVG(w){
+  // Desenho de cada asa no painel: penas/veias/brilhos separados, borda
+  // luminosa e orb central — cada modelo tem formato e cores próprios.
   const c=w.color||'#fff', c2=w.color2||'#888';
-  const open='<svg viewBox="0 0 120 84" width="84" height="59" xmlns="http://www.w3.org/2000/svg">';
-  const orb=`<circle cx="60" cy="46" r="7" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="3" fill="#fff"/>`;
+  const open='<svg viewBox="0 0 120 84" width="84" height="59" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="wg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".55"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="60" cy="44" rx="52" ry="36" fill="url(#wg)"/>';
+  const orb=`<circle cx="60" cy="46" r="8" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="3.5" fill="#fff"/><circle cx="58" cy="44" r="1.2" fill="#fff"/>`;
   let one='';
   switch(w.shape||'feather'){
-    case 'butterfly': // borboleta azul clara: 2 lóbulos redondos por lado
-      one=`<ellipse cx="38" cy="26" rx="20" ry="16" fill="${c}" opacity=".85" stroke="#7dd3fc" stroke-width="1.5"/><ellipse cx="40" cy="56" rx="14" ry="11" fill="${c}" opacity=".7" stroke="#7dd3fc" stroke-width="1.5"/><ellipse cx="38" cy="26" rx="9" ry="7" fill="#fff" opacity=".45"/><path d="M56 30 L40 28 M56 52 L42 52" stroke="#38bdf8" stroke-width="1.5" fill="none"/>`;
+    case 'butterfly': // borboleta azul clara: 2 lóbulos + veias + manchas
+      one=`<ellipse cx="38" cy="24" rx="21" ry="17" fill="${c}" opacity=".92" stroke="#7dd3fc" stroke-width="1.5"/><ellipse cx="40" cy="57" rx="15" ry="12" fill="${c}" opacity=".8" stroke="#7dd3fc" stroke-width="1.5"/><ellipse cx="36" cy="22" rx="10" ry="8" fill="#fff" opacity=".5"/><ellipse cx="38" cy="24" rx="5" ry="4" fill="#0ea5e9" opacity=".55"/><path d="M58 32 L38 26 M58 46 L40 50 M58 58 L42 56" stroke="#0284c7" stroke-width="1.2" fill="none"/><circle cx="30" cy="30" r="1.6" fill="#fff"/><circle cx="44" cy="20" r="1.2" fill="#fff"/>`;
       break;
-    case 'spiky': // espinhos vermelhos / demoníacos
-      one=`<path d="M58 48 L22 12 L34 34 L16 30 L30 48 L12 52 L34 58 L26 72 L44 60 L52 74 L58 56 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 48 L30 26 L40 44" stroke="${c2}" stroke-width="1.5" fill="none"/>`;
+    case 'spiky': // espinhos vermelhos / demoníacos: 5 pontas + nervuras
+      one=`<path d="M58 48 L20 8 L32 32 L12 26 L28 46 L8 50 L32 58 L22 74 L42 60 L50 76 L58 56 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 48 L28 22 L40 44 M58 48 L20 44" stroke="${c2}" stroke-width="1.4" fill="none"/><path d="M58 48 L46 30" stroke="#fca5a5" stroke-width="1" fill="none"/><circle cx="26" cy="20" r="1.5" fill="#fff" opacity=".7"/>`;
       break;
-    case 'flame': // chamas laranja/vermelhas
-      one=`<path d="M56 52 C30 44 22 28 34 14 C38 24 44 26 44 16 C54 26 58 34 58 52 Z" fill="${c}" stroke="${c2}" stroke-width="1.5"/><path d="M56 52 C40 46 36 34 44 26 C48 34 52 40 56 52 Z" fill="#fde68a"/>`;
+    case 'flame': // chamas: 3 línguas de fogo em camadas
+      one=`<path d="M56 54 C28 46 18 26 32 10 C37 22 43 24 43 12 C54 24 60 34 60 54 Z" fill="${c}" stroke="${c2}" stroke-width="1.5"/><path d="M56 54 C38 48 32 32 42 22 C47 32 52 40 56 54 Z" fill="#fde68a"/><path d="M56 54 C46 50 44 40 50 34 C53 42 55 48 56 54 Z" fill="#fff"/><circle cx="38" cy="20" r="1.5" fill="#fdba74"/>`;
       break;
-    case 'dragon': // dragão: membrana de morcego verde, larga
-      one=`<path d="M58 50 L20 18 L34 36 L28 52 L42 46 L46 62 L56 54 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 50 L36 34 M58 50 L44 48" stroke="${c2}" stroke-width="1.2"/>`;
+    case 'dragon': // dragão: membrana de morcego larga + dedos + garras
+      one=`<path d="M58 50 L18 14 L32 34 L24 52 L40 46 L44 64 L56 54 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 50 L34 32 M58 50 L44 48 M58 50 L28 46" stroke="${c2}" stroke-width="1.2"/><path d="M18 14 L14 10 M24 52 L20 56" stroke="${c2}" stroke-width="1.6"/><ellipse cx="40" cy="38" rx="6" ry="4" fill="#fff" opacity=".25"/>`;
       break;
     case 'shadow': // sombria: asa estreita e pontuda, varrida para trás
-      one=`<path d="M58 52 L16 10 L30 34 L24 56 L40 44 L38 68 L50 52 L58 58 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 52 L32 30 M58 52 L40 48" stroke="${c2}" stroke-width="1.2"/>`;
+      one=`<path d="M58 52 L14 6 L28 32 L20 56 L38 44 L34 70 L48 52 L58 58 Z" fill="${c}" stroke="${c2}" stroke-width="2" stroke-linejoin="round"/><path d="M58 52 L30 28 M58 52 L40 48" stroke="${c2}" stroke-width="1.2"/><circle cx="24" cy="18" r="1.4" fill="#e9d5ff"/><path d="M58 52 L46 34" stroke="#d8b4fe" stroke-width="1" fill="none"/>`;
       break;
     case 'celestial': // penas radiantes longas, douradas/brancas
-      one=`<ellipse cx="34" cy="30" rx="7" ry="24" fill="${c}" stroke="#fde68a" stroke-width="1" transform="rotate(28 34 30)"/><ellipse cx="44" cy="34" rx="6" ry="20" fill="${c2}" transform="rotate(14 44 34)"/><ellipse cx="52" cy="40" rx="5" ry="15" fill="#fff" opacity=".9"/><circle cx="60" cy="46" r="5" fill="#fde68a"/>`;
+      one=`<ellipse cx="32" cy="28" rx="7" ry="26" fill="${c}" stroke="#fde68a" stroke-width="1" transform="rotate(30 32 28)"/><ellipse cx="43" cy="33" rx="6" ry="21" fill="${c2}" transform="rotate(15 43 33)"/><ellipse cx="52" cy="39" rx="5" ry="16" fill="#fff" opacity=".95"/><path d="M32 6 L34 46 M43 14 L44 50" stroke="#f59e0b" stroke-width="1"/><circle cx="60" cy="46" r="5" fill="#fde68a"/><circle cx="34" cy="14" r="1.4" fill="#fff"/>`;
       break;
     case 'angel': // anjo: penas brancas grandes com borda dourada
-      one=`<ellipse cx="36" cy="30" rx="10" ry="22" fill="${c}" stroke="#facc15" stroke-width="1.5" transform="rotate(24 36 30)"/><ellipse cx="46" cy="36" rx="8" ry="17" fill="#fff" stroke="#facc15" transform="rotate(12 46 36)"/><ellipse cx="53" cy="42" rx="6" ry="12" fill="#fff" opacity=".9"/>`;
+      one=`<ellipse cx="35" cy="28" rx="11" ry="24" fill="${c}" stroke="#facc15" stroke-width="1.5" transform="rotate(26 35 28)"/><ellipse cx="46" cy="35" rx="8" ry="18" fill="#fff" stroke="#facc15" transform="rotate(13 46 35)"/><ellipse cx="53" cy="41" rx="6" ry="13" fill="#fff" opacity=".95"/><path d="M35 8 L37 48 M46 18 L47 50" stroke="#facc15" stroke-width="1"/><circle cx="40" cy="16" r="1.5" fill="#fff"/>`;
       break;
     case 'storm': // raios azuis em zigue-zague
-      one=`<path d="M58 52 L30 20 L42 22 L34 6 L56 30 L46 32 L58 52 Z" fill="${c}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M58 52 L44 30 L52 32" stroke="#e0f2fe" stroke-width="1.5" fill="none"/>`;
+      one=`<path d="M58 52 L28 18 L42 20 L32 4 L56 30 L44 32 L58 52 Z" fill="${c}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M58 52 L42 28 L52 32" stroke="#e0f2fe" stroke-width="1.5" fill="none"/><circle cx="38" cy="12" r="1.6" fill="#fff"/><circle cx="48" cy="24" r="1.2" fill="#bae6fd"/>`;
       break;
-    case 'eternal': // penas longas rosa/roxas em camadas
-      one=`<ellipse cx="34" cy="30" rx="7" ry="24" fill="${c}" stroke="${c2}" stroke-width="1" transform="rotate(28 34 30)"/><ellipse cx="44" cy="34" rx="6" ry="20" fill="${c2}" transform="rotate(14 44 34)"/><ellipse cx="52" cy="40" rx="5" ry="15" fill="#f0abfc" opacity=".9"/>`;
+    case 'eternal': // penas longas rosa/roxas em camadas + brilho
+      one=`<ellipse cx="32" cy="28" rx="7" ry="26" fill="${c}" stroke="${c2}" stroke-width="1" transform="rotate(30 32 28)"/><ellipse cx="43" cy="33" rx="6" ry="21" fill="${c2}" transform="rotate(15 43 33)"/><ellipse cx="52" cy="39" rx="5" ry="16" fill="#f0abfc" opacity=".95"/><path d="M32 6 L34 46 M43 14 L44 50" stroke="${c2}" stroke-width="1"/><circle cx="60" cy="46" r="4" fill="#fdf4ff"/><circle cx="36" cy="12" r="1.4" fill="#fff"/>`;
       break;
     default: // feather: penas douradas em leque, como a Asa do Céu do print
-      one=`<ellipse cx="36" cy="28" rx="9" ry="20" fill="${c}" stroke="#f59e0b" stroke-width="1" transform="rotate(30 36 28)"/><ellipse cx="46" cy="32" rx="8" ry="17" fill="${c}" stroke="#f59e0b" transform="rotate(14 46 32)"/><ellipse cx="53" cy="38" rx="6" ry="13" fill="#fff" opacity=".85"/><path d="M36 12 L38 44 M46 18 L47 46" stroke="#f59e0b" stroke-width="1"/>`;
+      one=`<ellipse cx="34" cy="26" rx="9" ry="22" fill="${c}" stroke="#f59e0b" stroke-width="1" transform="rotate(32 34 26)"/><ellipse cx="45" cy="31" rx="8" ry="18" fill="${c}" stroke="#f59e0b" transform="rotate(15 45 31)"/><ellipse cx="53" cy="37" rx="6" ry="14" fill="#fff" opacity=".9"/><ellipse cx="26" cy="34" rx="5" ry="12" fill="${c}" opacity=".8" transform="rotate(48 26 34)"/><path d="M34 8 L36 44 M45 15 L46 46 M26 22 L28 42" stroke="#f59e0b" stroke-width="1"/><circle cx="38" cy="14" r="1.5" fill="#fff"/>`;
   }
-  // espelho: desenha o mesmo lado virado (scale -1 em torno de x=60)
   const other=`<g transform="translate(120,0) scale(-1,1)">${one}</g>`;
   return open+one+other+orb+'</svg>';
 }
@@ -1331,6 +1332,9 @@ function drawHeroBackOrSide(className,C,dir){
   ctx.fillStyle='#1f2937';rr(-8,10,6,4,2);ctx.fill();rr(2,10,6,4,2);ctx.fill();
   // cabeça de perfil: rosto, nariz e um olho só
   ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,7.5,0,7);ctx.fill();
+  // orelha de perfil + luz de cima no cabelo
+  ctx.fillStyle='#eab676';ctx.beginPath();ctx.arc(-4,-16,2,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(-1,-22,4,1.6,0,0,7);ctx.fill();
   ctx.beginPath();ctx.moveTo(6,-17);ctx.lineTo(10,-14);ctx.lineTo(6,-13);ctx.closePath();ctx.fill();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(2.5,-17,1.9,0,7);ctx.fill();
   ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(3,-17,1,0,7);ctx.fill();
@@ -1359,51 +1363,67 @@ function drawHeroBackOrSide(className,C,dir){
 // (wingSVG), só que em canvas: cada asa tem o seu formato e as suas cores.
 // w = objeto da asa (WINGS); aceita também só a cor, por compatibilidade.
 function drawWingShapes(w,dir){
+  // Asa EQUIPADA nas costas do herói — o MESMO desenho do painel (wingSVG),
+  // só que em canvas: cada asa tem o seu formato e as suas cores, com penas
+  // separadas, veias, brilho na borda e luz vindo de cima (top-down).
   const wing=(typeof w==='object'&&w)?w:{color:w||'#fff',color2:'#888',shape:'feather'};
   const color=wing.color, c2=wing.color2||'#888', shape=wing.shape||'feather';
-  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=8+Math.sin(Date.now()/300)*4;
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=10+Math.sin(Date.now()/300)*4;
   const flap=Math.sin(Date.now()/220)*2.5;
   const spread=dir==='up'?1.2:1;
-  // Um lado da asa (esquerda); o outro é espelhado com scale(-1,1).
   function oneSide(sgn){
     ctx.save();ctx.translate(sgn*9,-8);ctx.rotate(sgn*0.45+sgn*flap*0.02);
     ctx.fillStyle=color;ctx.strokeStyle=c2;ctx.lineWidth=1.2;
-    if(shape==='butterfly'){ // borboleta azul clara: lóbulos redondos
-      ctx.globalAlpha=.9;ctx.beginPath();ctx.ellipse(-sgn*4,-8,13,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
+    if(shape==='butterfly'){ // borboleta: lóbulos + veias + manchas claras
+      ctx.globalAlpha=.92;ctx.beginPath();ctx.ellipse(-sgn*4,-9,13,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.ellipse(-sgn*3,3,9,7,sgn*0.2,0,7);ctx.fill();ctx.stroke();
-      ctx.globalAlpha=.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*4,-8,6,4,sgn*0.3,0,7);ctx.fill();
-    }else if(shape==='spiky'){ // espinhos vermelhos
+      ctx.globalAlpha=.55;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*4,-9,6,4,sgn*0.3,0,7);ctx.fill();
+      ctx.globalAlpha=.8;ctx.fillStyle='#0ea5e9';ctx.beginPath();ctx.ellipse(-sgn*5,-9,3,2.5,sgn*0.3,0,7);ctx.fill();
+      ctx.globalAlpha=.8;ctx.strokeStyle='#0284c7';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-sgn*1,-6);ctx.lineTo(-sgn*10,-10);ctx.moveTo(-sgn*1,0);ctx.lineTo(-sgn*9,4);ctx.stroke();
+    }else if(shape==='spiky'){ // espinhos: 5 pontas + nervuras + ponta clara
       ctx.globalAlpha=.95;ctx.beginPath();
-      ctx.moveTo(0,6);ctx.lineTo(-sgn*16,-12);ctx.lineTo(-sgn*8,-2);ctx.lineTo(-sgn*18,-4);ctx.lineTo(-sgn*8,2);ctx.lineTo(-sgn*12,10);ctx.lineTo(-sgn*2,6);ctx.closePath();ctx.fill();ctx.stroke();
-    }else if(shape==='flame'){ // chamas
+      ctx.moveTo(0,6);ctx.lineTo(-sgn*16,-14);ctx.lineTo(-sgn*8,-2);ctx.lineTo(-sgn*18,-4);ctx.lineTo(-sgn*8,2);ctx.lineTo(-sgn*12,10);ctx.lineTo(-sgn*2,6);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.globalAlpha=.7;ctx.strokeStyle='#fca5a5';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-sgn*2,2);ctx.lineTo(-sgn*10,-8);ctx.stroke();
+      ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-sgn*13,-10,1.2,0,7);ctx.fill();
+    }else if(shape==='flame'){ // chamas: 3 línguas em camadas
       ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(0,6);
       ctx.bezierCurveTo(-sgn*14,0,-sgn*12,-14,-sgn*6,-10);ctx.bezierCurveTo(-sgn*8,-4,-sgn*4,-2,0,-8);
       ctx.bezierCurveTo(-sgn*2,-2,0,0,0,6);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.globalAlpha=.8;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(-sgn*4,0,4,6,sgn*0.3,0,7);ctx.fill();
-    }else if(shape==='dragon'){ // dragão: membrana de morcego larga
+      ctx.globalAlpha=.85;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(-sgn*4,0,4,6,sgn*0.3,0,7);ctx.fill();
+      ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*4,2,2,3,sgn*0.3,0,7);ctx.fill();
+    }else if(shape==='dragon'){ // dragão: membrana larga + dedos + garra
       ctx.globalAlpha=.92;ctx.beginPath();
       ctx.moveTo(0,4);ctx.lineTo(-sgn*17,-10);ctx.lineTo(-sgn*10,0);ctx.lineTo(-sgn*14,6);ctx.lineTo(-sgn*6,4);ctx.lineTo(-sgn*8,12);ctx.lineTo(0,8);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.globalAlpha=.5;ctx.strokeStyle=c2;ctx.beginPath();ctx.moveTo(-sgn*2,2);ctx.lineTo(-sgn*12,-6);ctx.moveTo(-sgn*2,4);ctx.lineTo(-sgn*10,4);ctx.stroke();
-    }else if(shape==='shadow'){ // sombria: asa estreita e pontuda
+      ctx.globalAlpha=.5;ctx.strokeStyle=c2;ctx.beginPath();ctx.moveTo(-sgn*2,2);ctx.lineTo(-sgn*12,-6);ctx.moveTo(-sgn*2,4);ctx.lineTo(-sgn*10,4);ctx.moveTo(-sgn*2,6);ctx.lineTo(-sgn*7,10);ctx.stroke();
+      ctx.globalAlpha=.8;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*9,-2,4,2.5,sgn*0.2,0,7);ctx.fill();
+    }else if(shape==='shadow'){ // sombria: estreita, pontuda, com brilho roxo
       ctx.globalAlpha=.92;ctx.beginPath();
       ctx.moveTo(0,6);ctx.lineTo(-sgn*18,-14);ctx.lineTo(-sgn*10,-2);ctx.lineTo(-sgn*14,8);ctx.lineTo(-sgn*6,4);ctx.lineTo(-sgn*8,14);ctx.lineTo(0,8);ctx.closePath();ctx.fill();ctx.stroke();
-    }else if(shape==='storm'){ // raios em zigue-zague
+      ctx.globalAlpha=.8;ctx.strokeStyle='#d8b4fe';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-sgn*2,2);ctx.lineTo(-sgn*12,-8);ctx.stroke();
+      ctx.globalAlpha=.9;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-sgn*14,-10,1.2,0,7);ctx.fill();
+    }else if(shape==='storm'){ // raios: zigue-zague + clarão branco
       ctx.globalAlpha=.95;ctx.beginPath();
       ctx.moveTo(0,6);ctx.lineTo(-sgn*12,-12);ctx.lineTo(-sgn*6,-10);ctx.lineTo(-sgn*14,-20);ctx.lineTo(-sgn*2,-6);ctx.lineTo(-sgn*6,-2);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.globalAlpha=.7;ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(-sgn*4,-2);ctx.lineTo(-sgn*8,-10);ctx.stroke();
-    }else if(shape==='angel'){ // anjo: penas brancas grandes, borda dourada
+      ctx.globalAlpha=.85;ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-sgn*4,-2);ctx.lineTo(-sgn*8,-10);ctx.lineTo(-sgn*6,-12);ctx.stroke();
+      ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-sgn*11,-15,1.4,0,7);ctx.fill();
+    }else if(shape==='angel'){ // anjo: penas brancas grandes, borda dourada, veio
       ctx.globalAlpha=.95;ctx.fillStyle='#fff';ctx.strokeStyle='#facc15';
       ctx.beginPath();ctx.ellipse(-sgn*6,-6,7,13,sgn*0.5,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.ellipse(-sgn*3,0,6,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.ellipse(-sgn*1,5,4,7,0,0,7);ctx.fill();
-    }else{ // feather / celestial / eternal: penas em leque
+      ctx.globalAlpha=.7;ctx.strokeStyle='#facc15';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-sgn*8,-14);ctx.lineTo(-sgn*6,0);ctx.moveTo(-sgn*4,-12);ctx.lineTo(-sgn*3,2);ctx.stroke();
+    }else{ // feather / celestial / eternal: penas em leque, 4 penas + veios
       ctx.globalAlpha=.92;
       ctx.beginPath();ctx.ellipse(-sgn*7,-6,6,12,sgn*0.5,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.ellipse(-sgn*4,0,5,10,sgn*0.3,0,7);ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.ellipse(-sgn*1,5,4,7,0,0,7);ctx.fill();
-      ctx.globalAlpha=.6;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(-sgn*8,-14);ctx.lineTo(-sgn*6,-2);ctx.moveTo(-sgn*4,-12);ctx.lineTo(-sgn*3,2);ctx.stroke();
+      ctx.beginPath();ctx.ellipse(-sgn*10,-2,4,8,sgn*0.7,0,7);ctx.fill();ctx.stroke();
+      ctx.globalAlpha=.65;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(-sgn*8,-14);ctx.lineTo(-sgn*6,-2);ctx.moveTo(-sgn*4,-12);ctx.lineTo(-sgn*3,2);ctx.moveTo(-sgn*11,-8);ctx.lineTo(-sgn*9,2);ctx.stroke();
+      ctx.globalAlpha=.8;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-sgn*8,-12,1.2,0,7);ctx.fill();
     }
+    // luz de cima (top-down) na borda da asa
+    ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*6,-10,5,2,sgn*0.4,0,7);ctx.fill();
     ctx.restore();
   }
   ctx.save();ctx.scale(spread,1);
@@ -1444,8 +1464,14 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   // corpo / armadura
   ctx.fillStyle=C.c;rr(-9,-10,18,20,6);ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.25)';rr(-9,-10,18,7,6);ctx.fill();
-  // emblema no peito
+  // emblema no peito + acabamento da armadura por classe
   ctx.fillStyle='#ffd700';ctx.beginPath();ctx.arc(0,-1,3.2,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,-1,5,0,7);ctx.stroke();
+  if(className==='Arqueiro'){ctx.strokeStyle='#14532d';ctx.beginPath();ctx.moveTo(-9,-6);ctx.lineTo(9,-6);ctx.stroke();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(-6,-1,1.2,0,7);ctx.arc(6,-1,1.2,0,7);ctx.fill()}
+  if(className==='Mago'){ctx.fillStyle='#c084fc';ctx.font='7px sans-serif';ctx.textAlign='center';ctx.fillText('✦',-5,-5);ctx.fillText('✦',5,-5)}
+  if(className==='Guardião'){ctx.strokeStyle='#facc15';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-9,-8);ctx.lineTo(9,-8);ctx.stroke()}
+  if(className==='Assassino'){ctx.fillStyle='#7f1d1d';ctx.fillRect(-9,-4,18,2.5)}
+  if(className==='Guerreiro'){ctx.strokeStyle='#7f1d1d';ctx.beginPath();ctx.moveTo(-9,-8);ctx.lineTo(9,-8);ctx.stroke()}
   // braços com luvas
   ctx.fillStyle=C.c;rr(-13,-8,5,12,2);ctx.fill();rr(8,-8,5,12,2);ctx.fill();
   ctx.fillStyle='#8b5a2b';rr(-13,2,5,4,2);ctx.fill();rr(8,2,5,4,2);ctx.fill();
@@ -1467,6 +1493,16 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   // sobrancelha e boca
   ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4.5,-18.5);ctx.lineTo(-1.5,-18.5);ctx.moveTo(1.5,-18.5);ctx.lineTo(4.5,-18.5);ctx.stroke();
   ctx.strokeStyle='#b45309';ctx.beginPath();ctx.moveTo(-2,-12);ctx.lineTo(2,-12);ctx.stroke();
+  // nariz, bochechas e luz de cima (top-down) no rosto
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(-1,-13);ctx.stroke();
+  ctx.fillStyle='rgba(244,114,182,.45)';ctx.beginPath();ctx.arc(-5.5,-13.5,1.6,0,7);ctx.arc(5.5,-13.5,1.6,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(0,-21,5,2,0,0,7);ctx.fill();
+  // mechas de cabelo por classe na testa
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;
+  if(className==='Arqueiro'){ctx.strokeStyle='#166534';ctx.beginPath();ctx.moveTo(-4,-22);ctx.lineTo(-5,-17);ctx.moveTo(3,-22);ctx.lineTo(4,-17);ctx.stroke()}
+  else if(className==='Mago'){ctx.strokeStyle='#4c1d95';ctx.beginPath();ctx.moveTo(-3,-22);ctx.lineTo(-4,-16);ctx.moveTo(4,-22);ctx.lineTo(5,-16);ctx.stroke()}
+  else if(className==='Assassino'){ctx.strokeStyle='#111827';ctx.beginPath();ctx.moveTo(-4,-20);ctx.lineTo(-5,-15);ctx.moveTo(4,-20);ctx.lineTo(5,-15);ctx.stroke()}
+  else if(className==='Guardião'){ctx.strokeStyle='#d97706';ctx.beginPath();ctx.moveTo(-4,-22);ctx.lineTo(-5,-17);ctx.moveTo(3,-22);ctx.lineTo(4,-17);ctx.stroke()}
   // detalhe extra por classe no corpo
   if(className==='Arqueiro'){ctx.fillStyle='#92400e';rr(-12,-6,4,10,2);ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-10,-8,1.5,0,7);ctx.arc(-10,-4,1.5,0,7);ctx.fill()}
   if(className==='Mago'){ctx.strokeStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(-5,8);ctx.moveTo(5,-8);ctx.lineTo(5,8);ctx.stroke();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,6,1.6,0,7);ctx.fill()}
@@ -1729,12 +1765,20 @@ function drawNPC(n){
     ctx.save();ctx.strokeStyle='#facc15';ctx.globalAlpha=.9;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-29,9,2.5,0,0,7);ctx.stroke();ctx.restore();
     ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
     ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(0,-19,7,Math.PI,0);ctx.fill();
+    // Seraphina: penas marcadas nas asas, dobras do manto e mechas loiras
+    ctx.strokeStyle='rgba(180,140,0,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-13,-12);ctx.lineTo(-11,2);ctx.moveTo(13,-12);ctx.lineTo(11,2);ctx.stroke();
+    ctx.strokeStyle='rgba(255,215,0,.5)';ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(-6,12);ctx.moveTo(5,0);ctx.lineTo(6,12);ctx.stroke();
+    ctx.strokeStyle='#fde68a';ctx.beginPath();ctx.moveTo(-5,-20);ctx.lineTo(-6,-14);ctx.moveTo(5,-20);ctx.lineTo(6,-14);ctx.stroke();
   } else if(isMes){
     // Mestre das Torres: manto azul comprido, barba branca, chapéu alto, cajado com runa
     ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.moveTo(-12,14);ctx.lineTo(0,-12);ctx.lineTo(12,14);ctx.closePath();ctx.fill();
     ctx.fillStyle='#60a5fa';ctx.fillRect(-12,8,24,2);ctx.beginPath();ctx.arc(0,-1,3,0,7);ctx.fill();
     ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-5,-10);ctx.lineTo(0,2);ctx.lineTo(5,-10);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-2,-8);ctx.lineTo(-2,0);ctx.moveTo(2,-8);ctx.lineTo(2,0);ctx.stroke();
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
+    // Mestre: estrelas no chapéu + runa no peito do manto
+    ctx.fillStyle='#facc15';ctx.font='7px sans-serif';ctx.textAlign='center';ctx.fillText('✦',-3,-27);ctx.fillText('✦',4,-30);
+    ctx.fillStyle='#93c5fd';ctx.beginPath();ctx.arc(0,2,2.2,0,7);ctx.fill();
     ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.moveTo(-8,-19);ctx.lineTo(0,-36);ctx.lineTo(8,-19);ctx.closePath();ctx.fill();
     ctx.fillStyle='#facc15';ctx.fillRect(-5,-24,10,2);ctx.beginPath();ctx.arc(0,-36,2,0,7);ctx.fill();
     ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,12);ctx.lineTo(-16,-10);ctx.stroke();
@@ -1746,6 +1790,11 @@ function drawNPC(n){
     ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-16,7,0,7);ctx.fill();
     ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(0,-18,7,Math.PI,0);ctx.fill();
     ctx.fillStyle='#92400e';ctx.fillRect(11,2,9,7);ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(13,-1,2,0,7);ctx.arc(16,-1,2,0,7);ctx.fill();
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(15,3,1.8,0,7);ctx.fill();
+    // Marta: bolso do avental, brinco e pão na cesta
+    ctx.strokeStyle='#78350f';ctx.lineWidth=1;ctx.strokeRect(-5,6,10,5);
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-6,-14,1.2,0,7);ctx.fill();
+    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.ellipse(14,1,3,2,0,0,7);ctx.fill();
     ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(0,-2,2.5,0,7);ctx.fill();
   } else if(isBor){
     // Borin: corpulento, avental de couro, barba preta, martelo grande, bigode
@@ -1756,6 +1805,10 @@ function drawNPC(n){
     ctx.fillStyle='#111827';ctx.fillRect(-8,-22,16,5);
     ctx.fillStyle='#6b7280';ctx.fillRect(12,-4,3,16);ctx.fillStyle='#9ca3af';ctx.fillRect(8,-10,11,6);
     ctx.fillStyle='#f97316';ctx.beginPath();ctx.arc(0,4,2,0,7);ctx.fill();
+    // Borin: cinto com fivela, luvas e brasa no avental
+    ctx.fillStyle='#111827';ctx.fillRect(-9,6,18,3);ctx.fillStyle='#facc15';ctx.fillRect(-2,6,4,3);
+    ctx.fillStyle='#92400e';ctx.fillRect(-14,2,4,5);ctx.fillRect(10,2,4,5);
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(4,8,1.4,0,7);ctx.fill();
   } else {
     ctx.fillStyle=n.robe;ctx.beginPath();ctx.moveTo(-10,14);ctx.lineTo(0,-12);ctx.lineTo(10,14);ctx.closePath();ctx.fill();
     ctx.fillStyle=n.trim;ctx.fillRect(-10,8,20,2);
@@ -1781,21 +1834,36 @@ function drawCitizen(c){
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,12,9,3,0,0,7);ctx.fill();
   if(c.kind==='guarda'){
     ctx.fillStyle='#374151';rr(-9,-8,18,20,4);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.arc(0,-14,7,Math.PI,0);ctx.fill();ctx.fillStyle='#ef4444';ctx.fillRect(-1,-22,2,5);
+    // Guarda: escudo no braço + cinto + pluma maior
+    ctx.fillStyle='#6b7280';rr(-14,-2,5,10,2);ctx.fill();ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(-11.5,3,2,0,7);ctx.fill();
+    ctx.fillStyle='#111827';ctx.fillRect(-9,4,18,2);ctx.fillStyle='#facc15';ctx.fillRect(-2,4,4,2);
     ctx.strokeStyle='#6b7280';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(11,10);ctx.lineTo(13,-12);ctx.stroke();ctx.fillStyle='#d1d5db';ctx.beginPath();ctx.moveTo(13,-14);ctx.lineTo(16,-8);ctx.lineTo(10,-8);ctx.closePath();ctx.fill();
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();
   } else if(c.kind==='mercador'){
     ctx.fillStyle='#92400e';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-8);ctx.lineTo(10,12);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.fillRect(-10,6,20,2);
+    // Mercador: chapéu de abas + bolsa de moedas no cinto
+    ctx.fillStyle='#78350f';ctx.beginPath();ctx.ellipse(0,-18,9,2.5,0,0,7);ctx.fill();
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(11,8,3,0,7);ctx.fill();ctx.strokeStyle='#92400e';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(8,8);ctx.lineTo(14,8);ctx.stroke();
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
     ctx.fillStyle='#b45309';ctx.fillRect(9,2,8,6);ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(11,-1,2,0,7);ctx.fill();ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(14,-1,2,0,7);ctx.fill();
   } else if(c.kind==='crianca'){
-    ctx.save();ctx.scale(0.7,0.7);ctx.fillStyle='#f59e0b';rr(-8,-8,16,18,5);ctx.fill();ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();ctx.restore();
+    ctx.save();ctx.scale(0.7,0.7);ctx.fillStyle='#f59e0b';rr(-8,-8,16,18,5);ctx.fill();ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
+    // Lia (criança): maria-chiquinhas + laço rosa
+    ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(-7,-13,3,0,7);ctx.arc(7,-13,3,0,7);ctx.fill();
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(0,-20,2,0,7);ctx.fill();ctx.restore();
   } else if(c.kind==='anciao'){
     ctx.fillStyle='#475569';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-10);ctx.lineTo(10,12);ctx.closePath();ctx.fill();
     ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-4,-8);ctx.lineTo(0,2);ctx.lineTo(4,-8);ctx.closePath();ctx.fill();
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
     ctx.strokeStyle='#78350f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-11,10);ctx.lineTo(-13,-8);ctx.stroke();
+    // Ancião: barba branca longa + cinto + botão do manto
+    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-4,-8);ctx.lineTo(0,4);ctx.lineTo(4,-8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-2,1.6,0,7);ctx.fill();
   } else {
     ctx.fillStyle='#be185d';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(0,-8);ctx.lineTo(10,12);ctx.closePath();ctx.fill();ctx.fillStyle='#fbcfe8';ctx.fillRect(-8,4,16,3);
+    // Ana: flor no cabelo + cesta de flores na mão
+    ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(6,-19,2,0,7);ctx.fill();ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(6,-19,1,0,7);ctx.fill();
+    ctx.fillStyle='#92400e';ctx.fillRect(9,4,7,5);ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(11,2,1.6,0,7);ctx.arc(14,2,1.6,0,7);ctx.fill();
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-14,6,Math.PI,0);ctx.fill();ctx.fillStyle='#f9a8d4';ctx.beginPath();ctx.arc(0,-19,2,0,7);ctx.fill();
   }
   ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-2,-13,1,0,7);ctx.arc(2,-13,1,0,7);ctx.fill();
