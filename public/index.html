@@ -1,84 +1,55 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#241a3d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Torre 1000"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="icon" type="image/png" href="/icon-192.png"><title>A Torre dos Mil Andares</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script></head><body>
 <div id="authBg" aria-hidden="true"><div class="moon"></div><div class="stars"></div><div class="castle"></div><div class="crystals"></div></div>
+<div class="server-dot" title="Servidor online"></div>
+<select id="langSel" class="lang-sel" onchange="setLang(this.value)" title="Idioma / Language"><option value="pt">🇧🇷 Português</option><option value="en">🇺🇸 English</option><option value="es">🇪🇸 Español</option><option value="fr">🇫🇷 Français</option><option value="ja">🇯🇵 日本語</option></select>
 <div id="authWrap">
 <div id="login" class="auth-panel">
-<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub">🏰 MMORPG em tempo real</span></div>
-<h2 class="auth-title">ACESSO DO HERÓI</h2>
-<label class="fld-label">LOGIN</label>
+<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub" data-i18n="appSub">🏰 MMORPG em tempo real</span></div>
+<h2 class="auth-title" data-i18n="loginTitle">ACESSO DO HERÓI</h2>
+<label class="fld-label" data-i18n="login">LOGIN</label>
 <div class="fld"><span class="fld-ic">👤</span><input id="user" placeholder="sacola" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-<label class="fld-label">SENHA <button type="button" class="linklike" onclick="togglePass('pass',this)">mostrar senha</button></label>
+<label class="fld-label"><span data-i18n="password">SENHA</span> <button type="button" class="linklike" onclick="togglePass('pass',this)" data-i18n="showPass">mostrar senha</button></label>
 <div class="fld"><span class="fld-ic">🔒</span><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="eye" onclick="togglePass('pass',this)" title="Mostrar senha">👁️</button></div>
-<p class="server-line">🟢 Servidor online: <b>Render + Neon</b> (jogo salvo no servidor)</p>
-<label class="save-login"><input type="checkbox" id="saveLogin"> Salvar login e senha</label>
-<button id="btnLogin" class="btn-green">ENTRAR NO JOGO</button>
+<label class="save-login"><input type="checkbox" id="saveLogin"> <span data-i18n="saveLogin">Salvar login e senha</span></label>
+<button id="btnLogin" class="btn-green" data-i18n="enter">ENTRAR NO JOGO</button>
 <p id="loginErr" class="auth-err"></p>
 <p class="auth-ver" id="authVer">versão …</p>
-<p class="auth-links">Recuperar conta? <a href="#" onclick="forgotPass();return false">Clique aqui</a><br>Novo por aqui? <a href="#" onclick="showAuthView('register');return false">Criar conta</a></p>
-<p class="auth-note">O progresso salva no servidor a cada 2 segundos. O save do Muse não vem para cá: aqui começa um herói novo.</p>
+<p class="auth-links"><span data-i18n="forgotQ">Recuperar conta?</span> <a href="#" onclick="forgotPass();return false" data-i18n="forgotLink">Clique aqui</a><br><span data-i18n="newHere">Novo por aqui?</span> <a href="#" onclick="showAuthView('register');return false" data-i18n="createAcc">Criar conta</a></p>
 </div>
 
 <div id="register" class="auth-panel" style="display:none">
-<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub">🏰 MMORPG em tempo real</span></div>
-<h2 class="auth-title">CRIAÇÃO DE CONTA</h2>
-<label class="fld-label">USUÁRIO (LOGIN)</label>
+<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub" data-i18n="appSub">🏰 MMORPG em tempo real</span></div>
+<h2 class="auth-title" data-i18n="regTitle">CRIAÇÃO DE CONTA</h2>
+<label class="fld-label" data-i18n="regUser">USUÁRIO (LOGIN)</label>
 <div class="fld"><span class="fld-ic">👤</span><input id="regUser" placeholder="Escolha seu login (ex: Aris01)" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-<label class="fld-label">EMAIL</label>
+<label class="fld-label" data-i18n="regEmail">EMAIL</label>
 <div class="fld"><span class="fld-ic">✉️</span><input id="regEmail" type="email" placeholder="seu.email@exemplo.com" autocomplete="email"></div>
-<label class="fld-label">SENHA <button type="button" class="linklike" onclick="togglePass('regPass',this)">mostrar senha</button></label>
+<label class="fld-label"><span data-i18n="regPass">SENHA</span> <button type="button" class="linklike" onclick="togglePass('regPass',this)" data-i18n="showPass">mostrar senha</button></label>
 <div class="fld"><span class="fld-ic">🔒</span><input id="regPass" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass',this)" title="Mostrar senha">👁️</button></div>
-<label class="fld-label">CONFIRMAR SENHA <button type="button" class="linklike" onclick="togglePass('regPass2',this)">mostrar senha</button></label>
+<label class="fld-label"><span data-i18n="regPass2">CONFIRMAR SENHA</span> <button type="button" class="linklike" onclick="togglePass('regPass2',this)" data-i18n="showPass">mostrar senha</button></label>
 <div class="fld"><span class="fld-ic">🔒</span><input id="regPass2" type="password" placeholder="Repita a senha" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass2',this)" title="Mostrar senha">👁️</button></div>
-<button id="btnToChar" class="btn-green">CRIAR CONTA</button>
+<button id="btnToChar" class="btn-green" data-i18n="createBtn">CRIAR CONTA</button>
 <p id="regErr" class="auth-err"></p>
-<p class="auth-links">Já possui uma conta? <a href="#" onclick="showAuthView('login');return false">Clique aqui para fazer Login</a></p>
+<p class="auth-links"><span data-i18n="haveAcc">Já possui uma conta?</span> <a href="#" onclick="showAuthView('login');return false" data-i18n="loginLink">Clique aqui para fazer Login</a></p>
 </div>
 
 <div id="charselect" class="char-panel" style="display:none">
-<div class="char-title">✦ Escolha seu personagem ✦</div>
+<div class="char-title" data-i18n="charTitle">✦ Escolha seu personagem ✦</div>
 <div class="char-wrap">
 <div class="char-list" id="charList"></div>
 <div class="char-preview"><canvas id="charCanvas" width="360" height="360"></canvas><div class="char-platform"></div></div>
 <div class="char-stats" id="charStats"></div>
 </div>
 <div class="char-bottom">
-<button class="ghost" onclick="showAuthView('register')">← Voltar</button>
-<input id="heroName" placeholder="Nome do herói (5 a 16 letras)" maxlength="16" minlength="5">
-<button id="btnCreateHero" class="btn-gold">Criar e entrar</button>
+<button class="ghost" onclick="showAuthView('register')" data-i18n="back">← Voltar</button>
+<input id="heroName" placeholder="Nome do herói (5 a 16 letras)" maxlength="16" minlength="5" data-i18n-ph="heroNamePh">
+<button id="btnCreateHero" class="btn-gold" data-i18n="createEnter">Criar e entrar</button>
 </div>
 <p id="charErr" class="auth-err"></p>
 </div>
 
-<div id="updatesPanel" class="updates-panel">
-<div class="updates-head">📰 ATUALIZAÇÕES <button class="ghost" onclick="toggleUpdates()" title="Fechar">✕</button></div>
-<ul>
-<li><b>NOVO:</b> <li><b>v52 — Andar no chão, sem pulo, e nome fixo na cabeça:</b> andando, o herói não pula mais — removido o balanço de andar e os frames que subiam a cabeça até 10px; ele anda no chão, com as pernas mexendo, nas 4 direções. O nome agora fica fixo acima da cabeça, com folga (Arqueiro y-66): nem andando, nem respirando, a cabeça toca no nome. Respiração parada continua, só ~1px. Ao morrer, aparece "💀 Você morreu" na tela, ele espera 3 segundos (antes 1,4 s) e volta para a cidade com o Automático DESLIGADO — sem entrar na torre sozinho e morrer de novo em loop; é o jogador que liga o Automático de novo se quiser.</li>
-<li><b>NOVO:</b> <li><b>v51 — Parado sem pular, só respirando:</b> removida a animação de pernas quando parado — o herói ficava pulando de lado e de costas, ciclando os frames de andar. Agora parado ele fica no frame 0, quieto, só respirando (sobe/desce ~1px, devagar), em todas as direções. Andar, atacar e morrer continuam iguais.</li>
-<li><b>NOVO:</b> <li><b>v50 — Arqueiro refeito e herói ainda menor:</b> o herói ficou ainda menor (1,05x → 0,88x), só ele — monstros, NPCs e Boss não mudam. O Arqueiro foi refeito do zero: a folha do Magno não é uma grade uniforme e a v48 cortava os sprites e colava um pedaço do vizinho — agora cada frame é cortado pela borda verdadeira dele, sem furar, sem faltar pixel, sem ver o fundo através do corpo, com o mesmo desenho da imagem, em todos os movimentos.</li>
-<li><b>NOVO:</b> <li><b>v49 — Herói menor e dano em tempo real:</b> o herói ficou só um pouquinho menor (1,15x → 1,05x); monstros, NPCs e Boss não mudam. Agora o golpe do monstro aparece: o monstro avança, o número do dano flutua no herói, sai sangue, a barra de HP cai golpe a golpe e o MP cai quando usa skill (-3 MP por golpe). Antes o HP ficava cheio porque o save do cliente apagava o dano — agora o servidor manda no HP/MP. Ao morrer, a animação de morte toca com sangue antes de voltar à cidade.</li>
-<li><b>NOVO:</b> <li><b>v47 — Dano dos monstros menor:</b> o dano dos monstros e do Boss caiu 35% — estava muito forte. HP, XP, ouro e velocidade dos monstros não mudam.</li>
-<li><b>v46 — Design melhorado:</b> monstros com anel colorido por tipo e pulso de ameaça, mais detalhe no rosto de cada monstro; heróis com círculo de runa da classe no chão, arco do golpe ao atacar e medalhão da classe nas costas; NPCs com plaquinha de nome, bolha "!" de interação e efeitos (faíscas da Seraphina, runas do Mestre, vapor da Marta, brasas do Borin); asas mais bonitas no painel e nas costas do herói, com halo, brasas da Fênix, arco elétrico do Trovão e auréola da Divina/Celestial.</li>
-    <li><b>v45 — Armas por classe e dano na comparação:</b> cada classe só usa a sua arma — Espada (Guerreiro), Arco (Arqueiro), Cajado (Mago), Adagas (Assassino), Maça Sagrada (Guardião). Drops, baú, loja, forja e ADM criam a arma da sua classe. A comparação mostra o dano número por número: o equipado dá X, o novo dá Y, e quanto sobe (▲ verde) ou desce (▼ vermelho) por golpe — e a arma equipada soma esse dano no ataque de verdade.</li>
-<li><b>NOVO:</b> <li><b>v44 — Monstros com velocidade normal:</b> monstros e Boss andam na velocidade normal (8 px por tick), igual para todos, na torre e na Torre Ancestral, sem bônus por nível ou tipo.</li>
-<li><b>NOVO:</b> <li><b>v43 — HUD do tamanho da foto:</b> HUD de cima e barra de baixo voltaram ao tamanho da foto do andar 8 (nome 13px, barras 13px, botões grandes), igual na cidade e na torre.</li>
-<li><b>HUD menor na vertical em todo lugar (cidade, torre e Ancestral): a HUD de cima e a barra de baixo ficaram mais baixinhas, com menos altura, iguais dentro e fora do andar.</li>
-<li><b>NOVO:</b> Cidade bem maior (1200x720) com tudo espalhado: 6 casas, NPCs e cidadãos longe uns dos outros, e o portal virou um teletransportador pequeno no topo. HUD arrumado: nome, Level e Ascensão não cortam mais no celular. Asas mais bonitas e brilhantes. Velocidade fraca no começo e cresce com o upgrade de Velocidade. XP de monstro 3x maior (ouro igual). No baú, toque no item para ver a comparação completa: ▲ verde = melhor, ▼ vermelho = pior.</li>
-<li><b>CORRIGIDO:</b> Login sem resposta — achei e corrigi: um login com problema derrubava o servidor inteiro e o botão de entrar ficava morto, sem mensagem nenhuma. Agora o botão mostra "Conectando ao servidor...", e se a rede falhar aparece "Sem conexão com o servidor — aguarde e toque de novo". A versão do jogo aparece embaixo do botão de entrar.</li>
-<li><b>CORRIGIDO:</b> Combate através da parede — a parede agora é barreira: nem o herói nem o monstro atacam do outro lado do muro (corpo a corpo, flecha, magia, skills e Automático). O Automático anda pelo labirinto até o mesmo corredor do monstro. Corredores mais largos e muros mais altos e grossos.</li>
-<li><b>CORRIGIDO:</b> Login da conta ADM (sacola) — agora entra com "sacola", "Sacola" ou "SACOLA", sem diferenciar maiúscula/minúscula. O teclado do celular capitalizava a primeira letra e o login falhava. Conta e herói do Magno não foram apagados nem alterados.</li>
-<li><b>NOVO:</b> Inventário em 3 partes, igual aos prints: Equipado (grade com os 9 slots), Mochila (N/40) com 💎 pedras de fortalecimento e comparação ▼/▲/=, e Venda em massa (toca na raridade, seleciona tudo e vende de uma vez). Toque num item para ver a comparação completa antes de equipar.</li>
-<li><b>NOVO:</b> Barra do Boss no meio da tela do mapa, menor, sem ficar no HUD. Paredes do labirinto levantadas e bem nítidas, e o herói agora passa por trás das paredes, casas e árvores (elas escondem ele) ou na frente delas, conforme o lado.</li>
-<li><b>NOVO:</b> Automático caça todos os monstros do andar pelo labirinto e anda sozinho até a escada "Subir" para o próximo andar, sem parar. Skills por classe na aba Magias (Bola de Fogo, Meteoro, Chuva de Flechas, Ataque Poderoso e mais). Regen HP/MP agora fica em Passivas. Escada de pedra no topo do labirinto para subir de andar.</li>
-<li><b>LABIRINTO:</b> Cada andar da torre é um labirinto diferente, com nome (ex.: Andar 2 – Andar Noturno). O herói não atravessa paredes e só avança de andar matando TODOS os monstros. A névoa clareada fica salva para sempre, mesmo saindo e voltando no mesmo andar.</li>
-<li><b>NOVO:</b> Painéis Ataques, Magias e Passivas com descrição e valor atual em cada linha.</li>
-<li><b>AJUSTE:</b> Telas de login, criação de conta e escolha de personagem refeitas no estilo do castelo noturno.</li>
-<li><b>NOVO:</b> Sprite do Guerreiro do Magno, com andar, ataque e morte nas 4 direções.</li>
-<li><b>CIDADE:</b> Cidade aberta, sem labirinto, com grama, árvores e cerca.</li>
-<li><b>MAPA:</b> Torre escura que clareia para sempre onde o herói passa.</li>
-</ul>
-<div class="updates-social"><button onclick="toast('WhatsApp: fale com o ADM (sacola) no jogo.')" title="WhatsApp">💬</button><button onclick="toast('Discord em breve.')" title="Discord">🎮</button><button onclick="toast('Site oficial: a-torre-dos-mil-andares-1.onrender.com')" title="Site">🌐</button></div>
-</div>
-<button id="updatesFab" onclick="toggleUpdates()" title="Atualizações">📰</button>
-<div class="lang-sel">🇧🇷 PT ▾</div>
+<button id="updatesCard" class="updates-card" onclick="toggleUpdates()"><span class="uc-ic">📰</span><span class="uc-tt" data-i18n="updates">Atualizações</span><span class="uc-sub" data-i18n="updatesSub">o que mudou no jogo</span></button>
+<div id="updatesPanel" class="updates-panel" style="display:none"><div class="updates-box"><div class="updates-head"><span>📰 <span data-i18n="updates">Atualizações</span></span><button class="updates-x" onclick="toggleUpdates()" title="Fechar">✕</button></div><ul id="updatesList"></ul></div></div>
 </div>
 <div id="game">
 <div id="toprow">
@@ -93,26 +64,26 @@
 <div class="bar hpbar"><i class="hp" id="hpBar" style="width:100%"></i><span id="hpText">HP 0 / 0</span></div>
 <div class="bar mpbar"><i class="mp" id="mpBar" style="width:100%"></i><span id="mpText">MP 0 / 0</span></div>
 <div class="bar xpbar"><i class="xp" id="xpBar" style="width:0%"></i><span id="xpText">XP 0%</span></div>
-<div class="hud-bottom"><span>Level <b id="hLvl">1</b></span><span class="asc">Ascensão ✦ <b id="hAsc">0</b></span></div>
+<div class="hud-bottom"><span><span data-i18n="level">Level</span> <b id="hLvl">1</b></span><span class="asc"><span data-i18n="ascension">Ascensão</span> ✦ <b id="hAsc">0</b></span></div>
 </div>
 <div id="topright">
 <button id="place" onclick="showFloors()">Andar 1 ▾</button>
 <button id="fsBtn" onclick="toggleFullscreen()" title="Tela cheia">⛶</button>
-<button id="menuBtn" onclick="toggleMenu()">☰<span>Menu</span></button>
+<button id="menuBtn" onclick="toggleMenu()">☰<span data-i18n="menu">Menu</span></button>
 </div>
 </div>
 <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
-<div id="deathMsg" style="display:none"><div class="death-big">💀 Você morreu</div><div class="death-sub">Voltando para a cidade…</div></div>
+<div id="deathMsg" style="display:none"><div class="death-big" data-i18n="died">💀 Você morreu</div><div class="death-sub" data-i18n="backCityMsg">Voltando para a cidade…</div></div>
 <div id="bossbar"><b>👹 <span id="bossName">Boss</span></b> <span id="bossHp"></span><div class="bar boss"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div>
 <button id="chatFab" onclick="toggleChat()" title="Chat">💬<span id="chatBadge" style="display:none">0</span></button>
 <button id="interactBtn" style="display:none" onclick="doInteract()">💬 Falar</button>
 <div id="chatbox" style="display:none"><div class="chat-head"><b>💬 Chat</b><button class="ghost" onclick="toggleChat()">✕</button></div><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
-<div class="panel" id="panel"><div class="panel-head"><h2 id="panelTitle"></h2><span id="panelGold" class="panel-gold"></span><button class="panel-x" onclick="closePanel()" title="Fechar">✕</button></div><div id="panelBody"></div><button class="ghost" onclick="closePanel()">Fechar</button></div>
+<div class="panel" id="panel"><div class="panel-head"><h2 id="panelTitle"></h2><span id="panelGold" class="panel-gold"></span><button class="panel-x" onclick="closePanel()" title="Fechar">✕</button></div><div id="panelBody"></div></div>
 <div id="menuPanel" class="menu-panel" style="display:none"></div></div>
 <div id="bottombar">
-<button class="bb" onclick="openTab('ataques')"><i class="dot"></i><span class="ic">⚔️</span><b>Ataques</b><small>atributos c/ ouro</small></button>
-<button class="bb" onclick="openTab('magias')"><i class="dot"></i><span class="ic">✨</span><b>Magias</b><small>habilidades c/ ouro</small></button>
-<button class="bb" onclick="openTab('passivas')"><i class="dot"></i><span class="ic">🛡️</span><b>Passivas</b><small>bônus c/ ouro</small></button>
-<button class="bb" id="autoBtn" onclick="toggleAuto()"><i class="dot"></i><span class="ic">🤖</span><b>Automático</b><small id="autoState">DESLIGADO</small></button>
+<button class="bb" onclick="openTab('ataques')"><i class="dot"></i><span class="ic">⚔️</span><b data-i18n="attacks">Ataques</b><small data-i18n="attacksSub">atributos c/ ouro</small></button>
+<button class="bb" onclick="openTab('magias')"><i class="dot"></i><span class="ic">✨</span><b data-i18n="magics">Magias</b><small data-i18n="magicsSub">habilidades c/ ouro</small></button>
+<button class="bb" onclick="openTab('passivas')"><i class="dot"></i><span class="ic">🛡️</span><b data-i18n="passives">Passivas</b><small data-i18n="passivesSub">bônus c/ ouro</small></button>
+<button class="bb" id="autoBtn" onclick="toggleAuto()"><i class="dot"></i><span class="ic">🤖</span><b data-i18n="auto">Automático</b><small id="autoState">DESLIGADO</small></button>
 </div>
 </div><script src="/sprites.js"></script><script src="/tiles.js"></script><script src="/client.js"></script></body></html>

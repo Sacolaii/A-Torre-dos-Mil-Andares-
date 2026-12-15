@@ -16,6 +16,52 @@ function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
 let blood=[]; let heroHitFlash=0;
 function addBlood(x,y,n){for(let i=0;i<(n||8);i++)blood.push({x:x+(Math.random()*16-8),y:y+(Math.random()*10-8),vx:Math.random()*2-1,vy:Math.random()*1.5-0.5,life:1})}
 let cam={x:0,y:0,zoom:0.72};
+// ===== IDIOMA (v53): 5 línguas — Português, English, Español, Français, 日本語 =====
+// O seletor 🇧🇷 PT lá em cima troca o jogo TODO: login, botões, painéis e
+// menus mudam de idioma na hora e a escolha fica salva no aparelho.
+const I18N={
+pt:{appSub:'🏰 MMORPG em tempo real',loginTitle:'ACESSO DO HERÓI',login:'LOGIN',password:'SENHA',showPass:'mostrar senha',saveLogin:'Salvar login e senha',enter:'ENTRAR NO JOGO',forgotQ:'Recuperar conta?',forgotLink:'Clique aqui',newHere:'Novo por aqui?',createAcc:'Criar conta',regTitle:'CRIAÇÃO DE CONTA',regUser:'USUÁRIO (LOGIN)',regEmail:'EMAIL',regPass:'SENHA',regPass2:'CONFIRMAR SENHA',createBtn:'CRIAR CONTA',haveAcc:'Já possui uma conta?',loginLink:'Clique aqui para fazer Login',charTitle:'✦ Escolha seu personagem ✦',heroNamePh:'Nome do herói (5 a 16 letras)',createEnter:'Criar e entrar',back:'← Voltar',updates:'Atualizações',updatesSub:'o que mudou no jogo',close:'Fechar',level:'Level',ascension:'Ascensão',attacks:'Ataques',attacksSub:'atributos c/ ouro',magics:'Magias',magicsSub:'habilidades c/ ouro',passives:'Passivas',passivesSub:'bônus c/ ouro',auto:'Automático',autoOn:'LIGADO · caçando',autoOff:'DESLIGADO',autoOnToast:'Automático ligado',autoOffToast:'Automático desligado',city:'Cidade',menu:'Menu',backToCity:'Voltar à Cidade',backToCitySub:'voltar p/ cidade',menuHero:'Herói',menuBackpack:'Mochila',menuMissions:'Missões',menuRanking:'Ranking',menuRunes:'Runas',menuPet:'Pet',menuWings:'Asas',menuForge:'Forja',menuConfig:'Config',configTitle:'⚙️ Configurações',cfgIntro:'Ajustes do jogo.',fullscreen:'⛶ Tela cheia',install:'📲 Instalar o jogo',checkUpdate:'↻ Verificar atualização',logout:'🚪 Sair da conta',cfgLogoutNote:'Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.',died:'💀 Você morreu',backCityMsg:'Voltando para a cidade…',tabAttacks:'⚔️ Ataques — atributos com ouro',tabMagics:'✨ Magias — habilidades com ouro',tabPassives:'🛡️ Passivas — bônus com ouro',forgotToast:'Recuperar conta: ainda não há recuperação por email — fale com o ADM (sacola) no jogo.',lockRunes:'Runas liberam com 2 ascensões.',lockPet:'Pet libera com 4 ascensões.',lockWings:'Asas liberam com 7 ascensões.',lockForge:'Forja libera no andar 55.'},
+en:{appSub:'🏰 Real-time MMORPG',loginTitle:'HERO LOGIN',login:'LOGIN',password:'PASSWORD',showPass:'show password',saveLogin:'Save login and password',enter:'ENTER THE GAME',forgotQ:'Recover account?',forgotLink:'Click here',newHere:'New here?',createAcc:'Create account',regTitle:'CREATE ACCOUNT',regUser:'USERNAME (LOGIN)',regEmail:'EMAIL',regPass:'PASSWORD',regPass2:'CONFIRM PASSWORD',createBtn:'CREATE ACCOUNT',haveAcc:'Already have an account?',loginLink:'Click here to log in',charTitle:'✦ Choose your character ✦',heroNamePh:'Hero name (5 to 16 letters)',createEnter:'Create and enter',back:'← Back',updates:'Updates',updatesSub:'what changed in the game',close:'Close',level:'Level',ascension:'Ascension',attacks:'Attacks',attacksSub:'attributes with gold',magics:'Spells',magicsSub:'skills with gold',passives:'Passives',passivesSub:'bonus with gold',auto:'Automatic',autoOn:'ON · hunting',autoOff:'OFF',autoOnToast:'Automatic on',autoOffToast:'Automatic off',city:'City',menu:'Menu',backToCity:'Back to City',backToCitySub:'back to town',menuHero:'Hero',menuBackpack:'Backpack',menuMissions:'Missions',menuRanking:'Ranking',menuRunes:'Runes',menuPet:'Pet',menuWings:'Wings',menuForge:'Forge',menuConfig:'Settings',configTitle:'⚙️ Settings',cfgIntro:'Game settings.',fullscreen:'⛶ Full screen',install:'📲 Install the game',checkUpdate:'↻ Check for update',logout:'🚪 Log out',cfgLogoutNote:'Logging out saves your hero and returns to the login screen. Your account and hero stay saved — just log in again.',died:'💀 You died',backCityMsg:'Returning to the city…',tabAttacks:'⚔️ Attacks — attributes with gold',tabMagics:'✨ Spells — skills with gold',tabPassives:'🛡️ Passives — bonus with gold',forgotToast:'Account recovery: there is no email recovery yet — talk to the ADM (sacola) in the game.',lockRunes:'Runes unlock with 2 ascensions.',lockPet:'Pet unlocks with 4 ascensions.',lockWings:'Wings unlock with 7 ascensions.',lockForge:'Forge unlocks on floor 55.'},
+es:{appSub:'🏰 MMORPG en tiempo real',loginTitle:'ACCESO DEL HÉROE',login:'LOGIN',password:'CONTRASEÑA',showPass:'mostrar contraseña',saveLogin:'Guardar usuario y contraseña',enter:'ENTRAR AL JUEGO',forgotQ:'¿Recuperar cuenta?',forgotLink:'Haz clic aquí',newHere:'¿Nuevo por aquí?',createAcc:'Crear cuenta',regTitle:'CREACIÓN DE CUENTA',regUser:'USUARIO (LOGIN)',regEmail:'EMAIL',regPass:'CONTRASEÑA',regPass2:'CONFIRMAR CONTRASEÑA',createBtn:'CREAR CUENTA',haveAcc:'¿Ya tienes una cuenta?',loginLink:'Haz clic aquí para entrar',charTitle:'✦ Elige tu personaje ✦',heroNamePh:'Nombre del héroe (5 a 16 letras)',createEnter:'Crear y entrar',back:'← Volver',updates:'Actualizaciones',updatesSub:'qué cambió en el juego',close:'Cerrar',level:'Level',ascension:'Ascensión',attacks:'Ataques',attacksSub:'atributos con oro',magics:'Magias',magicsSub:'habilidades con oro',passives:'Pasivas',passivesSub:'bonos con oro',auto:'Automático',autoOn:'ACTIVADO · cazando',autoOff:'DESACTIVADO',autoOnToast:'Automático activado',autoOffToast:'Automático desactivado',city:'Ciudad',menu:'Menú',backToCity:'Volver a la Ciudad',backToCitySub:'volver a la ciudad',menuHero:'Héroe',menuBackpack:'Mochila',menuMissions:'Misiones',menuRanking:'Ranking',menuRunes:'Runas',menuPet:'Mascota',menuWings:'Alas',menuForge:'Forja',menuConfig:'Ajustes',configTitle:'⚙️ Ajustes',cfgIntro:'Ajustes del juego.',fullscreen:'⛶ Pantalla completa',install:'📲 Instalar el juego',checkUpdate:'↻ Buscar actualización',logout:'🚪 Cerrar sesión',cfgLogoutNote:'Salir guarda al héroe y vuelve a la pantalla de login. La cuenta y el héroe quedan guardados — solo entra de nuevo.',died:'💀 Has muerto',backCityMsg:'Volviendo a la ciudad…',tabAttacks:'⚔️ Ataques — atributos con oro',tabMagics:'✨ Magias — habilidades con oro',tabPassives:'🛡️ Pasivas — bonos con oro',forgotToast:'Recuperar cuenta: aún no hay recuperación por email — habla con el ADM (sacola) en el juego.',lockRunes:'Las runas se liberan con 2 ascensiones.',lockPet:'La mascota se libera con 4 ascensiones.',lockWings:'Las alas se liberan con 7 ascensiones.',lockForge:'La forja se libera en el piso 55.'},
+fr:{appSub:'🏰 MMORPG en temps réel',loginTitle:'ACCÈS DU HÉROS',login:'LOGIN',password:'MOT DE PASSE',showPass:'afficher le mot de passe',saveLogin:'Enregistrer identifiant et mot de passe',enter:'ENTRER DANS LE JEU',forgotQ:'Récupérer le compte ?',forgotLink:'Cliquez ici',newHere:'Nouveau ici ?',createAcc:'Créer un compte',regTitle:'CRÉATION DE COMPTE',regUser:'UTILISATEUR (LOGIN)',regEmail:'EMAIL',regPass:'MOT DE PASSE',regPass2:'CONFIRMER LE MOT DE PASSE',createBtn:'CRÉER UN COMPTE',haveAcc:'Vous avez déjà un compte ?',loginLink:'Cliquez ici pour vous connecter',charTitle:'✦ Choisissez votre personnage ✦',heroNamePh:'Nom du héros (5 à 16 lettres)',createEnter:'Créer et entrer',back:'← Retour',updates:'Mises à jour',updatesSub:'ce qui a changé dans le jeu',close:'Fermer',level:'Level',ascension:'Ascension',attacks:'Attaques',attacksSub:'attributs avec or',magics:'Magies',magicsSub:'compétences avec or',passives:'Passifs',passivesSub:'bonus avec or',auto:'Automatique',autoOn:'ACTIVÉ · chasse',autoOff:'DÉSACTIVÉ',autoOnToast:'Automatique activé',autoOffToast:'Automatique désactivé',city:'Ville',menu:'Menu',backToCity:'Retour à la ville',backToCitySub:'retour en ville',menuHero:'Héros',menuBackpack:'Sac',menuMissions:'Missions',menuRanking:'Classement',menuRunes:'Runes',menuPet:'Familier',menuWings:'Ailes',menuForge:'Forge',menuConfig:'Réglages',configTitle:'⚙️ Réglages',cfgIntro:'Réglages du jeu.',fullscreen:'⛶ Plein écran',install:'📲 Installer le jeu',checkUpdate:'↻ Vérifier la mise à jour',logout:'🚪 Se déconnecter',cfgLogoutNote:'Se déconnecter sauvegarde le héros et revient à l’écran de connexion. Le compte et le héros restent sauvegardés — reconnectez-vous.',died:'💀 Vous êtes mort',backCityMsg:'Retour à la ville…',tabAttacks:'⚔️ Attaques — attributs avec or',tabMagics:'✨ Magies — compétences avec or',tabPassives:'🛡️ Passifs — bonus avec or',forgotToast:'Récupération du compte : pas encore de récupération par email — parlez à l’ADM (sacola) dans le jeu.',lockRunes:'Les runes se débloquent avec 2 ascensions.',lockPet:'Le familier se débloque avec 4 ascensions.',lockWings:'Les ailes se débloquent avec 7 ascensions.',lockForge:'La forge se débloque à l’étage 55.'},
+ja:{appSub:'🏰 リアルタイムMMORPG',loginTitle:'ヒーローログイン',login:'ログイン',password:'パスワード',showPass:'パスワードを表示',saveLogin:'ログインとパスワードを保存',enter:'ゲームに入る',forgotQ:'アカウントを復旧しますか？',forgotLink:'ここをクリック',newHere:'初めてですか？',createAcc:'アカウント作成',regTitle:'アカウント作成',regUser:'ユーザー名（ログイン）',regEmail:'メール',regPass:'パスワード',regPass2:'パスワード確認',createBtn:'アカウントを作成',haveAcc:'すでにアカウントがありますか？',loginLink:'ここをクリックしてログイン',charTitle:'✦ キャラクターを選んでください ✦',heroNamePh:'ヒーロー名（5〜16文字）',createEnter:'作成して入る',back:'← 戻る',updates:'アップデート',updatesSub:'ゲームの変更点',close:'閉じる',level:'レベル',ascension:'アセンション',attacks:'攻撃',attacksSub:'ゴールドで属性',magics:'魔法',magicsSub:'ゴールドでスキル',passives:'パッシブ',passivesSub:'ゴールドでボーナス',auto:'オート',autoOn:'オン・狩猟中',autoOff:'オフ',autoOnToast:'オートをオンにしました',autoOffToast:'オートをオフにしました',city:'街',menu:'メニュー',backToCity:'街に戻る',backToCitySub:'街へ戻る',menuHero:'ヒーロー',menuBackpack:'リュック',menuMissions:'ミッション',menuRanking:'ランキング',menuRunes:'ルーン',menuPet:'ペット',menuWings:'翼',menuForge:'鍛冶',menuConfig:'設定',configTitle:'⚙️ 設定',cfgIntro:'ゲーム設定。',fullscreen:'⛶ フルスクリーン',install:'📲 ゲームをインストール',checkUpdate:'↻ アップデートを確認',logout:'🚪 ログアウト',cfgLogoutNote:'ログアウトするとヒーローが保存され、ログイン画面に戻ります。アカウントとヒーローは保存されたままです。',died:'💀 死にました',backCityMsg:'街に戻っています…',tabAttacks:'⚔️ 攻撃 — ゴールドで属性',tabMagics:'✨ 魔法 — ゴールドでスキル',tabPassives:'🛡️ パッシブ — ゴールドでボーナス',forgotToast:'アカウント復旧：メールでの復旧はまだありません。ゲーム内でADM（sacola）に話しかけてください。',lockRunes:'ルーンはアセンション2回で解放。',lockPet:'ペットはアセンション4回で解放。',lockWings:'翼はアセンション7回で解放。',lockForge:'鍛冶は55階で解放。'}
+};
+let lang=localStorage.getItem('torre_lang')||'pt';
+if(!I18N[lang])lang='pt';
+function T(k){const d=I18N[lang]||I18N.pt;return d[k]||I18N.pt[k]||k}
+function setLang(l){if(!I18N[l])return;lang=l;try{localStorage.setItem('torre_lang',lang)}catch(e){}const s=document.getElementById('langSel');if(s)s.value=lang;applyLang()}
+function applyLang(){
+ document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=T(el.dataset.i18n)});
+ document.querySelectorAll('[data-i18n-ph]').forEach(el=>{el.placeholder=T(el.dataset.i18nPh)});
+ updateAutoBtn();
+ const mp=document.getElementById('menuPanel');if(mp&&mp.style.display==='block')renderMenu();
+ const up=document.getElementById('updatesPanel');if(up&&up.classList.contains('open'))renderUpdates();
+ if(hero)renderHero();
+}
+// ===== Grade de Atualizações (v53): a lista é montada sozinha a partir daqui, no idioma atual =====
+const UPDATES=[
+{v:'v53',pt:'Login limpo: idioma em 5 línguas, card grande de Atualizações embaixo, X vermelho fixo em todos os painéis, sem botão "Fechar" no fim. Config sem texto de servidor, botões maiores.',en:'Clean login: language in 5 languages, big Updates card below, fixed red X on all panels, no "Close" button at the end. Config without server text, bigger buttons.',es:'Login limpio: idioma en 5 idiomas, tarjeta grande de Actualizaciones abajo, X roja fija en todos los paneles, sin botón "Cerrar" al final. Ajustes sin texto del servidor, botones más grandes.',fr:'Connexion épurée : langue en 5 langues, grande carte Mises à jour en bas, X rouge fixe sur tous les panneaux, plus de bouton « Fermer » à la fin. Réglages sans texte serveur, boutons plus grands.',ja:'ログインを整理：5言語対応、下に大きなアップデートカード、全パネルに固定の赤いX、最後の「閉じる」ボタンなし。設定にサーバー情報なし、ボタンを大きく。'},
+{v:'v52',pt:'Andar no chão, sem pulo, e nome fixo na cabeça. Ao morrer: "Você morreu", espera 3 segundos e volta à cidade com o Automático DESLIGADO.',en:'Walking on the ground, no jumping, name fixed above the head. On death: "You died", 3 second wait, back to the city with Automatic OFF.',es:'Caminar por el suelo, sin saltar, y nombre fijo sobre la cabeza. Al morir: "Has muerto", espera 3 segundos y vuelve a la ciudad con el Automático DESACTIVADO.',fr:'Marcher au sol, sans sauter, nom fixé au-dessus de la tête. À la mort : « Vous êtes mort », 3 secondes d’attente, retour en ville avec Automatique DÉSACTIVÉ.',ja:'地面を歩く、ジャンプなし、名前は頭の上に固定。死亡時：「死にました」、3秒待ってオート・オフで街に戻る。'},
+{v:'v51',pt:'Parado sem pular, só respirando.',en:'Standing still without jumping, only breathing.',es:'Quieto sin saltar, solo respirando.',fr:'Immobile sans sauter, juste en respirant.',ja:'止まっているときはジャンプせず、呼吸だけ。'},
+{v:'v50',pt:'Arqueiro refeito do zero e herói ainda menor (0,88x).',en:'Archer rebuilt from scratch and hero even smaller (0.88x).',es:'Arquero rehecho desde cero y héroe aún más pequeño (0,88x).',fr:'Archer refait de zéro et héros encore plus petit (0,88x).',ja:'アーチャーをゼロから作り直し、ヒーローをさらに小さく（0.88倍）。'},
+{v:'v49',pt:'Herói menor e dano em tempo real: HP cai golpe a golpe, sangue, MP cai na skill.',en:'Smaller hero and real-time damage: HP drops hit by hit, blood, MP drops on skills.',es:'Héroe más pequeño y daño en tiempo real: el HP baja golpe a golpe, sangre, el MP baja con la habilidad.',fr:'Héros plus petit et dégâts en temps réel : les PV baissent coup par coup, sang, PM qui baisse avec les compétences.',ja:'ヒーローを小さくし、リアルタイムダメージ：HPが一撃ずつ減る、血、スキルでMP減少。'},
+{v:'v47',pt:'Dano dos monstros menor (-35%).',en:'Monster damage lower (-35%).',es:'Daño de los monstruos menor (-35%).',fr:'Dégâts des monstres réduits (-35%).',ja:'モンスターのダメージを下げる（-35%）。'},
+{v:'v46',pt:'Design melhorado: monstros, heróis, NPCs e asas.',en:'Improved design: monsters, heroes, NPCs and wings.',es:'Diseño mejorado: monstruos, héroes, NPCs y alas.',fr:'Design amélioré : monstres, héros, PNJ et ailes.',ja:'デザイン改善：モンスター、ヒーロー、NPC、翼。'},
+{v:'v45',pt:'Armas por classe (espada, arco, cajado...) e dano na comparação de itens.',en:'Weapons per class (sword, bow, staff...) and damage in item comparison.',es:'Armas por clase (espada, arco, bastón...) y daño en la comparación de objetos.',fr:'Armes par classe (épée, arc, bâton...) et dégâts dans la comparaison d’objets.',ja:'クラス別武器（剣、弓、杖…）とアイテム比較にダメージ表示。'},
+{v:'v44',pt:'Monstros com velocidade normal.',en:'Monsters at normal speed.',es:'Monstruos con velocidad normal.',fr:'Monstres à vitesse normale.',ja:'モンスターの速度は通常。'},
+{v:'v43',pt:'HUD do tamanho da foto, igual na cidade e na torre.',en:'HUD the size of the photo, same in city and tower.',es:'HUD del tamaño de la foto, igual en la ciudad y en la torre.',fr:'HUD de la taille de la photo, pareil en ville et dans la tour.',ja:'HUDは写真と同じサイズ、街も塔も同じ。'},
+{v:'v39',pt:'Chão sem grade, todo verde, fonte do centro removida.',en:'Floor without grid lines, all green, center fountain removed.',es:'Suelo sin rejilla, todo verde, fuente del centro eliminada.',fr:'Sol sans grille, tout vert, fontaine du centre retirée.',ja:'床のグリッド線なし、すべて緑、中央の噴水を撤去。'},
+{v:'v38',pt:'Herói, monstros e NPCs maiores, todos do mesmo tamanho; Boss maior que todos.',en:'Hero, monsters and NPCs bigger, all the same size; Boss bigger than all.',es:'Héroe, monstruos y NPCs más grandes, todos del mismo tamaño; el Jefe más grande que todos.',fr:'Héros, monstres et PNJ plus grands, tous de la même taille ; le Boss plus grand que tous.',ja:'ヒーロー、モンスター、NPCを大きく、全員同じサイズ。ボスは全員より大きい。'},
+{v:'v37',pt:'HP e dano dos monstros de volta ao normal; XP 3x mantido.',en:'Monster HP and damage back to normal; XP 3x kept.',es:'HP y daño de los monstruos de vuelta a lo normal; XP 3x mantenido.',fr:'PV et dégâts des monstres revenus à la normale ; XP x3 conservée.',ja:'モンスターのHPとダメージを元に戻す。XPは3倍のまま。'},
+{v:'v34',pt:'Cidade bem maior, XP 3x, comparação no baú, velocidade fraca no começo.',en:'Much bigger city, XP 3x, chest comparison, slow speed at the start.',es:'Ciudad mucho más grande, XP 3x, comparación en el cofre, velocidad baja al principio.',fr:'Ville bien plus grande, XP x3, comparaison dans le coffre, vitesse faible au début.',ja:'街を大きく、XP3倍、宝箱で比較、最初は速度が遅い。'},
+{v:'v32',pt:'Asas com o desenho de cada modelo, no painel e nas costas do herói.',en:'Wings with each model’s own drawing, in the panel and on the hero’s back.',es:'Alas con el dibujo de cada modelo, en el panel y en la espalda del héroe.',fr:'Ailes avec le dessin de chaque modèle, dans le panneau et dans le dos du héros.',ja:'各モデルの絵の翼、パネルとヒーローの背中に。'},
+{v:'v24',pt:'Login ADM corrigido, sem combate através da parede, corredores mais largos.',en:'ADM login fixed, no combat through walls, wider corridors.',es:'Login ADM corregido, sin combate a través de la pared, pasillos más anchos.',fr:'Connexion ADM corrigée, plus de combat à travers les murs, couloirs plus larges.',ja:'ADMログイン修正、壁越しの戦闘なし、通路を広く。'},
+{v:'v19',pt:'Andar nas 4 direções, baús, grade de loot, asas.',en:'Walking in 4 directions, chests, loot grid, wings.',es:'Caminar en 4 direcciones, cofres, rejilla de botín, alas.',fr:'Marche dans 4 directions, coffres, grille de butin, ailes.',ja:'4方向に歩く、宝箱、戦利品グリッド、翼。'},
+{v:'v16',pt:'Labirinto por andar, nomes dos andares, névoa salva para sempre.',en:'Maze per floor, floor names, fog saved forever.',es:'Laberinto por piso, nombres de los pisos, niebla guardada para siempre.',fr:'Labyrinthe par étage, noms des étages, brouillard sauvegardé pour toujours.',ja:'階ごとの迷路、階の名前、霧は永久に保存。'}
+];
+function renderUpdates(){const ul=document.getElementById('updatesList');if(!ul)return;ul.innerHTML=UPDATES.map(u=>`<li><b>${u.v} — </b>${u[lang]||u.pt}</li>`).join('')}
+function toggleUpdates(){const p=document.getElementById('updatesPanel');if(!p)return;const open=p.classList.toggle('open');p.style.display=open?'flex':'none';if(open)renderUpdates()}
+
 // ---- Labirinto: um por andar, igual ao do servidor (src/game.js) ----
 // Mesma seed, mesmo DFS, mesma grade 20x12 — cliente e servidor desenham
 // e validam o MESMO labirinto. 1 = parede, 0 = chão. Entrada: laje (11,11).
@@ -347,7 +393,7 @@ function showChestLoot(d){
   } else if(d.full){
     itemCard=`<div class="loot-card"><div class="loot-img">🎒</div><div class="loot-name">Mochila cheia!</div><div class="loot-stat">O item do baú não coube (40). Venda ou equipe algo para abrir espaço.</div></div>`;
   }
-  openPanel('🎁 Baú aberto!',`<p class="panel-intro">Você ganhou:</p><div class="loot-grid">${goldCard}${itemCard}</div><button onclick="closePanel()" style="margin-top:10px">Fechar</button>`);
+  openPanel('🎁 Baú aberto!',`<p class="panel-intro">Você ganhou:</p><div class="loot-grid">${goldCard}${itemCard}</div>`);
 }
 // Comparação completa do item do baú com o equipado do mesmo slot:
 // mostra se o item é bom ou não, a diferença em vermelho (▼ pior) ou
@@ -393,7 +439,6 @@ function showChestCompare(){
    <div class="tabs" style="justify-content:center">
     <button onclick="equip('${it.id}');closePanel()">Equipar</button>
     <button onclick="showChestLoot(window._lastChestLoot)">← Voltar ao baú</button>
-    <button onclick="closePanel()">Fechar</button>
    </div>
   </div>`);
 }
@@ -506,19 +551,18 @@ function showAuthView(v){
  for(const id of ['login','register','charselect'])document.getElementById(id).style.display=id===v?'block':'none';
  if(v==='charselect')renderCharSelect();
 }
-function toggleUpdates(){document.getElementById('updatesPanel').classList.toggle('open')}
 function togglePass(id,btn){
  const i=document.getElementById(id);if(!i)return;
  i.type=i.type==='password'?'text':'password';
  if(btn)btn.textContent=i.type==='password'?'👁️':'🙈';
 }
-function forgotPass(){toast('Recuperar conta: ainda não há recuperação por email — fale com o ADM (sacola) no jogo.')}
+function forgotPass(){toast(T('forgotToast'))}
 function loadSavedLogin(){
  try{const s=JSON.parse(localStorage.getItem('torre_saved_login')||'null');
   if(s&&s.user){document.getElementById('user').value=s.user;document.getElementById('pass').value=s.pass||'';document.getElementById('saveLogin').checked=true}
  }catch(e){}
 }
-loadSavedLogin();
+loadSavedLogin();setLang(lang);
 function saveLoginPref(u,p){
  try{
   if(document.getElementById('saveLogin').checked)localStorage.setItem('torre_saved_login',JSON.stringify({user:u,pass:p}));
@@ -732,7 +776,7 @@ function renderHero(){
  document.getElementById('hpText').textContent='HP '+Math.floor(hero.hp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxHp).toLocaleString('pt-BR');
  document.getElementById('mpText').textContent='MP '+Math.floor(hero.mp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxMp).toLocaleString('pt-BR');
  document.getElementById('xpText').textContent='XP '+xpPct.toFixed(1).replace('.',',')+'%';
- document.getElementById('place').textContent=(hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor))))+' ▾';
+ document.getElementById('place').textContent=(hero.location==='city'?T('city'):(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor))))+' ▾';
  // Barra do Boss: NÃO fica no HUD — fica no meio da tela do mapa, um pouco
  // para cima, menor. Só aparece na sala do Boss (torre, nunca na cidade).
  const boss=monsters.find(m=>m.boss&&m.hp>0);
@@ -741,7 +785,7 @@ function renderHero(){
  if(boss){const bn=document.getElementById('bossName');if(bn)bn.textContent=boss.name||'Boss';document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
  updateAutoBtn(); refreshUpBtns();
 }
-function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?'LIGADO · caçando':'DESLIGADO'}
+function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?T('autoOn'):T('autoOff')}
 // Na torre o Automático volta a caçar sozinho se a preferência salva é
 // LIGADO e o jogador não desligou o botão nesta sessão: entrar no andar
 // (ou voltar do portal depois de morrer) não pode deixar o herói parado.
@@ -777,7 +821,7 @@ function openTab(tab){
  if(tab==='asas'){showWings();return}
  if(tab==='ataques'){
   const ups=hero.upgrades||{};
-  openPanel('⚔️ Ataques — atributos com ouro',
+  openPanel(T('tabAttacks'),
    `<p class="panel-intro">Subir de nível <b>não dá pontos</b>. Cada compra soma <b>+2</b> no atributo. ⚠ Upar ficou mais difícil: cada melhoria consome <b>bem mais ouro</b> que antes (inclusive Velocidade 👟) e o custo sobe mais rápido a cada nível.</p>`
    +ATTR_INFO.map(a=>upRow(a.ic,a.key,ups[a.key]||0,10+2*(ups[a.key]||0),a.desc,'attr',a.key)).join(''));
  }
@@ -786,14 +830,14 @@ function openTab(tab){
   // nível, efeito atual e descrição clara do que ela faz. Compradas com ouro.
   const s=hero.skills||{};
   const list=CLASS_SKILLS[hero.className]||[];
-  openPanel('✨ Magias — habilidades de '+hero.className+' com ouro',
+  openPanel(T('tabMagics'),
    `<p class="panel-intro">Skills da sua classe. Sobem com <b>ouro</b>, não com pontos de nível. Cada compra deixa a skill mais forte — e ela já vale em todo ataque, inclusive no <b>Automático</b>.</p>`
    +list.map(sk=>upRow(sk.icon,sk.name,s[sk.key]||0,classSkillEffectText(sk,s[sk.key]||0),sk.desc,'magia',sk.key)).join('')
    +`<p class="panel-intro">Bônus antigo: +${12*(s.magias||0)}% de dano (Magias genéricas, Nv ${s.magias||0}).</p>`);
  }
  if(tab==='passivas'){
   const s=hero.skills||{};
-  openPanel('🛡️ Passivas — bônus com ouro',
+  openPanel(T('tabPassives'),
    `<p class="panel-intro">Passivas são bônus que funcionam <b>sozinhos</b>, sem precisar apertar nada. Sem pontos por level: tudo sobe com ouro.</p>`
    +upRow('🛡️','Passivas',s.passivas||0,'+'+(2*(s.passivas||0))+' de bônus','Cada compra soma +2 de bônus passivo: mais vida, mais defesa e mais poder total','passiva','passivas')
    +upRow('🔫','Tiro automático',s.tiro||0,'Nv '+(s.tiro||0),'Dispara sozinho nos monstros próximos, sem precisar atacar. Cada compra aumenta o dano do tiro','tiro','tiro')
@@ -804,7 +848,7 @@ function openTab(tab){
 }
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
 function goCity(){closeMenu();socket.emit('goCity');auto=false;resetAutoPath();updateAutoBtn()}
-function toggleAuto(){auto=!auto;if(auto){autoManualOff=false;localStorage.setItem('torre_auto','1')}else{autoManualOff=true;localStorage.setItem('torre_auto','0');resetAutoPath()}updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
+function toggleAuto(){auto=!auto;if(auto){autoManualOff=false;localStorage.setItem('torre_auto','1')}else{autoManualOff=true;localStorage.setItem('torre_auto','0');resetAutoPath()}updateAutoBtn();toast(auto?T('autoOnToast'):T('autoOffToast'))}
 // MENSAGEM DE MORTE: "💀 Você morreu" grande no meio do mapa, do golpe
 // fatal até voltar para a cidade (3 s). Some ao voltar (evento 'floor'
 // da cidade ou 'died'); esconder é seguro em qualquer lugar.
@@ -827,21 +871,21 @@ function openMenu(){toggleMenu()}
 function menuItems(){
  const asc=hero.ascensions||0, lockedForge=(hero.floor<55&&hero.maxFloor<55);
  return [
-  {k:'heroi',ic:'🧑',lb:'Herói'},
-  {k:'mochila',ic:'🎒',lb:'Mochila'},
-  {k:'missoes',ic:'📜',lb:'Missões'},
-  {k:'ranking',ic:'🏆',lb:'Ranking'},
-  {k:'runas',ic:'◆',lb:'Runas',rune:true,lock:asc<2?2:null,lockIcon:'⭐',lockMsg:'Runas liberam com 2 ascensões.'},
-  {k:'pet',ic:'🐾',lb:'Pet',lock:asc<4?4:null,lockIcon:'⭐',lockMsg:'Pet libera com 4 ascensões.'},
-  {k:'asas',ic:'🪽',lb:'Asas',lock:asc<7?7:null,lockIcon:'⭐',lockMsg:'Asas liberam com 7 ascensões.'},
-  {k:'forja',ic:'🔨',lb:'Forja',lock:lockedForge?55:null,lockIcon:'🔒',lockMsg:'Forja libera no andar 55.'},
-  {k:'config',ic:'⚙️',lb:'Config'},
+  {k:'heroi',ic:'🧑',lb:T('menuHero')},
+  {k:'mochila',ic:'🎒',lb:T('menuBackpack')},
+  {k:'missoes',ic:'📜',lb:T('menuMissions')},
+  {k:'ranking',ic:'🏆',lb:T('menuRanking')},
+  {k:'runas',ic:'◆',lb:T('menuRunes'),rune:true,lock:asc<2?2:null,lockIcon:'⭐',lockMsg:T('lockRunes')},
+  {k:'pet',ic:'🐾',lb:T('menuPet'),lock:asc<4?4:null,lockIcon:'⭐',lockMsg:T('lockPet')},
+  {k:'asas',ic:'🪽',lb:T('menuWings'),lock:asc<7?7:null,lockIcon:'⭐',lockMsg:T('lockWings')},
+  {k:'forja',ic:'🔨',lb:T('menuForge'),lock:lockedForge?55:null,lockIcon:'🔒',lockMsg:T('lockForge')},
+  {k:'config',ic:'⚙️',lb:T('menuConfig')},
   ...(isAdmin()?[{k:'adm',ic:'👑',lb:'ADM'}]:[]),
  ];
 }
 function renderMenu(){
  const m=document.getElementById('menuPanel');if(!m)return;
- m.innerHTML=`<button class="menu-city" onclick="goCity()"><span class="ic">🏰</span><span class="tt"><b>Voltar à Cidade</b><small>voltar p/ cidade</small></span></button>
+ m.innerHTML=`<button class="menu-city" onclick="goCity()"><span class="ic">🏰</span><span class="tt"><b>${T('backToCity')}</b><small>${T('backToCitySub')}</small></span></button>
  <div class="menu-grid">${menuItems().map(it=>`<button class="menu-item${menuSel===it.k?' sel':''}${it.lock?' locked':''}" onclick="menuItem('${it.k}')"><span class="${it.rune?'rune-ic':'ic'}">${it.ic}</span><span class="lb">${it.lb}</span>${it.lock?`<span class="lk">${it.lockIcon||'🔒'} ${it.lock}</span>`:''}</button>`).join('')}</div>`;
 }
 function menuItem(k){
@@ -1209,12 +1253,12 @@ function showConfig(){
  const vol=+(localStorage.getItem('torre_volume')||70);
  const mus=musicOn();
  const gfx=localStorage.getItem('torre_graphics')||'alto';
- openPanel('⚙️ Configurações',`<p class="panel-intro">Ajustes do jogo.</p>
+ openPanel(T('configTitle'),`<p class="panel-intro">${T('cfgIntro')}</p>
  <div class="item"><span>🔊 Volume</span><span><input type="range" min="0" max="100" value="${vol}" style="width:130px;vertical-align:middle" oninput="setVolume(this.value)"><b id="volVal"> ${vol}%</b></span></div>
  <div class="item"><span>🎵 Música</span><button onclick="toggleMusic(this)">${mus?'✅ Ligada':'○ Desligada'}</button></div>
  <div class="item"><span>🎨 Gráficos</span><span><button class="${gfx==='baixo'?'':'ghost'}" onclick="setGraphics('baixo')">Baixo</button> <button class="${gfx==='medio'?'':'ghost'}" onclick="setGraphics('medio')">Médio</button> <button class="${gfx==='alto'?'':'ghost'}" onclick="setGraphics('alto')">Alto</button></span></div>
- <div class="tabs"><button onclick="toggleFullscreen()">⛶ Tela cheia</button><button onclick="installApp()">📲 Instalar o jogo</button><button onclick="checkAppVersion();toast('Verificando atualização...')">↻ Verificar atualização</button><button onclick="logout()" style="background:#dc2626">🚪 Sair da conta</button></div>
- <p>Servidor: Render (Free) + Neon (Postgres). Deploy automático do GitHub.</p><p>O Render grátis dorme após 15 min sem jogadores; o primeiro jogador espera ~1 min.</p><p>Atualização: o jogo instalado busca a versão nova sozinho ao abrir.</p><p style="font-size:12px;color:#aaa">Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.</p>`)}
+ <div class="cfg-btns"><button onclick="toggleFullscreen()">${T('fullscreen')}</button><button onclick="installApp()">${T('install')}</button><button onclick="checkAppVersion();toast(T('checkUpdate'))">${T('checkUpdate')}</button><button onclick="logout()" class="sair">${T('logout')}</button></div>
+ <p style="font-size:12px;color:#aaa">${T('cfgLogoutNote')}</p>`)}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 // ===== Chat: só o ícone 💬 na tela. Tocar abre o painel; mensagem nova com ele fechado soma no selo. =====
