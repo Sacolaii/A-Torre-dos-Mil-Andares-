@@ -12,6 +12,9 @@ let auto=localStorage.getItem('torre_auto')!=='0', autoManualOff=false;
 let cleared=new Set(JSON.parse(localStorage.getItem('torre_cleared')||'[]'));
 let floaters=[];
 function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
+// Sangue do herói quando o monstro bate: partículas vermelhas que caem e somem.
+let blood=[]; let heroHitFlash=0;
+function addBlood(x,y,n){for(let i=0;i<(n||8);i++)blood.push({x:x+(Math.random()*16-8),y:y+(Math.random()*10-8),vx:Math.random()*2-1,vy:Math.random()*1.5-0.5,life:1})}
 let cam={x:0,y:0,zoom:0.72};
 // ---- Labirinto: um por andar, igual ao do servidor (src/game.js) ----
 // Mesma seed, mesmo DFS, mesma grade 20x12 — cliente e servidor desenham
@@ -662,10 +665,26 @@ function connect(){
  socket=io({auth:{token}});
  socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();toast('Bem-vindo, '+hero.username+'!')});
  socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
- socket.on('hero',h=>{hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
+ socket.on('hero',h=>{
+   // MP gasto na skill em tempo real: se o MP caiu, mostra "-3 MP" azul no herói.
+   if(hero&&h&&typeof h.mp==='number'&&typeof hero.mp==='number'&&h.mp<hero.mp&&hero.location!=='city')addFloater(hero.x,hero.y-34,'-'+(hero.mp-h.mp)+' MP','#60a5fa');
+   hero=h;renderHero();if(window._upTab&&document.getElementById('panel').style.display==='block')openTab(window._upTab)});
  socket.on('playerJoin',p=>{players[p.username]=p}); socket.on('playerLeave',p=>{delete players[p.username]});
  socket.on('playerMove',p=>{const q=players[p.username];if(q){const dx=p.x-q.x,dy=p.y-q.y;if(dx||dy){q._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');q._moving=true;q._lastMove=Date.now()}q.x=p.x;q.y=p.y}});
  socket.on('hit',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m){m.hp=d.hp;addFloater(m.x,m.y-28,'-'+d.dmg,'#ff8080')}});
+ // GOLPE NO HERÓI EM TEMPO REAL: o servidor avisa cada golpe do monstro na
+ // hora — número do dano flutuando no herói, sangue, flash vermelho e a
+ // barra de HP caindo (renderHero). Antes o golpe não chegava no cliente.
+ socket.on('heroHit',d=>{
+   if(!hero)return;
+   hero.hp=d.hp; hero.maxHp=d.maxHp||hero.maxHp; hero.mp=d.mp; hero.maxMp=d.maxMp||hero.maxMp;
+   renderHero();
+   addFloater(hero.x,hero.y-30,'-'+d.dmg,'#ff4d4d');
+   addBlood(hero.x,hero.y,10); heroHitFlash=Date.now();
+   const m=monsters.find(x=>x.id===d.monsterId);
+   if(m){m._atkAt=Date.now();m._atkTx=hero.x;m._atkTy=hero.y}
+   if(d.dying)heroDeadStart=Date.now(); // animação de morte começa já, antes de voltar à cidade
+ });
  socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
  socket.on('chestLoot',d=>showChestLoot(d));
@@ -1416,7 +1435,7 @@ function weaponGlowColor(){
 // Herói, monstros e NPCs têm TODOS o mesmo tamanho padrão (CHAR_SCALE),
 // maior que antes, para ninguém ficar maior que o outro. Só o Boss é
 // maior que todos (BOSS_SCALE). O zoom fixo 0.72x não muda.
-const CHAR_SCALE=1.15, BOSS_SCALE=1.85;
+const CHAR_SCALE=1.15, BOSS_SCALE=1.85, HERO_SCALE=1.05; // herói SÓ ele um pouquinho menor (1,15x → 1,05x); monstros, NPCs e Boss não mudam
 // ===== Herói de costas e de perfil (classes desenhadas em canvas) =====
 // Cima = de costas (nuca/capuz, sem rosto, arma nas costas).
 // Esquerda/direita = de perfil, desenhado olhando para a direita e
@@ -1752,7 +1771,11 @@ function drawMonsterSprite(m){
   // Monstros também viram para os 4 lados (a direção vem do 'monsterMove':
   // eles andam atrás do herói). Para a esquerda o desenho é espelhado;
   // para cima, o rosto é coberto no fim da função (costas).
-  ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
+  // Avanço do golpe: quando o monstro acerta o herói, ele dá um pulo de
+  // 250 ms na direção do herói — o ataque aparece, não é só o número.
+  let _lx=0,_ly=0;
+  if(m._atkAt){const _e=Date.now()-m._atkAt;if(_e<250&&m._atkTx!==undefined){const _d=Math.hypot(m._atkTx-m.x,m._atkTy-m.y)||1;const _k=6*(1-_e/250);_lx=(m._atkTx-m.x)/_d*_k;_ly=(m._atkTy-m.y)/_d*_k}}
+  ctx.save();ctx.translate(m.x+_lx,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5+_ly);
   if(m._dir==='left')ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
   // Tamanho padrão: monstro normal = CHAR_SCALE (não cresce mais com o nível),
@@ -2426,9 +2449,11 @@ function draw(){
  addL(hero.y+25,()=>drawPetSprite(hero.x-26,hero.y+18));
  // --- outros jogadores ---
  for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,CHAR_SCALE,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-48)})}
- // --- herói --- tamanho padrão CHAR_SCALE, igual a monstros, NPCs e outros jogadores.
- const heroScale=CHAR_SCALE, heroLabelY=hero.y-48;
- addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
+ // --- herói --- só ele um pouquinho menor (HERO_SCALE 1,05x); monstros, NPCs e Boss continuam no padrão.
+ const heroScale=HERO_SCALE, heroLabelY=hero.y-46;
+ addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});
+ // Flash vermelho quando o monstro acerta o herói (300 ms).
+ if(Date.now()-heroHitFlash<350){ctx.save();ctx.globalAlpha=0.45*(1-(Date.now()-heroHitFlash)/350);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(hero.x,hero.y,26,0,7);ctx.fill();ctx.restore()}ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
  // Desenha tudo na ordem da profundidade: quem está mais ao sul por cima.
  layers.sort((a,b)=>a.y-b.y);
  for(const L of layers)L.fn();
@@ -2454,6 +2479,9 @@ function draw(){
  }
  for(const f of floaters){f.y-=0.4;f.life-=0.016;ctx.globalAlpha=Math.max(0,Math.min(1,f.life));ctx.fillStyle=f.color;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(f.text,f.x,f.y);ctx.fillText(f.text,f.x,f.y);ctx.globalAlpha=1}
  floaters=floaters.filter(f=>f.life>0);
+ // Sangue do herói: pingos vermelhos caindo e sumindo.
+ for(const b of blood){b.x+=b.vx;b.y+=b.vy;b.vy+=0.18;b.life-=0.03;ctx.globalAlpha=Math.max(0,b.life);ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(b.x,b.y,2.2,0,7);ctx.fill();ctx.globalAlpha=1}
+ blood=blood.filter(b=>b.life>0);
  ctx.restore();
 }
 

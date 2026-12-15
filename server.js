@@ -69,6 +69,10 @@ async function loadHero(username) {
   return null;
 }
 async function saveHero(username, hero, opts) {
+  // Herói morrendo: NÃO grava HP 0 no banco — a morte só termina 1,4 s
+  // depois do golpe fatal (para a animação de morte aparecer); se o
+  // auto-save gravasse HP 0 nesse intervalo, o herói voltaria morto.
+  if (hero._dying) return true;
   hero.title = G.floorTitle(hero.floor);
   if (!hero.username) hero.username = username;
   hero.account = username;
@@ -245,6 +249,9 @@ app.post('/api/save', authMw, async (req, res) => {
     if (storedSave && String(hero.username || '').toLowerCase() !== String(storedSave.username || '').toLowerCase()) {
       return res.status(400).json({ error: 'O nome do herói mudou — atualize o jogo.', hero: storedSave });
     }
+    // HP/MP são do servidor (mesmo motivo do save por Socket.IO): o save
+    // do cliente nunca apaga o dano do monstro.
+    if (storedSave) { hero.hp = storedSave.hp; hero.mp = storedSave.mp; }
     // Barreira de nome: o cliente nunca pode salvar por cima do herói
     // desta conta um herói com o nome de OUTRA conta (ex.: o herói velho
     // de outra conta que ficou na tela ao trocar de login). Se bloquear,
@@ -532,6 +539,8 @@ io.on('connection', async (socket) => {
     saveHero(username, hero); socket.emit('hero', hero);
   }
   socket.on('attack', (d) => {
+    // Herói caindo (golpe fatal): não ataca mais até voltar à cidade.
+    if (hero._dying) return;
     const r = roomMonsters(p.room); const m = r.monsters.find(x => x.id === d.monsterId && x.hp > 0);
     if (!m) return;
     const dist = Math.hypot(m.x - p.x, m.y - p.y); if (dist > 120) return;
@@ -555,6 +564,16 @@ io.on('connection', async (socket) => {
     // a comparação do item mostra ("+3 de dano por golpe").
     const wDmg = G.itemDmg((hero.equipment || {}).Arma);
     const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct + wb.dmgPct) + wDmg - m.def * 0.5));
+    // CUSTO DE MP DA SKILL EM TEMPO REAL: cada golpe usa a skill da classe
+    // e gasta 3 de MP — a barra de MP cai na hora. O custo é cobrado no
+    // máximo 1x a cada 600 ms (o cliente manda 'attack' a cada quadro, sem
+    // isso o MP zerava em 1 s); a velocidade do ataque NÃO muda, só o MP.
+    const nowAtk = Date.now();
+    if (!p._lastMpCost || nowAtk - p._lastMpCost >= 600) {
+      p._lastMpCost = nowAtk;
+      hero.mp = Math.max(0, (hero.mp || 0) - 3);
+      socket.emit('hero', hero);
+    }
     m.hp -= dmg;
     io.to(p.room).emit('hit', { monsterId: m.id, hp: Math.max(0, m.hp), dmg, by: username });
     if (m.hp <= 0) handleKill(m);
@@ -692,7 +711,14 @@ io.on('connection', async (socket) => {
         return;
       }
     }
+    // O SERVIDOR MANDA NO HP/MP: o cliente manda o herói inteiro a cada 2 s
+    // e o HP dele na tela estava sempre cheio — o save apagava o dano que o
+    // monstro tinha dado no servidor e a barra nunca caía. O HP/MP do
+    // servidor (dano do monstro, regen, custo de MP) nunca é sobrescrito
+    // pelo save do cliente — guarda antes de copiar o save por cima.
+    const srvHp = hero.hp, srvMp = hero.mp, srvDying = hero._dying;
     Object.assign(hero, d.hero, { account: username });
+    hero.hp = srvHp; hero.mp = srvMp; if (srvDying) hero._dying = true;
     if (!hero.username) hero.username = username;
     if (!await saveHero(username, hero) && stored) socket.emit('hero', stored);
   });
@@ -855,38 +881,63 @@ setInterval(() => {
         if (m.x !== ox || m.y !== oy) io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
       }
       else {
-        const hero = target.hero; const bDef = hero.baseDef ?? G.CLASSES[hero.className]?.def ?? 10;
+        const hero = target.hero;
+        // Herói já caindo (golpe fatal): não leva mais golpe até voltar à cidade.
+        if (hero._dying) continue;
+        const bDef = hero.baseDef ?? G.CLASSES[hero.className]?.def ?? 10;
         // Defesa das skills da classe (Defesa Absoluta, Muralha Sagrada, Proteção Divina) + da asa equipada.
         const def = 5 + (hero.upgrades?.Defesa || 0) * 2 + (bDef - 10) * 0.5 + (G.skillBonus(hero).def || 0) + (G.wingBonus(hero).def || 0);
         const dmg = Math.max(1, Math.floor(m.atk - def * 0.4));
         hero.hp = Math.max(0, hero.hp - dmg);
+        const sid = [...online.entries()].find(([_, q]) => q === target)?.[0];
         // MORTE ANTES da regeneração — era o bug do Magno: a regen de +1 HP/s
         // curava o herói de 0 para 1 HP no MESMO tick do golpe, então ele
         // ficava preso com 1 HP e nunca morria (e o monstro "não dava dano").
         // O dano já era real (ex.: ~40 por golpe no andar 1); era a regen
-        // que cancelava o golpe mortal. Ao morrer: volta para a cidade com
-        // HP/MP cheios. O andar salvo (returnFloor) e o mapa clareado
-        // (hero.cleared) NÃO mudam — ao entrar no portal de novo ele volta
-        // direto para o andar onde estava, com o mapa aberto como estava.
+        // que cancelava o golpe mortal.
+        // MORTE EM TEMPO REAL: o golpe fatal NÃO volta para a cidade na hora.
+        // Primeiro o cliente vê o golpe (HP 0, sangue, animação de morte) e
+        // SÓ DEPOIS de 1,4 s o herói volta para a cidade com HP/MP cheios.
+        // Antes ele morria "com HP cheio" porque a volta era instantânea e
+        // a animação de morte nunca chegava a aparecer. O andar salvo
+        // (returnFloor) e o mapa clareado (hero.cleared) NÃO mudam — ao
+        // entrar no portal de novo ele volta direto para o andar onde estava,
+        // com o mapa aberto como estava.
         if (hero.hp <= 0) {
-          hero.hp = hero.maxHp; hero.mp = hero.maxMp;
-          hero.location = 'city'; hero.x = 600; hero.y = 360;
-          const oldRoom = target.room;
-          target.room = 'city'; target.x = 600; target.y = 360;
-          const sid = [...online.entries()].find(([_, q]) => q === target)?.[0];
-          const sock = sid ? io.sockets.sockets.get(sid) : null;
-          if (sock) { sock.leave(oldRoom); sock.join('city'); }
-          saveHero(target.username, hero);
+          hero._dying = true;
           if (sid) {
+            io.to(sid).emit('heroHit', { dmg, hp: 0, maxHp: hero.maxHp, mp: hero.mp, maxMp: hero.maxMp, monsterId: m.id, monsterName: m.name, dying: true });
+            io.to(sid).emit('hero', hero);
+          }
+          io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
+          setTimeout(() => {
+            if (!sid || !online.has(sid) || !hero._dying) return;
+            delete hero._dying;
+            hero.hp = hero.maxHp; hero.mp = hero.maxMp;
+            hero.location = 'city'; hero.x = 600; hero.y = 360;
+            const oldRoom = target.room;
+            target.room = 'city'; target.x = 600; target.y = 360;
+            const sock = io.sockets.sockets.get(sid);
+            if (sock) { sock.leave(oldRoom); sock.join('city'); }
+            saveHero(target.username, hero);
             io.to(sid).emit('died', { username: target.username });
             io.to(sid).emit('floor', { hero, room: publicRoom('city') });
-          }
-          io.to(oldRoom).emit('playerLeave', { username: target.username });
+            io.to(oldRoom).emit('playerLeave', { username: target.username });
+          }, 1400);
           continue;
         }
         // Regeneração automática de HP/MP quando cai (só se continua vivo).
         hero.hp = Math.min(hero.maxHp, hero.hp + 1 + (hero.skills?.regenHp || 0));
         hero.mp = Math.min(hero.maxMp, hero.mp + 3 + (hero.skills?.regenMp || 0));
+        // DANO EM TEMPO REAL: antes o servidor tirava o HP e NÃO AVISAVA o
+        // cliente — a barra do herói só mudava num 'hero' esporádico, e o
+        // save de 2 s do cliente (com HP cheio) apagava o dano no servidor.
+        // Agora cada golpe avisa a vítima na hora (heroHit: número do dano,
+        // HP/MP novos) e manda o herói atualizado — a barra cai golpe a golpe.
+        if (sid) {
+          io.to(sid).emit('heroHit', { dmg, hp: hero.hp, maxHp: hero.maxHp, mp: hero.mp, maxMp: hero.maxMp, monsterId: m.id, monsterName: m.name });
+          io.to(sid).emit('hero', hero);
+        }
         io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
       }
     }
