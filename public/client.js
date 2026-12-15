@@ -396,7 +396,10 @@ function drawObj(name,x,y,size){const im=tileImgs.objects;if(!im)return;const i=
 function drawTreeSprite(row,frame,x,y){const im=tileImgs.trees;if(!im)return false;ctx.drawImage(im,frame*56,row*84,56,84,x-28,y-84,56,84);return true}
 // Natureza da folha nova do Magno: SO grama lisa + cerca de madeira.
 // Grama = 1o tile da 3a linha; cerca = cerca de madeira da 4a linha.
-function drawNatureGrass(tx,ty){const im=tileImgs.natureGrass;if(!im)return false;ctx.drawImage(im,tx*40,ty*40,40,40);return true}
+// Chão SEM grade: o tile 48x48 tem uma borda escura embutida na imagem —
+// corta 3px de cada lado para o chão ficar todo verde e liso, sem
+// quadrados nem linhas. O tile continua o mesmo que o Magno mandou.
+function drawNatureGrass(tx,ty){const im=tileImgs.natureGrass;if(!im)return false;ctx.drawImage(im,3,3,42,42,tx*40,ty*40,40,40);return true}
 function drawNatureFence(x,y,w){const im=tileImgs.natureFence;if(!im)return false;const h=w*37/96;ctx.drawImage(im,x-w/2,y-h/2,w,h);return true}
 // (O lago e a cachoeira foram removidos da cidade a pedido do Magno.)
 function fmt(v){if(v<1000)return ''+Math.floor(v);const u=[[1e18,'Qi'],[1e15,'Qa'],[1e12,'T'],[1e9,'B'],[1e6,'m'],[1e3,'k']];for(const[n,s]of u)if(v>=n){const x=v/n;return (x>=100?Math.floor(x):x.toFixed(1).replace(/\.0$/,''))+s}return ''+Math.floor(v)}
@@ -1658,7 +1661,10 @@ function drawMonsterSprite(m){
   ctx.scale(R,R);
   // Vista de cima (top-down): anel no chão + luz vindo de cima na cabeça/costas.
   ctx.save();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,12,14,4.5,0,0,7);ctx.stroke();ctx.restore();
-  ctx.save();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(0,-13,7,3,0,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.fillStyle='rgba(255,255,255,.38)';ctx.beginPath();ctx.ellipse(0,-13,8,3.5,0,0,7);ctx.fill();ctx.restore();
+  // Luz de cima (top-down) mais forte: arco claro no topo do corpo, como
+  // se o sol batesse de cima — o monstro fica mais nítido e volumoso.
+  ctx.save();ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-2,12,Math.PI*1.15,Math.PI*1.85);ctx.stroke();ctx.restore();
   // Aura de perigo (v36): brilho vermelho/laranja pulsante atrás do monstro,
   // mais forte no Boss — o monstro tem que parecer ameaçador de longe.
   ctx.save();ctx.globalAlpha=m.boss?0.9:0.4+0.25*Math.abs(Math.sin(Date.now()/300+m.x));
@@ -1824,6 +1830,37 @@ function drawMonsterSprite(m){
   } else if(m.type==='arqueiro'){
     ctx.fillStyle='#dc2626';ctx.fillRect(-7,-16,14,2.5);
     ctx.fillStyle='#a3e635';ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(19,-9);ctx.lineTo(17,-4);ctx.closePath();ctx.fill();
+  }
+  // Mais detalhe por tipo (v39): pintura de guerra, bolhas, capa, teia,
+  // coroa de pedra, segunda runa, pena no capuz, capa e espadão do Boss.
+  // Só desenho — não muda colisão, HP, dano nem comportamento.
+  if(m.boss){
+    ctx.fillStyle='#450a0a';ctx.beginPath();ctx.moveTo(-14,-2);ctx.lineTo(-21,18);ctx.lineTo(-8,14);ctx.closePath();ctx.moveTo(14,-2);ctx.lineTo(21,18);ctx.lineTo(8,14);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#cbd5e1';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(18,6);ctx.lineTo(28,-12);ctx.stroke();
+    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(28,-12);ctx.lineTo(32,-20);ctx.lineTo(24,-16);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(4,6);ctx.lineTo(0,10);ctx.lineTo(-4,6);ctx.closePath();ctx.fill();
+  } else if(m.name==='Goblin'){
+    ctx.fillStyle='#dc2626';ctx.fillRect(-7,-6,3,2);ctx.fillRect(4,-6,3,2);
+    ctx.fillStyle='#78716c';ctx.beginPath();ctx.arc(-11,6,4,0,7);ctx.fill();
+    ctx.fillStyle='#a8a29e';ctx.beginPath();ctx.arc(-11,6,2,0,7);ctx.fill();
+  } else if(m.name==='Slime'){
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(-6,3,2.2,0,7);ctx.arc(5,5,1.6,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,2,9,3.6,5.6);ctx.stroke();
+  } else if(m.name==='Esqueleto'){
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(-14,12);ctx.lineTo(-6,10);ctx.closePath();ctx.moveTo(10,-8);ctx.lineTo(14,12);ctx.lineTo(6,10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(-8,4,2.5,0,7);ctx.arc(8,4,2.5,0,7);ctx.fill();
+  } else if(m.name==='Aranha'){
+    ctx.strokeStyle='#7c3aed';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(6,-2);ctx.moveTo(-4,2);ctx.lineTo(4,2);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(0,16);ctx.stroke();
+  } else if(m.name==='Golem'){
+    ctx.fillStyle='#57534e';ctx.beginPath();ctx.moveTo(-10,-12);ctx.lineTo(-6,-20);ctx.lineTo(-2,-12);ctx.moveTo(2,-12);ctx.lineTo(6,-20);ctx.lineTo(10,-12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(74,222,128,.7)';ctx.beginPath();ctx.arc(-2,-13,2.5,0,7);ctx.fill();
+  } else if(m.name==='Mago Sombrio'||m.type==='mago'){
+    ctx.save();ctx.shadowColor='#c084fc';ctx.shadowBlur=8;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-12,-6,2,0,7);ctx.fill();ctx.restore();
+    ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(-16,-10,2.5,0,7);ctx.fill();
+  } else if(m.type==='arqueiro'){
+    ctx.fillStyle='#22c55e';ctx.beginPath();ctx.moveTo(-2,-20);ctx.lineTo(2,-24);ctx.lineTo(4,-19);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#78350f';ctx.fillRect(8,-8,4,10);
   }
   // Monstro de costas (andando para cima): cobre o rosto com a cor do corpo
   // e uns tufos nas costas — dá para ver que ele virou. Para a esquerda,
@@ -2127,10 +2164,8 @@ function draw(){
      ctx.fillStyle=pal[Math.floor(v*4)%4];
      ctx.fillRect(tx*40,ty*40,40,40);
    }
-   // junta escura + luz no topo da laje (efeito 3D)
-   if(hero.location!=='city'){ctx.strokeStyle='#120b26';ctx.lineWidth=1.4;ctx.strokeRect(tx*40+0.5,ty*40+0.5,39,39)}
-   ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tx*40+1,ty*40+1);ctx.lineTo(tx*40+39,ty*40+1);ctx.stroke();
-   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx*40+1,ty*40+37,38,2);
+   // Chão SEM grade: sem contorno de laje, sem luz/sombra por laje — o chão
+   // fica liso, sem quadrados nem linhas, na torre e na cidade.
    // manchas, pedrinhas e brilho
    for(let sp=0;sp<4;sp++){const hx=hash2(tx*31+sp*7,ty*17+fl*3+sp);ctx.fillStyle=hx>.55?'rgba(255,255,255,.12)':'rgba(0,0,0,.20)';ctx.fillRect(tx*40+4+hx*32,ty*40+4+hash2(tx*7+sp,ty*23)*32,2.5,2.5)}
    if(hv>.86){ctx.fillStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.arc(tx*40+10+hv*20,ty*40+12,2,0,7);ctx.arc(tx*40+26,ty*40+28,1.6,0,7);ctx.fill()}
@@ -2188,8 +2223,8 @@ function draw(){
    // portal GRANDE que amontoava tudo; agora é uma escadinha de pedra com
    // um anel brilhante, bem menor. Encostar nele entra na torre.
    addL(72,()=>{ctx.fillStyle='#6b7280';ctx.beginPath();ctx.ellipse(600,64,30,10,0,0,7);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.ellipse(600,62,26,8,0,0,7);ctx.fill();ctx.fillStyle='#d6c9a8';ctx.fillRect(578,62,44,6);ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=16;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.ellipse(600,50,13,17,0,0,7);ctx.fill();ctx.restore();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.ellipse(600,50,7,11,0,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Torre',600,88)});
-   // fonte da praça central
-   addL(400,()=>{ctx.fillStyle='#9a8c74';ctx.beginPath();ctx.arc(600,360,40,0,7);ctx.fill();ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(600,360,32,0,7);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(600,360,26,0,7);ctx.fill();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(600,360,10+Math.sin(t*2)*2,0,7);ctx.fill();ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(600-14,360-8,4,0,7);ctx.arc(600+14,360+6,3,0,7);ctx.fill()});
+   // (A fonte da praça central foi removida a pedido do Magno — o centro
+   // da cidade fica livre, só grama.)
    // casas com telhado, porta e janela acesa — 6 casas espalhadas pela cidade grande, sem fechar caminho
    const houses=[[90,90,'#7f1d1d'],[1010,90,'#1e40af'],[90,330,'#92400e'],[1010,330,'#065f46'],[90,560,'#7c2d12'],[1010,560,'#581c87']];
    for(const [hx,hy,roof] of houses)addL(hy+58,()=>drawHouse(hx,hy,roof));
