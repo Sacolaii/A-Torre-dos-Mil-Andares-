@@ -298,6 +298,22 @@ function tryOpenChest(chestId){if(!socket)return;if(Date.now()-_lastChestOpen<80
 // Cada carta mostra o emoji do slot (a "imagem" do item), a cor da raridade,
 // a qualidade/raridade, o slot onde equipa e os status (poder, +).
 const SLOT_ICON={Elmo:'🪖',Peito:'👕',Luvas:'🧤',Botas:'👢',Arma:'⚔️',Escudo:'🛡️',Amuleto:'📿',Anel:'💍',Capa:'🧥'};
+// ===== Armas específicas por classe (igual ao servidor, src/game.js) =====
+// Guerreiro = Espada ⚔️, Arqueiro = Arco 🏹, Mago = Cajado 🪄,
+// Assassino = Adagas 🗡️, Guardião = Maça Sagrada 🔨. Cada herói só usa
+// a arma da sua classe — o drop, o baú, a loja, a forja e o ADM já criam
+// a arma certa; aqui é só o desenho / ícone e a comparação.
+const WEAPON_BY_CLASS={Guerreiro:{type:'Espada',icon:'⚔️'},Arqueiro:{type:'Arco',icon:'🏹'},Mago:{type:'Cajado',icon:'🪄'},Assassino:{type:'Adagas',icon:'🗡️'},'Guardião':{type:'Maça Sagrada',icon:'🔨'}};
+function weaponOf(it){if(!it||it.slot!=='Arma')return null;return WEAPON_BY_CLASS[it.weaponClass||(hero&&hero.className)]||WEAPON_BY_CLASS.Guerreiro}
+// Ícone do item: a arma mostra o ícone DA ARMA da classe (arco, cajado...),
+// não o ⚔️ genérico; os outros slots usam o emoji do slot.
+function itemIcon(it){const w=weaponOf(it);return w?w.icon:(SLOT_ICON[it.slot]||'📦')}
+// Dano da arma: 15% da pontuação do item (poder com fortalecimento) —
+// o MESMO número que o servidor soma no dano por golpe. Armadura e os
+// outros slots não dão dano (dão Poder) — devolve 0 para eles.
+function itemDmg(it){if(!it||it.slot!=='Arma')return 0;return Math.floor((it.power||0)*(1+0.1*(it.plus||0))*0.15)}
+// Diferença de dano ao trocar a arma equipada por esta (novo − equipado).
+function dmgDiff(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return itemDmg(it);return itemDmg(it)-itemDmg(cur)}
 function showChestLoot(d){
   if(!d)return;
   window._lastChestLoot=d; // guarda o loot para a comparação detalhada
@@ -310,7 +326,7 @@ function showChestLoot(d){
     const cmp=cmpText(it);
     // Toque no item = comparação completa: mostra se é bom ou não, com a
     // diferença em vermelho (pior) ou verde (melhor), igual ao inventário.
-    itemCard=`<div class="loot-card ${glowCls(it.rarity)}" style="border-color:${col};color:${col};cursor:pointer" onclick="showChestCompare()"><div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}</div><div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><div class="loot-stat" style="color:#facc15;font-weight:700">👆 Toque no item para ver a comparação completa</div><button onclick="event.stopPropagation();equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
+    itemCard=`<div class="loot-card ${glowCls(it.rarity)}" style="border-color:${col};color:${col};cursor:pointer" onclick="showChestCompare()"><div class="loot-img">${itemIcon(it)}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}${it.slot==='Arma'&&weaponOf(it)?' · '+weaponOf(it).type+' ('+(it.weaponClass||hero.className)+')':''}</div><div class="loot-slot">Slot: ${it.slot} ${itemIcon(it)}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}${it.slot==='Arma'?` · ⚔️ Dano: ${itemDmg(it)}`:''}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><div class="loot-stat" style="color:#facc15;font-weight:700">👆 Toque no item para ver a comparação completa</div><button onclick="event.stopPropagation();equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
   } else if(d.full){
     itemCard=`<div class="loot-card"><div class="loot-img">🎒</div><div class="loot-name">Mochila cheia!</div><div class="loot-stat">O item do baú não coube (40). Venda ou equipe algo para abrir espaço.</div></div>`;
   }
@@ -332,15 +348,26 @@ function showChestCompare(){
     :{t:'= IGUAL ao equipado',c:'#9ca3af'};
   const diffTxt=!cur?'—':(diff>0?'+'+diff.toFixed(1):diff.toFixed(1));
   const diffCol=!cur?'#e6e0f5':diff>0?'#22c55e':diff<0?'#ef4444':'#9ca3af';
+  // Dano da arma, número por número: o equipado dá X de dano, o novo dá
+  // Y, e a diferença mostra quanto o dano SOBE (▲ verde) ou DESCE
+  // (▼ vermelho) por golpe ao trocar. É o dano de verdade: o servidor
+  // soma esse número no ataque. Armadura não dá dano — só Poder.
+  const isW=it.slot==='Arma', nd=isW?itemDmg(it):0, od=isW&&cur?itemDmg(cur):0, dd=isW?(cur?nd-od:nd):0;
+  const dmgLine=!isW?'':!cur?`<div class="loot-stat" style="color:#22c55e;font-weight:700">⚔️ Dano da arma: ${nd} por golpe (sem arma equipada)</div>`
+    :dd>0?`<div class="loot-stat" style="color:#22c55e;font-weight:700">▲ +${dd} de dano por golpe — o equipado dá ${od}, este dá ${nd}</div>`
+    :dd<0?`<div class="loot-stat" style="color:#ef4444;font-weight:700">▼ ${dd} de dano por golpe — o equipado dá ${od}, este dá ${nd}</div>`
+    :`<div class="loot-stat" style="color:#9ca3af;font-weight:700">= Mesmo dano por golpe (${nd})</div>`;
   openPanel('🎁 Comparar item do baú',`
   <div class="inv-detail" style="border-color:${col}">
-   <div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div>
+   <div class="loot-img">${itemIcon(it)}</div>
    <div class="loot-name" style="color:${col}">${it.name}${it.plus?` +${it.plus}`:''}</div>
-   <div class="loot-rar" style="color:${col}">${it.rarity} · Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div>
+   <div class="loot-rar" style="color:${col}">${it.rarity} · Slot: ${it.slot} ${itemIcon(it)}${isW&&weaponOf(it)?` · ${weaponOf(it).type} — só ${it.weaponClass||hero.className}`:''}</div>
    <div class="cmp-verdict" style="color:${verdict.c}">${verdict.t}</div>
+   ${dmgLine}
    <div class="cmp-table">
     <div class="cmp-row cmp-head"><span></span><span>Novo item</span><span>Equipado</span></div>
     <div class="cmp-row"><span>Poder</span><b>${it.power}</b><b>${cur?cur.power:'—'}</b></div>
+    ${isW?`<div class="cmp-row"><span>⚔️ Dano</span><b>${nd}</b><b>${cur?od:'—'}</b></div>`:''}
     <div class="cmp-row"><span>Fortalecimento</span><b>+${it.plus||0}</b><b>${cur?'+'+(cur.plus||0):'—'}</b></div>
     <div class="cmp-row"><span>Pontuação</span><b>${a.toFixed(1)}</b><b>${cur?b.toFixed(1):'—'}</b></div>
     <div class="cmp-row"><span>Diferença</span><b style="color:${diffCol}">${diffTxt}</b><b>${cur?cur.name:'—'}</b></div>
@@ -932,7 +959,7 @@ const INV_SLOTS=['Elmo','Peito','Luvas','Botas','Arma','Escudo','Amuleto','Anel'
 let _sellSel=new Set();
 function itemValue(it){return Math.floor((it.power||0)*2)}
 function cmpMark(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '';const a=cmpScore(it),b=cmpScore(cur);return a>b?'▲':a<b?'▼':'='}
-function cmpText(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '— sem item equipado nesse slot';const a=cmpScore(it),b=cmpScore(cur);return a>b?'▲ melhor que o equipado':a<b?'▼ pior que o equipado':'= igual ao equipado'}
+function cmpText(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '— sem item equipado nesse slot';const a=cmpScore(it),b=cmpScore(cur);const base=a>b?'▲ melhor que o equipado':a<b?'▼ pior que o equipado':'= igual ao equipado';if(it.slot==='Arma'){const d=itemDmg(it)-itemDmg(cur);return base+(d>0?` — ▲ +${d} de dano`:d<0?` — ▼ ${d} de dano`:' — mesmo dano')}return base}
 function cmpCls(m){return m==='▲'?'cmp-better':m==='▼'?'cmp-worse':'cmp-equal'}
 function shortItemName(it){return String(it.name||'').replace(/^(Normal|Incomum|Raro|Épico|Lendário|Mítico|Divino)\s+/,'').replace(/\s+da Torre$/,'').replace(/\s+da Loja$/,'').replace(/\s+ADM$/,'')}
 function rarityGlow(it){return it.rarity!=='Normal'&&it.rarity!=='Incomum'}
@@ -945,7 +972,7 @@ function showBag(){
   const it=eq[slot];
   if(!it)return `<div class="inv-cell empty"><span class="ic">${SLOT_ICON[slot]||'📦'}</span><span class="nm">${slot}</span><span class="nm dim">vazio</span></div>`;
   const col=RAR[it.rarity]||'#fff';
-  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${itemIcon(it)}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
  }).join('');
  // --- Parte 3: Venda em massa (caixa dourada) ---
  const rarBtns=Object.keys(RAR).map(r=>{
@@ -960,7 +987,7 @@ function showBag(){
  // --- Parte 2: grade da Mochila (5 colunas, slots vazios com pontinho) ---
  const bagCells=inv.map(it=>{
   const col=RAR[it.rarity]||'#fff';const m=cmpMark(it);const sel=_sellSel.has(it.rarity);
-  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''} ${sel?'sel':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${SLOT_ICON[it.slot]||'📦'}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''} ${sel?'sel':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${itemIcon(it)}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
  }).join('');
  const emptyCells=Array.from({length:Math.max(0,40-inv.length)},()=>`<div class="inv-cell empty"><span class="dot">•</span></div>`).join('');
  openPanel('🎒 Inventário e Equipamentos',
@@ -979,24 +1006,37 @@ function showItemDetail(id,equipped){
  if(!it)return;
  const col=RAR[it.rarity]||'#fff';
  const cur=equipped?null:(hero.equipment||{})[it.slot];
+ // Dano da arma, número por número: o equipado dá X, este dá Y, e a
+ // diferença mostra quanto o dano sobe (▲ verde) ou desce (▼ vermelho).
+ const isW=it.slot==='Arma', nd=isW?itemDmg(it):0, od=isW&&cur?itemDmg(cur):0, dd=isW?(cur?nd-od:nd):0;
+ const dmgLine=!isW?'':equipped?`<div class="loot-stat" style="color:#22c55e;font-weight:700">⚔️ Dano da arma: ${nd} por golpe — item equipado</div>`
+  :!cur?`<div class="loot-stat" style="color:#22c55e;font-weight:700">⚔️ Dano da arma: ${nd} por golpe (sem arma equipada)</div>`
+  :dd>0?`<div class="loot-stat" style="color:#22c55e;font-weight:700">▲ +${dd} de dano por golpe — o equipado dá ${od}, este dá ${nd}</div>`
+  :dd<0?`<div class="loot-stat" style="color:#ef4444;font-weight:700">▼ ${dd} de dano por golpe — o equipado dá ${od}, este dá ${nd}</div>`
+  :`<div class="loot-stat" style="color:#9ca3af;font-weight:700">= Mesmo dano por golpe (${nd})</div>`;
  openPanel('🎒 Inventário e Equipamentos',`
  <button class="ghost" onclick="showBag()">← Voltar ao inventário</button>
  <div class="inv-detail" style="border-color:${col}">
-  <div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div>
+  <div class="loot-img">${itemIcon(it)}</div>
   <div class="loot-name" style="color:${col}">${it.name}${it.plus?` +${it.plus}`:''}</div>
-  <div class="loot-rar" style="color:${col}">${it.rarity}</div>
-  <div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div>
+  <div class="loot-rar" style="color:${col}">${it.rarity}${isW&&weaponOf(it)?` · ${weaponOf(it).type} — só ${it.weaponClass||hero.className}`:''}</div>
+  <div class="loot-slot">Slot: ${it.slot} ${itemIcon(it)}</div>
   <div class="loot-stat">Poder: ${it.power} · Fortalecimento: +${it.plus||0}</div>
+  ${dmgLine}
   <div class="loot-stat">Vale 🪙 ${fmtBR(itemValue(it))} de ouro</div>
   <div class="loot-stat">${equipped?'✅ Item equipado':cmpText(it)}</div>
-  ${cur?`<div class="loot-stat">Equipado agora: ${cur.name} (Poder ${cur.power} · +${cur.plus||0})</div>`:''}
+  ${cur?`<div class="loot-stat">Equipado agora: ${cur.name} (Poder ${cur.power} · +${cur.plus||0}${isW?` · ⚔️ Dano ${od}`:''})</div>`:''}
   <div class="tabs" style="justify-content:center">
    ${equipped?`<button onclick="unequip('${it.slot}')">Desequipar</button>`:`<button onclick="equip('${it.id}')">Equipar</button>`}
    ${equipped?'':`<button onclick="sellOne('${it.id}')">Vender (🪙 ${fmtBR(itemValue(it))})</button>`}
   </div>
  </div>`);
 }
-function equip(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;const old=(hero.equipment||{})[it.slot];hero.equipment[it.slot]=it;hero.inventory=hero.inventory.filter(x=>x.id!==id);if(old)hero.inventory.push(old);socket.emit('save',{hero});renderHero();showBag()}
+function equip(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;
+ // Arma de outra classe não equipa: um Arco é só de Arqueiro, uma
+ // Espada é só de Guerreiro, e por aí vai.
+ if(it.slot==='Arma'&&it.weaponClass&&it.weaponClass!==hero.className){const w=WEAPON_BY_CLASS[it.weaponClass]||WEAPON_BY_CLASS.Guerreiro;toast(`Essa ${w.type} é de ${it.weaponClass} — você é ${hero.className}.`);return}
+ const old=(hero.equipment||{})[it.slot];hero.equipment[it.slot]=it;hero.inventory=hero.inventory.filter(x=>x.id!==id);if(old)hero.inventory.push(old);socket.emit('save',{hero});renderHero();showBag()}
 function unequip(slot){const it=(hero.equipment||{})[slot];if(!it)return;if((hero.inventory||[]).length>=40){toast('Mochila cheia (40). Venda algo primeiro.');return}delete hero.equipment[slot];hero.inventory.push(it);socket.emit('save',{hero});renderHero();showBag()}
 function sellOne(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;const g=itemValue(it);hero.gold+=g;hero.inventory=hero.inventory.filter(x=>x.id!==id);socket.emit('save',{hero});renderHero();toast('Vendido '+it.name+' por '+fmt(g)+' ouro.');showBag()}
 function toggleSellRarity(r){const n=(hero.inventory||[]).filter(x=>x.rarity===r).length;if(!n){toast('Nada '+r+' na mochila.');return}if(_sellSel.has(r))_sellSel.delete(r);else _sellSel.add(r);showBag()}
@@ -1008,7 +1048,7 @@ function showRanking(){const r=window._ranking||[];openPanel('Ranking Mundial',r
 function showFloors(){let h='';for(let f=1;f<=hero.maxFloor;f++)h+=`<button onclick="goFloor(${f})" style="margin:2px">Andar ${f} – ${floorName(f)}</button>`;openPanel('Andares Liberados',h||'Só o andar 1.')}
 function goFloor(f){socket.emit('changeFloor',{floor:f});closePanel()}
 function showForge(){if(hero.floor<55&&hero.maxFloor<55){openPanel('Forja','Trancada: chegue no andar 55.');return}openPanel('Forja — andar 55',`<p>Escolha um item da mochila para forjar. Custo em ouro + pedras. Itens Raro em diante brilham na cor da raridade.</p><button onclick="forge()">Forjar item aleatório (Comum)</button> <button class="glow glow-raro" onclick="forge()">Forjar Rara (garante Raro+)</button> <button class="glow glow-lendario" onclick="forge()">Forjar Lendária (garante Lendário+)</button>`)}
-function forge(){const r=['Raro','Épico','Lendário'][Math.floor(Math.random()*3)];const it={id:'f'+Date.now(),name:r+' Espada da Forja',slot:'Arma',rarity:r,power:20+hero.floor*2,plus:0};hero.inventory.push(it);hero.gold=Math.max(0,hero.gold-100);socket.emit('save',{hero});toast('Forja: '+it.name);showForge()}
+function forge(){const r=['Raro','Épico','Lendário'][Math.floor(Math.random()*3)];const w=WEAPON_BY_CLASS[hero.className]||WEAPON_BY_CLASS.Guerreiro;const it={id:'f'+Date.now(),name:r+' '+w.type+' da Forja',slot:'Arma',rarity:r,power:20+hero.floor*2,plus:0,weapon:w.type,weaponClass:hero.className};hero.inventory.push(it);hero.gold=Math.max(0,hero.gold-100);socket.emit('save',{hero});toast('Forja: '+it.name);showForge()}
 function showGuild(){openPanel('Guilda',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><input id="gname" placeholder="Nome da guilda"><button onclick="mkGuild()">Criar guilda</button><p>Chat da guilda: use o chat com o canal Guilda.</p>`)}
 function mkGuild(){const n=document.getElementById('gname').value.trim();if(!n)return;hero.guild=n;socket.emit('save',{hero});toast('Guilda '+n+' criada!')}
 function showFriends(){openPanel('Amigos',`<p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><input id="fname" placeholder="Nome do herói"><button onclick="addFriend()">Adicionar amigo</button><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p>`)}
@@ -1366,8 +1406,8 @@ function drawHeroBackOrSide(className,C,dir){
     else if(className==='Assassino'){ctx.fillStyle='#1f2937';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillRect(-8,-24,16,6);ctx.fillStyle='#ef4444';ctx.fillRect(-8,-19,16,1.6)}
     else if(className==='Guardião'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-26,2.5,0,7);ctx.fill()}
     else{ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillRect(-2,-26,4,8);ctx.fillStyle='#ef4444';ctx.fillRect(-1,-30,2,5)}
-    // arma nas costas
-    ctx.save();ctx.lineWidth=3;
+    // arma nas costas (com brilho da raridade da arma equipada)
+    ctx.save();ctx.lineWidth=3;{const _wc=weaponGlowColor();if(_wc){ctx.shadowColor=_wc;ctx.shadowBlur=7}}
     if(className==='Arqueiro'){ctx.fillStyle='#92400e';rr(-4,-20,8,16,2);ctx.fill();ctx.fillStyle='#f5f5f4';ctx.fillRect(-3,-24,1.6,6);ctx.fillRect(0,-23,1.6,6);ctx.fillRect(3,-24,1.6,6);ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(-3,-24);ctx.lineTo(-2,-27);ctx.lineTo(-1,-24);ctx.fill()}
     else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.beginPath();ctx.moveTo(-12,8);ctx.lineTo(10,-22);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(11,-23,4,0,7);ctx.fill()}
     else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-10,6);ctx.lineTo(8,-16);ctx.moveTo(10,6);ctx.lineTo(-8,-16);ctx.stroke()}
@@ -1403,7 +1443,7 @@ function drawHeroBackOrSide(className,C,dir){
   // braço da frente e arma na mão
   ctx.fillStyle=C.c;rr(3,-8,5,12,2);ctx.fill();
   ctx.fillStyle='#8b5a2b';rr(3,2,5,4,2);ctx.fill();
-  ctx.save();
+  ctx.save();{const _wc=weaponGlowColor();if(_wc){ctx.shadowColor=_wc;ctx.shadowBlur=7}}
   if(className==='Arqueiro'){ctx.strokeStyle='#92400e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(12,-6,10,-1.2,1.2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(12,-16);ctx.lineTo(12,4);ctx.stroke()}
   else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(6,10);ctx.lineTo(10,-18);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(10,-20,4.5,0,7);ctx.fill();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(10,-20,2,0,7);ctx.fill()}
   else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(7,2);ctx.lineTo(16,-8);ctx.stroke()}
@@ -1585,13 +1625,16 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   else if(className==='Assassino'){ctx.fillStyle='#1f2937';ctx.fillRect(-8,-24,16,7);ctx.fillStyle='#ef4444';ctx.fillRect(-8,-19,16,1.6)}
   else{ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-17,8.5,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-26,2.5,0,7);ctx.fill()}
   // arma por classe (com brilho da raridade da arma equipada)
+  // Cada arma tem o seu desenho: Espada com fio e guarda dourada,
+  // Arco com flecha engatilhada, Cajado com orbe e faísca orbitando,
+  // Adagas com punho e fio roxo, Maça Sagrada com espinhos na cabeça.
   const wc=weaponGlowColor();
   ctx.save();if(wc){ctx.shadowColor=wc;ctx.shadowBlur=8+Math.sin(Date.now()/280)*6} // brilho da arma pulsando na cor da raridade
-  if(className==='Guerreiro'){ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(13,-2);ctx.lineTo(22,-16);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(11,-4,5,3);ctx.fillStyle='#3b82f6';rr(13,2,9,12,3);ctx.fill();ctx.strokeStyle='#93c5fd';ctx.lineWidth=1;ctx.stroke()}
-  else if(className==='Arqueiro'){ctx.strokeStyle='#92400e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(14,-6,10,-1.2,1.2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14,-16);ctx.lineTo(14,4);ctx.stroke()}
-  else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(-18,-18);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(-18,-20,4.5,0,7);ctx.fill();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-18,-20,2,0,7);ctx.fill()}
-  else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(13,2);ctx.lineTo(20,-10);ctx.stroke();ctx.beginPath();ctx.moveTo(-13,2);ctx.lineTo(-20,-10);ctx.stroke()}
-  else{ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(14,-2,5,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-2,2,0,7);ctx.fill();ctx.fillStyle='#fef3c7';rr(11,4,8,10,2);ctx.fill()}
+  if(className==='Guerreiro'){ctx.strokeStyle='#e5e7eb';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(13,-2);ctx.lineTo(22,-16);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14.5,-4);ctx.lineTo(21,-14);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(11,-4,5,3);ctx.beginPath();ctx.arc(13.5,0,1.6,0,7);ctx.fill();ctx.fillStyle='#3b82f6';rr(13,2,9,12,3);ctx.fill();ctx.strokeStyle='#93c5fd';ctx.lineWidth=1;ctx.stroke()}
+  else if(className==='Arqueiro'){ctx.strokeStyle='#92400e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(14,-6,10,-1.2,1.2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14,-16);ctx.lineTo(14,4);ctx.stroke();ctx.strokeStyle='#78350f';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(4,-6);ctx.lineTo(15,-6);ctx.stroke();ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(15,-6);ctx.lineTo(18,-7.6);ctx.lineTo(18,-4.4);ctx.closePath();ctx.fill();ctx.fillStyle='#dc2626';ctx.beginPath();ctx.moveTo(4,-6);ctx.lineTo(1,-8);ctx.lineTo(1,-4);ctx.closePath();ctx.fill()}
+  else if(className==='Mago'){ctx.strokeStyle='#78350f';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(-18,-18);ctx.stroke();ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(-18,-20,4.5,0,7);ctx.fill();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(-18,-20,2,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(-18+Math.cos(Date.now()/300)*7,-20+Math.sin(Date.now()/300)*7,1.3,0,7);ctx.fill();ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(-13,4,1.2,0,7);ctx.fill()}
+  else if(className==='Assassino'){ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(13,2);ctx.lineTo(20,-10);ctx.stroke();ctx.beginPath();ctx.moveTo(-13,2);ctx.lineTo(-20,-10);ctx.stroke();ctx.strokeStyle='#a855f7';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(19,-8);ctx.moveTo(-14,0);ctx.lineTo(-19,-8);ctx.stroke();ctx.fillStyle='#78350f';ctx.fillRect(11,0,4,3);ctx.fillRect(-15,0,4,3)}
+  else{ctx.strokeStyle='#92400e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(14,12);ctx.lineTo(14,-6);ctx.stroke();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(14,-8,5,0,7);ctx.fill();ctx.fillStyle='#78350f';for(const [sx,sy] of [[-4,-2],[4,-2],[0,-6],[-3,-9],[3,-9]]){ctx.beginPath();ctx.moveTo(14+sx*1.4,-8+sy*1.4);ctx.lineTo(14+sx*2,-8+sy*2);ctx.lineTo(14+sx*0.8,-8+sy*0.6);ctx.closePath();ctx.fill()}ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-8,2,0,7);ctx.fill();ctx.fillStyle='#fef3c7';rr(11,4,8,10,2);ctx.fill()}
   ctx.restore();
   // detalhe extra por classe: armadura e arma com mais cara de cada classe
   ctx.save();ctx.translate(0,Math.sin(Date.now()/300)*0.6);

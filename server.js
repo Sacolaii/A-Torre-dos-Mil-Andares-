@@ -72,6 +72,14 @@ async function saveHero(username, hero, opts) {
   hero.title = G.floorTitle(hero.floor);
   if (!hero.username) hero.username = username;
   hero.account = username;
+  // ARMA DE OUTRA CLASSE NÃO EQUIPA: se a arma equipada é de outra
+  // classe (ex.: um Arco no Guerreiro, depois de trocar de classe no
+  // ADM), ela volta para a mochila — desde que caiba (40). Se a mochila
+  // estiver cheia, fica equipada para não perder o item.
+  const eqW = hero.equipment && hero.equipment.Arma;
+  if (eqW && eqW.weaponClass && eqW.weaponClass !== hero.className && (hero.inventory || []).length < 40) {
+    hero.inventory.push(eqW); delete hero.equipment.Arma;
+  }
   // BARREIRA DE PROTEÇÃO (vale em todo save: criar herói, save da API,
   // save do Socket.IO, auto-save de 2 s e comandos ADM): o nome do herói
   // NUNCA pode passar a ser um nome que já pertence a OUTRA conta.
@@ -339,7 +347,12 @@ function makeItem(hero, rarity) {
   const r = G.RARITIES[rarity];
   const slot = G.SLOTS[Math.floor(Math.random() * G.SLOTS.length)];
   const base = 5 + hero.floor * 2;
-  return { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: rarity + ' ' + slot + ' da Torre', slot, rarity, power: Math.floor(base * r.mult), plus: 0 };
+  // Arma específica da classe: Guerreiro ganha Espada, Arqueiro ganha
+  // Arco, Mago ganha Cajado, Assassino ganha Adagas, Guardião ganha
+  // Maça Sagrada — o nome já diz qual é ("Raro Arco da Torre").
+  const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: G.itemNameFor(hero, slot, rarity, 'da Torre'), slot, rarity, power: Math.floor(base * r.mult), plus: 0 };
+  if (slot === 'Arma') { const w = G.weaponForClass(hero.className); it.weapon = w.type; it.weaponClass = hero.className; }
+  return it;
 }
 function gainXp(hero, amount) {
   hero.xp += amount;
@@ -530,7 +543,12 @@ io.on('connection', async (socket) => {
     const sb = G.skillBonus(hero);
     // Bônus da asa equipada: +% de dano no ataque.
     const wb = G.wingBonus(hero);
-    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct + wb.dmgPct) - m.def * 0.5));
+    // Dano da ARMA equipada: 15% da pontuação da arma (G.itemDmg) entra
+    // no dano por golpe, depois dos bônus de skill/asa e antes da defesa
+    // do monstro. Arma melhor = dano maior de verdade — é o número que
+    // a comparação do item mostra ("+3 de dano por golpe").
+    const wDmg = G.itemDmg((hero.equipment || {}).Arma);
+    const dmg = Math.max(1, Math.floor((10 + (bAtk - 16) * 0.5 + (up['Força'] || 0) * 2 + hero.level * 2) * (1 + (hero.skills?.magias || 0) * 0.12 + sb.dmgPct + wb.dmgPct) + wDmg - m.def * 0.5));
     m.hp -= dmg;
     io.to(p.room).emit('hit', { monsterId: m.id, hp: Math.max(0, m.hp), dmg, by: username });
     if (m.hp <= 0) handleKill(m);
@@ -571,7 +589,8 @@ io.on('connection', async (socket) => {
     if ((hero.inventory || []).length >= 40) return socket.emit('toast', 'Mochila cheia (40).');
     const slot = G.SLOTS.includes(d.slot) ? d.slot : G.SLOTS[Math.floor(Math.random() * G.SLOTS.length)];
     hero.gold -= cost;
-    const item = { id: 'loja-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: rarity + ' ' + slot + ' da Loja', slot, rarity, power: Math.floor((5 + hero.floor * 2) * G.RARITIES[rarity].mult), plus: 0 };
+    const item = { id: 'loja-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: G.itemNameFor(hero, slot, rarity, 'da Loja'), slot, rarity, power: Math.floor((5 + hero.floor * 2) * G.RARITIES[rarity].mult), plus: 0 };
+    if (slot === 'Arma') { const w = G.weaponForClass(hero.className); item.weapon = w.type; item.weaponClass = hero.className; }
     hero.inventory.push(item);
     await saveHero(username, hero); socket.emit('hero', hero);
     socket.emit('toast', 'Comprou ' + item.name + ' por ' + cost + ' de ouro!');
@@ -701,7 +720,8 @@ io.on('connection', async (socket) => {
         const h = await loadAnyHero(target);
         if (!h) return socket.emit('toast', 'Jogador não encontrado: ' + target);
         if ((h.inventory || []).length >= 40) return socket.emit('toast', 'Mochila de ' + target + ' cheia (40).');
-        const item = { id: 'adm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: rarity + ' ' + slot + ' ADM', slot, rarity, power, plus: 0 };
+        const item = { id: 'adm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), name: G.itemNameFor(h, slot, rarity, 'ADM'), slot, rarity, power, plus: 0 };
+        if (slot === 'Arma') { const w = G.weaponForClass(h.className); item.weapon = w.type; item.weaponClass = h.className; }
         h.inventory.push(item); await persistHero(target, h);
         return socket.emit('adminResult', { ok: true, msg: 'Item ' + item.name + ' (poder ' + power + ') dado para ' + target + '.' });
       }

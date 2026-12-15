@@ -7,6 +7,39 @@ const CLASSES = {
   Assassino: { emoji: '🗡️', arma: 'Adagas', hp: 95, mp: 70, atk: 20, def: 5, spd: 1.5, cor: '#2c3e50', skills: ['Apunhalada', 'Sombra', 'Golpe Fatal'] },
   'Guardião': { emoji: '✨', arma: 'Relíquia + Escudo Sagrado', hp: 160, mp: 80, atk: 13, def: 14, spd: 0.9, cor: '#f1c40f', skills: ['Proteção Divina', 'Julgamento', 'Muralha'] },
 };
+// ---- Armas específicas por classe ----
+// Cada classe usa SÓ a sua arma: Guerreiro = Espada, Arqueiro = Arco,
+// Mago = Cajado, Assassino = Adagas, Guardião = Maça Sagrada.
+// Drops de monstro, baú, loja, forja e ADM criam a arma DA CLASSE do
+// herói — nunca um arco para um Guerreiro, nunca uma espada para um Mago.
+// O item guarda 'weapon' (o tipo) e 'weaponClass' (a classe dona dele);
+// arma de outra classe não equipa (o cliente recusa e o servidor, no
+// save, devolve a arma para a mochila). Itens antigos sem 'weaponClass'
+// continuam equipáveis (não quebra quem já joga).
+const CLASS_WEAPONS = {
+  Guerreiro: { type: 'Espada', icon: '⚔️', desc: 'Espada — só Guerreiro' },
+  Arqueiro: { type: 'Arco', icon: '🏹', desc: 'Arco — só Arqueiro' },
+  Mago: { type: 'Cajado', icon: '🪄', desc: 'Cajado — só Mago' },
+  Assassino: { type: 'Adagas', icon: '🗡️', desc: 'Adagas — só Assassino' },
+  'Guardião': { type: 'Maça Sagrada', icon: '🔨', desc: 'Maça Sagrada — só Guardião' },
+};
+function weaponForClass(className) { return CLASS_WEAPONS[className] || CLASS_WEAPONS.Guerreiro; }
+// Nome do item: a arma leva o nome da arma da classe do herói
+// ("Raro Arco da Torre", "Épico Cajado da Loja"); os outros slots
+// continuam com o nome do slot ("Raro Elmo da Torre").
+function itemNameFor(hero, slot, rarity, suffix) {
+  if (slot === 'Arma') return rarity + ' ' + weaponForClass(hero && hero.className).type + ' ' + suffix;
+  return rarity + ' ' + slot + ' ' + suffix;
+}
+// Dano da arma: 15% da pontuação do item (poder com fortalecimento).
+// É o MESMO número que entra no dano do combate no servidor (ataque),
+// então a comparação do item mostra o dano de verdade: trocar de arma
+// muda o dano por golpe exatamente nessa diferença. Armadura e os outros
+// slots não dão dano (dão Poder/Defesa) — itemDmg devolve 0 para eles.
+function itemDmg(it) {
+  if (!it || it.slot !== 'Arma') return 0;
+  return Math.floor((it.power || 0) * (1 + 0.1 * (it.plus || 0)) * 0.15);
+}
 const RARITIES = {
   Normal: { cor: '#bdc3c7', mult: 1, chance: 0.55 },
   Incomum: { cor: '#2ecc71', mult: 1.3, chance: 0.25 },
@@ -301,4 +334,4 @@ function setHeroLevel(hero, level) {
   recomputeVitals(hero);
   return n;
 }
-module.exports = { CLASSES, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, mazeHasLineOfSight, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost, applyClassStats, setHeroLevel };
+module.exports = { CLASSES, CLASS_WEAPONS, weaponForClass, itemNameFor, itemDmg, CLASS_SKILLS, skillBonus, WINGS, WING_MATS, wingBonus, wingUpgradeCost, RARITIES, SLOTS, ZODIAC, RUNES, PETS, MONSTER_TYPES, TITLES, FLOOR_NAMES, floorTitle, floorName, MAZE_COLS, MAZE_ROWS, MAZE_SPAWN, mazeForFloor, mazeFloorTiles, mazeBossTile, mazeExitTile, mazeHitsWall, mazeHasLineOfSight, xpForLevel, monsterLevel, towerMult, monsterTypeForFloor, hasChest, chestCount, rollRarity, compactGold, powerOf, newHero, upgradeCost, applyClassStats, setHeroLevel };
