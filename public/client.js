@@ -298,7 +298,9 @@ const G_ATLAS=window.GUERREIRO_ATLAS||{cols:7,rows:13,cellW:68,cellH:56,walk:{up
 // Ataque: cima=4, baixo=5, direita=6, esquerda=7 (cima/baixo usam os 7
 // primeiros frames; as colunas 7-10 dessas linhas sao a morte da folha).
 // Morte: linha 8, frames 0-3 (baixo/direita) e 4-7 (cima/esquerda).
-// IDLE: parado, o heroi balanca as pernas — frames 0,1,2,1 do andar, devagar.
+// PARADO: sem animacao de pernas — fica no frame 0 e so respira
+// (sobe/desce ~1px, devagar). Antes ciclavam os frames 0,1,2,1 do
+// andar e ele ficava pulando de lado e de costas quando parado.
 // Se a imagem falhar, o heroi volta para o desenho em canvas de antes.
 const arqueiroImg=new Image(); let arqueiroReady=false;
 if(window.ARQUEIRO_SPRITE){arqueiroImg.onload=()=>{arqueiroReady=true};arqueiroImg.onerror=()=>{arqueiroReady=false};arqueiroImg.src=window.ARQUEIRO_SPRITE}
@@ -407,6 +409,9 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   else if(st.dir==='right'){row=A.idleRight;frame=0;}
   else{row=(A.walk[st.dir]??A.walk.down);frame=0;}
   const cw=A.cellW, ch=A.cellH, dw=68*scale, dh=56*scale;
+  // Respiracao quando parado: sobe/desce ~1px, devagar (ciclo ~5,6s).
+  // So quando parado — andando, atacando ou morto nao respira.
+  const br=(!st.moving&&!st.deadStart&&!(st.atkStart&&now<st.atkStart+490))?Math.sin(now/900)*0.8*scale:0;
   ctx.save();
   // Nítido: sem suavização ao desenhar o sprite (a suavização borrava as
   // bordas e deixava o herói parecendo transparente/furado).
@@ -416,7 +421,7 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   if(st.wing){const _w=WINGS.find(v=>v.key===st.wing);if(_w){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);drawWingShapes(_w,st.dir||'down');ctx.restore()}}
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
-  ctx.drawImage(guerreiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
+  ctx.drawImage(guerreiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh+br, dw, dh);
   ctx.restore();
   return true;
 }
@@ -428,8 +433,11 @@ function drawArqueiroSprite(x,y,scale,glow,st){
   if(st.deadStart){row=A.death[st.dir]??A.death.down;const df=(A.deathFrames&&A.deathFrames[st.dir])||[0,1,2,3];frame=df[Math.min(3,Math.floor((now-st.deadStart)/180))];}
   else if(st.atkStart&&now<st.atkStart+490){row=(A.attack[st.dir]??A.attack.down);frame=Math.min(6,Math.floor((now-st.atkStart)/70));}
   else if(st.moving){row=(A.walk[st.dir]??A.walk.down);frame=Math.floor(now/110)%11;}
-  else{row=(A.walk[st.dir]??A.walk.down);frame=[0,1,2,1][Math.floor(now/350)%4];} // IDLE: pernas balancando, nao parado congelado
+  else{row=(A.walk[st.dir]??A.walk.down);frame=0;} // PARADO: fica parado no frame 0, sem balancar as pernas (era isso que fazia ele pular de lado e de costas).
   const cw=A.cellW, ch=A.cellH, dw=68*scale, dh=72*scale;
+  // Respiracao quando parado: sobe/desce ~1px, devagar (ciclo ~5,6s).
+  // So quando parado — andando, atacando ou morto nao respira.
+  const br=(!st.moving&&!st.deadStart&&!(st.atkStart&&now<st.atkStart+490))?Math.sin(now/900)*0.8*scale:0;
   ctx.save();
   ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+13*scale,13*scale,4.5*scale,0,0,7);ctx.fill();
@@ -437,7 +445,7 @@ function drawArqueiroSprite(x,y,scale,glow,st){
   if(st.wing){const _w=WINGS.find(v=>v.key===st.wing);if(_w){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);drawWingShapes(_w,st.dir||'down');ctx.restore()}}
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
-  ctx.drawImage(arqueiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
+  ctx.drawImage(arqueiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh+br, dw, dh);
   ctx.restore();
   return true;
 }
