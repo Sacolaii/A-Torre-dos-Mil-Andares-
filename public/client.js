@@ -1617,6 +1617,13 @@ function drawHeroSprite(x,y,className,scale,glow,state){
     ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(13,2,2,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(13,2,1,0,7);ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(9,-8);ctx.lineTo(17,-8);ctx.stroke();
   }
+  // Brilho de batalha por classe (v36): contorno da armadura na cor da
+  // classe + brilho pulsante nas ombreiras, para o herói se destacar mais
+  // no mapa e cada classe ficar inconfundível de relance.
+  ctx.save();ctx.strokeStyle=C.c;ctx.lineWidth=1.4;ctx.globalAlpha=.85;
+  rr(-9,-10,18,20,6);ctx.stroke();ctx.restore();
+  ctx.save();ctx.shadowColor=C.c;ctx.shadowBlur=8+Math.sin(Date.now()/300)*4;
+  ctx.fillStyle=C.c;ctx.beginPath();ctx.arc(-10,-8,2,0,7);ctx.arc(10,-8,2,0,7);ctx.fill();ctx.restore();
   ctx.restore();
   ctx.restore();
 }
@@ -1640,12 +1647,18 @@ function drawMonsterSprite(m){
   ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
   if(m._dir==='left')ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
-  const R=m.boss?1.7:1;
-  const lvlScale=1+Math.min(0.25,(m.level||1)/200); // monstro de andar alto fica um pouco maior
+  const R=m.boss?1.85:1;
+  const lvlScale=1+Math.min(0.35,(m.level||1)/200); // monstro de andar alto fica um pouco maior
   ctx.scale(R*lvlScale,R*lvlScale);
   // Vista de cima (top-down): anel no chão + luz vindo de cima na cabeça/costas.
   ctx.save();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,12,14,4.5,0,0,7);ctx.stroke();ctx.restore();
   ctx.save();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(0,-13,7,3,0,0,7);ctx.fill();ctx.restore();
+  // Aura de perigo (v36): brilho vermelho/laranja pulsante atrás do monstro,
+  // mais forte no Boss — o monstro tem que parecer ameaçador de longe.
+  ctx.save();ctx.globalAlpha=m.boss?0.9:0.4+0.25*Math.abs(Math.sin(Date.now()/300+m.x));
+  ctx.shadowColor=m.boss?'#f97316':'#dc2626';ctx.shadowBlur=m.boss?22:12;
+  ctx.fillStyle=m.boss?'rgba(249,115,22,.35)':'rgba(220,38,38,.28)';
+  ctx.beginPath();ctx.ellipse(0,0,17,15,0,0,7);ctx.fill();ctx.restore();
   if(m.hp/m.maxHp<0.3){ctx.save();ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.stroke();ctx.restore()}
   // olhos com brilho (reutilizável): branco + pupila + ponto de luz
   function mEye(x,y,r,iris){
@@ -1775,6 +1788,36 @@ function drawMonsterSprite(m){
     ctx.strokeStyle='#d1d5db';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(11,4);ctx.lineTo(18,-9);ctx.stroke();ctx.restore();
     ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.moveTo(18,-9);ctx.lineTo(21,-15);ctx.lineTo(15,-12);ctx.closePath();ctx.fill();
     ctx.fillStyle='#78350f';ctx.fillRect(9,2,5,3);
+  }
+  // Detalhes de ameaça por tipo (v36): ombreiras com espinhos, presas,
+  // rachaduras de lava, runas e veneno — cada monstro mais distinto e
+  // mais perigoso. Não muda a colisão nem o comportamento, só o desenho.
+  if(m.boss){
+    ctx.save();ctx.shadowColor='#f97316';ctx.shadowBlur=14;ctx.strokeStyle='#f97316';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,14,18,0.3,2.8);ctx.stroke();ctx.restore();
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(-8,-24,2,0,7);ctx.arc(8,-24,2,0,7);ctx.fill();
+  } else if(m.name==='Goblin'){
+    ctx.fillStyle='#78716c';ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(-16,-12);ctx.lineTo(-8,-6);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(12,-4);ctx.lineTo(16,-12);ctx.lineTo(8,-6);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-2,4);ctx.lineTo(0,8);ctx.lineTo(2,4);ctx.fill();
+  } else if(m.name==='Slime'){
+    ctx.strokeStyle='#14532d';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-7,-6);ctx.lineTo(-2,-4);ctx.moveTo(7,-6);ctx.lineTo(2,-4);ctx.stroke();
+    ctx.fillStyle='#bbf7d0';ctx.beginPath();ctx.moveTo(-6,-9);ctx.lineTo(-3,-14);ctx.lineTo(0,-9);ctx.moveTo(3,-9);ctx.lineTo(6,-14);ctx.lineTo(9,-9);ctx.closePath();ctx.fill();
+  } else if(m.name==='Esqueleto'){
+    ctx.fillStyle='#111827';ctx.beginPath();ctx.arc(0,-6,10,Math.PI,0);ctx.fill();
+    ctx.save();ctx.shadowColor='#ef4444';ctx.shadowBlur=7;ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(-3.5,-5,1.4,0,7);ctx.arc(3.5,-5,1.4,0,7);ctx.fill();ctx.restore();
+  } else if(m.name==='Aranha'){
+    ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(0,-4,3,0,7);ctx.fill();
+    ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-1,-5,1,0,7);ctx.arc(1.5,-5,1,0,7);ctx.fill();
+    ctx.fillStyle='#a3e635';ctx.beginPath();ctx.arc(-6,8,1.6,0,7);ctx.arc(7,9,1.6,0,7);ctx.fill();
+  } else if(m.name==='Golem'){
+    ctx.strokeStyle='#f97316';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-6,-10);ctx.lineTo(-2,-4);ctx.lineTo(-6,2);ctx.moveTo(7,-8);ctx.lineTo(3,0);ctx.lineTo(7,4);ctx.stroke();
+    ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(0,-2,1.6,0,7);ctx.fill();
+  } else if(m.name==='Mago Sombrio'||m.type==='mago'){
+    ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=10;ctx.strokeStyle='rgba(192,132,252,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,19,Date.now()/500,Date.now()/500+3);ctx.stroke();ctx.restore();
+  } else if(m.type==='arqueiro'){
+    ctx.fillStyle='#dc2626';ctx.fillRect(-7,-16,14,2.5);
+    ctx.fillStyle='#a3e635';ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(19,-9);ctx.lineTo(17,-4);ctx.closePath();ctx.fill();
   }
   // Monstro de costas (andando para cima): cobre o rosto com a cor do corpo
   // e uns tufos nas costas — dá para ver que ele virou. Para a esquerda,
