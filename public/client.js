@@ -1435,7 +1435,7 @@ function weaponGlowColor(){
 // Herói, monstros e NPCs têm TODOS o mesmo tamanho padrão (CHAR_SCALE),
 // maior que antes, para ninguém ficar maior que o outro. Só o Boss é
 // maior que todos (BOSS_SCALE). O zoom fixo 0.72x não muda.
-const CHAR_SCALE=1.15, BOSS_SCALE=1.85, HERO_SCALE=1.05; // herói SÓ ele um pouquinho menor (1,15x → 1,05x); monstros, NPCs e Boss não mudam
+const CHAR_SCALE=1.15, BOSS_SCALE=1.85, HERO_SCALE=0.88; // herói SÓ ele ainda menor (1,05x → 0,88x); monstros, NPCs e Boss não mudam
 // ===== Herói de costas e de perfil (classes desenhadas em canvas) =====
 // Cima = de costas (nuca/capuz, sem rosto, arma nas costas).
 // Esquerda/direita = de perfil, desenhado olhando para a direita e
@@ -2449,7 +2449,7 @@ function draw(){
  addL(hero.y+25,()=>drawPetSprite(hero.x-26,hero.y+18));
  // --- outros jogadores ---
  for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,CHAR_SCALE,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-48)})}
- // --- herói --- só ele um pouquinho menor (HERO_SCALE 1,05x); monstros, NPCs e Boss continuam no padrão.
+ // --- herói --- só ele ainda menor (HERO_SCALE 0,88x); monstros, NPCs e Boss continuam no padrão.
  const heroScale=HERO_SCALE, heroLabelY=hero.y-46;
  addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});
  // Flash vermelho quando o monstro acerta o herói (300 ms).
