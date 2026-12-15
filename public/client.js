@@ -20,6 +20,7 @@ const FLOOR_NAMES=['Andar da Lua','Andar Noturno','Andar das Sombras','Andar do 
 function floorName(floor){return FLOOR_NAMES[((floor-1)%FLOOR_NAMES.length+FLOOR_NAMES.length)%FLOOR_NAMES.length]}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const MAZE_SPAWN={x:460,y:460};
+const CITY_W=1200, CITY_H=720; // CIDADE GRANDE: 30x18 lajes (era 800x480, 20x12) — o Magno pediu a cidade bem maior, com tudo espalhado, não amontoado. A torre continua 800x480 (labirinto 20x12).
 const _mazeCache=new Map();
 function mazeForFloor(floor,ancestral){
   const key=(ancestral?'a':'t')+floor;
@@ -106,8 +107,13 @@ function wingSVG(w){
   // Desenho de cada asa no painel: penas/veias/brilhos separados, borda
   // luminosa e orb central — cada modelo tem formato e cores próprios.
   const c=w.color||'#fff', c2=w.color2||'#888';
-  const open='<svg viewBox="0 0 120 84" width="84" height="59" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="wg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff" stop-opacity=".55"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="60" cy="44" rx="52" ry="36" fill="url(#wg)"/>';
-  const orb=`<circle cx="60" cy="46" r="8" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="3.5" fill="#fff"/><circle cx="58" cy="44" r="1.2" fill="#fff"/>`;
+  // Mais bonita e chamativa: halo em gradiente na cor da asa, faíscas
+  // brilhantes (✦) com animação de piscar e orbe central com brilho.
+  // O id do gradiente usa a chave da asa (antes era "wg" repetido nos 10
+  // SVGs da mesma página, e só o primeiro valia).
+  const gid='wg-'+(w.key||'asa');
+  const open=`<svg viewBox="0 0 120 84" width="84" height="59" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="${gid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${c}" stop-opacity=".65"/><stop offset="55%" stop-color="${c}" stop-opacity=".22"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient><linearGradient id="${gid}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".9"/><stop offset="100%" stop-color="${c2}" stop-opacity=".9"/></linearGradient></defs><ellipse cx="60" cy="44" rx="54" ry="38" fill="url(#${gid})"/><ellipse cx="60" cy="44" rx="52" ry="36" fill="#fff" opacity=".12"/>`;
+  const orb=`<circle cx="60" cy="46" r="9" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="4" fill="#fff"/><circle cx="58" cy="44" r="1.4" fill="#fff"/><path class="wing-spark" d="M24 14 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z" fill="#fff"/><path class="wing-spark" d="M96 10 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 Z" fill="#fff"/><circle class="wing-spark" cx="90" cy="66" r="1.8" fill="#fff"/><circle class="wing-spark" cx="30" cy="68" r="1.4" fill="#fff"/>`;
   let one='';
   switch(w.shape||'feather'){
     case 'butterfly': // borboleta azul clara: 2 lóbulos + veias + manchas
@@ -293,18 +299,58 @@ function tryOpenChest(chestId){if(!socket)return;if(Date.now()-_lastChestOpen<80
 const SLOT_ICON={Elmo:'🪖',Peito:'👕',Luvas:'🧤',Botas:'👢',Arma:'⚔️',Escudo:'🛡️',Amuleto:'📿',Anel:'💍',Capa:'🧥'};
 function showChestLoot(d){
   if(!d)return;
+  window._lastChestLoot=d; // guarda o loot para a comparação detalhada
   const it=d.item;
   const goldCard=`<div class="loot-card" style="border-color:#f5c542"><div class="loot-img">🪙</div><div class="loot-name" style="color:#f5c542">Ouro</div><div class="loot-rar">Moeda</div><div class="loot-stat">+${fmt(d.gold||0)} de ouro</div></div>`;
   let itemCard='';
   if(it){
     const col=RAR[it.rarity]||'#fff';
     const cur=(hero.equipment||{})[it.slot];
-    const cmp=cur?(it.power>(cur.power||0)?'▲ melhor que o equipado':it.power<(cur.power||0)?'▼ pior que o equipado':'= igual ao equipado'):'— sem item equipado nesse slot';
-    itemCard=`<div class="loot-card ${glowCls(it.rarity)}" style="border-color:${col};color:${col}"><div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}</div><div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><button onclick="equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
+    const cmp=cmpText(it);
+    // Toque no item = comparação completa: mostra se é bom ou não, com a
+    // diferença em vermelho (pior) ou verde (melhor), igual ao inventário.
+    itemCard=`<div class="loot-card ${glowCls(it.rarity)}" style="border-color:${col};color:${col};cursor:pointer" onclick="showChestCompare()"><div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div><div class="loot-name">${it.name}</div><div class="loot-rar">${it.rarity}</div><div class="loot-slot">Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div><div class="loot-stat">Poder: ${it.power} · +${it.plus||0}</div><div class="loot-stat" style="color:#e6e0f5">${cmp}</div><div class="loot-stat" style="color:#facc15;font-weight:700">👆 Toque no item para ver a comparação completa</div><button onclick="event.stopPropagation();equip('${it.id}');closePanel()" style="margin-top:6px">Equipar</button></div>`;
   } else if(d.full){
     itemCard=`<div class="loot-card"><div class="loot-img">🎒</div><div class="loot-name">Mochila cheia!</div><div class="loot-stat">O item do baú não coube (40). Venda ou equipe algo para abrir espaço.</div></div>`;
   }
   openPanel('🎁 Baú aberto!',`<p class="panel-intro">Você ganhou:</p><div class="loot-grid">${goldCard}${itemCard}</div><button onclick="closePanel()" style="margin-top:10px">Fechar</button>`);
+}
+// Comparação completa do item do baú com o equipado do mesmo slot:
+// mostra se o item é bom ou não, a diferença em vermelho (▼ pior) ou
+// verde (▲ melhor), com os status dos dois lado a lado.
+function showChestCompare(){
+  const d=window._lastChestLoot, it=d&&d.item;
+  if(!it)return;
+  const col=RAR[it.rarity]||'#fff';
+  const cur=(hero.equipment||{})[it.slot];
+  const a=cmpScore(it), b=cur?cmpScore(cur):0, diff=a-b;
+  const verdict=!cur
+    ?{t:'✨ SLOT LIVRE — sem item equipado, equipa direto!',c:'#22c55e'}
+    :diff>0?{t:'▲ MELHOR — vale a pena equipar!',c:'#22c55e'}
+    :diff<0?{t:'▼ PIOR — não vale trocar pelo equipado',c:'#ef4444'}
+    :{t:'= IGUAL ao equipado',c:'#9ca3af'};
+  const diffTxt=!cur?'—':(diff>0?'+'+diff.toFixed(1):diff.toFixed(1));
+  const diffCol=!cur?'#e6e0f5':diff>0?'#22c55e':diff<0?'#ef4444':'#9ca3af';
+  openPanel('🎁 Comparar item do baú',`
+  <div class="inv-detail" style="border-color:${col}">
+   <div class="loot-img">${SLOT_ICON[it.slot]||'📦'}</div>
+   <div class="loot-name" style="color:${col}">${it.name}${it.plus?` +${it.plus}`:''}</div>
+   <div class="loot-rar" style="color:${col}">${it.rarity} · Slot: ${it.slot} ${SLOT_ICON[it.slot]||''}</div>
+   <div class="cmp-verdict" style="color:${verdict.c}">${verdict.t}</div>
+   <div class="cmp-table">
+    <div class="cmp-row cmp-head"><span></span><span>Novo item</span><span>Equipado</span></div>
+    <div class="cmp-row"><span>Poder</span><b>${it.power}</b><b>${cur?cur.power:'—'}</b></div>
+    <div class="cmp-row"><span>Fortalecimento</span><b>+${it.plus||0}</b><b>${cur?'+'+(cur.plus||0):'—'}</b></div>
+    <div class="cmp-row"><span>Pontuação</span><b>${a.toFixed(1)}</b><b>${cur?b.toFixed(1):'—'}</b></div>
+    <div class="cmp-row"><span>Diferença</span><b style="color:${diffCol}">${diffTxt}</b><b>${cur?cur.name:'—'}</b></div>
+   </div>
+   <div class="loot-stat">Vale 🪙 ${fmtBR(itemValue(it))} de ouro</div>
+   <div class="tabs" style="justify-content:center">
+    <button onclick="equip('${it.id}');closePanel()">Equipar</button>
+    <button onclick="showChestLoot(window._lastChestLoot)">← Voltar ao baú</button>
+    <button onclick="closePanel()">Fechar</button>
+   </div>
+  </div>`);
 }
 function drawGuerreiroSprite(x,y,scale,glow,st){
   if(!guerreiroReady)return false;
@@ -1071,7 +1117,7 @@ function updateInteract(){
     nearInteract=null;setInteract(null);return;
   }
   const px=hero.x, py=hero.y;
-  if(Math.hypot(px-400,py-62)<70){nearInteract={type:'portal',label:'⛩ Entrar na Torre'};setInteract(nearInteract);return}
+  if(Math.hypot(px-600,py-62)<70){nearInteract={type:'portal',label:'⛩ Entrar na Torre'};setInteract(nearInteract);return}
   let best=null,bd=75;
   const all=[...NPCS.map(n=>({x:n.x,y:n.y,name:n.name,role:n.role,kind:'npc'})),...CITIZENS.map(c=>({x:c.x,y:c.y,name:c.name,role:c.kind,kind:'citizen'}))];
   for(const n of all){const d=Math.hypot(px-n.x,py-n.y);if(d<bd){bd=d;best=n}}
@@ -1133,7 +1179,7 @@ setInterval(()=>{if(!socket||!hero)return;socket.emit('save',{hero})},2000);
 function loop(){
  requestAnimationFrame(loop);
  if(!hero)return;
- const sp=(3.2+(hero.upgrades?.Velocidade||0)*0.3)*(1+wingBonusClient(hero).spdPct); // asa equipada aumenta a velocidade
+ const sp=(1.6+(hero.upgrades?.Velocidade||0)*0.35)*(1+wingBonusClient(hero).spdPct); // VELOCIDADE FRACA NO COMEÇO: herói novo anda devagarzinho (1,6 px/quadro); cada nível de Velocidade (+2 no atributo, comprado com ouro em Ataques) deixa ele bem mais rápido — a velocidade cresce com o upgrade, como o Magno pediu. A asa equipada também aumenta a velocidade.
  let dx=0,dy=0;
  if(keys['w']||keys['arrowup'])dy-=sp;if(keys['s']||keys['arrowdown'])dy+=sp;if(keys['a']||keys['arrowleft'])dx-=sp;if(keys['d']||keys['arrowright'])dx+=sp;
  if(target){const ddx=target.x-hero.x,ddy=target.y-hero.y;const d=Math.hypot(ddx,ddy);if(d>6){dx=ddx/d*sp;dy=ddy/d*sp}else target=null}
@@ -1146,9 +1192,9 @@ function loop(){
      // Na cidade não há monstros: anda até o portal e entra na torre.
      // Só manda entrar UMA vez por chegada (autoPortalSent): antes mandava
      // o pedido a cada quadro até o servidor responder.
-     const d=Math.hypot(400-hero.x,62-hero.y);
+     const d=Math.hypot(600-hero.x,62-hero.y);
      if(d<70){if(!autoPortalSent){autoPortalSent=true;portalSentAt=Date.now();enterTower()}else if(Date.now()-portalSentAt>3000){autoPortalSent=false}}
-     else{dx=(400-hero.x)/d*sp;dy=(62-hero.y)/d*sp}
+     else{dx=(600-hero.x)/d*sp;dy=(62-hero.y)/d*sp}
    } else {
      const alive=monsters.filter(x=>x.hp>0);
      const m=alive.sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
@@ -1205,7 +1251,7 @@ function loop(){
    // de travar. O servidor valida o mesmo labirinto — não dá para atravessar
    // parede nem com teleporte.
    const ox=hero.x, oy=hero.y;
-   if(hero.location==='city'){hero.x=Math.max(20,Math.min(780,hero.x+dx));hero.y=Math.max(20,Math.min(460,hero.y+dy))}
+   if(hero.location==='city'){hero.x=Math.max(20,Math.min(CITY_W-20,hero.x+dx));hero.y=Math.max(20,Math.min(CITY_H-20,hero.y+dy))}
    else{
      const mz=mazeForFloor(hero.location==='ancestral'?hero.ancestralFloor:hero.floor,hero.location==='ancestral');
      const nx=Math.max(20,Math.min(780,hero.x+dx));
@@ -1274,10 +1320,10 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 function hash2(a,b){let h=(a*374761393+b*668265263)^(a*2246822519);h=(h^(h>>13))*1274126177;return ((h^(h>>16))>>>0)/4294967295}
 function tileShade(tx,ty,fl){const h=hash2(tx*7+fl*13,ty*11+fl*3);return h}
 const NPCS=[
- {x:480,y:200,name:'Seraphina ✦',role:'Guardiã da Ascensão',robe:'#f8f4ff',trim:'#ffd700',hair:'#fff7cc'},
- {x:320,y:110,name:'Mestre das Torres',role:'Torre Ancestral · 15 ascensões',robe:'#1e3a8a',trim:'#60a5fa',hair:'#e5e7eb'},
- {x:135,y:415,name:'Marta',role:'Loja',robe:'#7c2d12',trim:'#f59e0b',hair:'#78350f'},
- {x:685,y:415,name:'Borin',role:'Ferreiro · Forja',robe:'#3f3f46',trim:'#f97316',hair:'#111827'},
+ {x:720,y:300,name:'Seraphina ✦',role:'Guardiã da Ascensão',robe:'#f8f4ff',trim:'#ffd700',hair:'#fff7cc'},
+ {x:500,y:150,name:'Mestre das Torres',role:'Torre Ancestral · 15 ascensões',robe:'#1e3a8a',trim:'#60a5fa',hair:'#e5e7eb'},
+ {x:170,y:520,name:'Marta',role:'Loja',robe:'#7c2d12',trim:'#f59e0b',hair:'#78350f'},
+ {x:1030,y:520,name:'Borin',role:'Ferreiro · Forja',robe:'#3f3f46',trim:'#f97316',hair:'#111827'},
 ];
 function weaponGlowColor(){
   const w=hero&&hero.equipment&&hero.equipment.Arma;
@@ -1368,7 +1414,10 @@ function drawWingShapes(w,dir){
   // separadas, veias, brilho na borda e luz vindo de cima (top-down).
   const wing=(typeof w==='object'&&w)?w:{color:w||'#fff',color2:'#888',shape:'feather'};
   const color=wing.color, c2=wing.color2||'#888', shape=wing.shape||'feather';
-  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=10+Math.sin(Date.now()/300)*4;
+  // Mais bonita e chamativa: brilho forte na cor da asa, halo dourado/branco
+  // por cima e faíscas que piscam nas pontas — a asa tem que aparecer no
+  // personagem, não só no painel.
+  ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18+Math.sin(Date.now()/250)*7;
   const flap=Math.sin(Date.now()/220)*2.5;
   const spread=dir==='up'?1.2:1;
   function oneSide(sgn){
@@ -1428,6 +1477,18 @@ function drawWingShapes(w,dir){
   }
   ctx.save();ctx.scale(spread,1);
   oneSide(-1);oneSide(1);
+  ctx.restore();
+  // Faíscas brilhantes nas pontas das asas (piscam com o tempo) + halo claro
+  // por cima, para a asa chamar a atenção nas costas do herói.
+  const tw=Date.now()/280;
+  ctx.save();ctx.shadowColor='#fff';ctx.shadowBlur=8;
+  for(const [sx,sy,ph] of [[-22,-16,0],[22,-18,1.3],[-16,8,2.1],[17,6,0.7]]){
+    const a=0.45+0.55*Math.abs(Math.sin(tw+ph));
+    ctx.globalAlpha=a;ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.arc(sx*spread,sy,1.6,0,7);ctx.fill();
+    ctx.globalAlpha=a*0.7;ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(sx*spread,sy,3,0,7);ctx.fill();
+  }
   ctx.restore();ctx.restore();
 }
 function drawHeroSprite(x,y,className,scale,glow,state){
@@ -1822,12 +1883,12 @@ function drawNPC(n){
 }
 // Cidadãos da cidade (só na cidade, MMORPG top-down): cada um com cara própria.
 const CITIZENS=[
- {x:260,y:170,kind:'guarda',name:'Guarda'},
- {x:540,y:170,kind:'mercador',name:'Mercador'},
- {x:300,y:320,kind:'crianca',name:'Lia'},
- {x:520,y:320,kind:'anciao',name:'Ancião'},
- {x:200,y:250,kind:'cidada',name:'Ana'},
- {x:600,y:250,kind:'guarda',name:'Guarda'},
+ {x:350,y:200,kind:'guarda',name:'Guarda'},
+ {x:850,y:200,kind:'mercador',name:'Mercador'},
+ {x:420,y:480,kind:'crianca',name:'Lia'},
+ {x:800,y:480,kind:'anciao',name:'Ancião'},
+ {x:250,y:380,kind:'cidada',name:'Ana'},
+ {x:950,y:380,kind:'guarda',name:'Guarda'},
 ];
 function drawCitizen(c){
   ctx.save();ctx.translate(c.x,c.y+Math.sin(Date.now()/450+c.x)*1);
@@ -1941,7 +2002,7 @@ function draw(){
  const fl=hero.location==='city'?0:(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
  // aproxima a câmera aos poucos até o zoom do lugar (suave ao trocar de mapa)
  // CIDADE: o mapa preenche a tela toda — sem faixa preta em cima nem embaixo.
- // O mundo da cidade tem 800x480, mas a tela do celular em pé é muito mais alta:
+ // O mundo da cidade tem 1200x720, mas a tela do celular em pé é muito mais alta:
  // por isso o chão de grama continua além do mundo (campo aberto) e a câmera
  // centraliza no herói, em vez de travar no canto e deixar o resto preto.
  const targetZoom=hero.location==='city'?1.15:0.72;
@@ -1949,8 +2010,8 @@ function draw(){
  const VW=W/cam.zoom, VH=H/cam.zoom;
  if(hero.location==='city'){
    let nx=hero.x-VW/2, ny=hero.y-VH/2;
-   if(VW>=800)nx=(800-VW)/2; else nx=Math.max(-120,Math.min(800-VW+120,nx));
-   if(VH>=480)ny=(480-VH)/2; else ny=Math.max(-120,Math.min(480-VH+120,ny));
+   if(VW>=CITY_W)nx=(CITY_W-VW)/2; else nx=Math.max(-120,Math.min(CITY_W-VW+120,nx));
+   if(VH>=CITY_H)ny=(CITY_H-VH)/2; else ny=Math.max(-120,Math.min(CITY_H-VH+120,ny));
    cam.x=nx; cam.y=ny;
  } else {
    cam.x=Math.max(0,Math.min(800-VW,hero.x-VW/2));
@@ -1963,13 +2024,13 @@ function draw(){
  // lajes de pedra fria, juntas escuras, cristais e tochas com luz.
  const palettes=[['#3a4756','#414e5e','#333d4a','#485665'],['#37424f','#3e4a58','#2f3844','#435061'],['#3d4a5a','#455263','#35404d','#4b5a6b'],['#323e4c','#39465a','#2b3440','#404e5e']];
  const pal=hero.location==='ancestral'?['#2e1a3a','#351f42','#3d2348','#422a52']:hero.location==='city'?['#3a7d44','#41874a','#35703d','#4a8f52']:palettes[band];
- // Na cidade, o chão cobre também a área visível fora do mundo 800x480
+ // Na cidade, o chão cobre também a área visível fora do mundo 1200x720
  // (campo aberto), para a tela do celular em pé não ficar com faixa preta.
  const cityMode=hero.location==='city';
  const tx0=cityMode?Math.max(-8,Math.floor(cam.x/40)):0;
- const tx1=cityMode?Math.min(28,Math.ceil((cam.x+W/cam.zoom)/40)):20;
+ const tx1=cityMode?Math.min(38,Math.ceil((cam.x+W/cam.zoom)/40)):20;
  const ty0=cityMode?Math.max(-10,Math.floor(cam.y/40)):0;
- const ty1=cityMode?Math.min(22,Math.ceil((cam.y+H/cam.zoom)/40)):12;
+ const ty1=cityMode?Math.min(28,Math.ceil((cam.y+H/cam.zoom)/40)):12;
  // Ordenação por Y (profundidade): tudo que é alto — parede, casa, árvore,
  // NPC, monstro, jogador — entra numa lista com a base (o pé) em Y e é
  // desenhado do menor Y para o maior. Quem está mais ao sul (Y maior) é
@@ -2019,13 +2080,13 @@ function draw(){
      else if(hash2(tx*43,ty*47+fl)>.93){ctx.fillStyle='#15803d';ctx.beginPath();ctx.arc(tx*40+14,ty*40+26,9,0,7);ctx.arc(tx*40+26,ty*40+28,8,0,7);ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx*40+18,ty*40+22,6,0,7);ctx.arc(tx*40+28,ty*40+24,5,0,7);ctx.fill()}
    }
  }
- // --- campo ao redor da cidade (fora do mundo 800x480): SO arvores animadas ---
+ // --- campo ao redor da cidade (fora do mundo 1200x720): SO arvores animadas ---
  // (lago, ponte e cachoeira foram removidos da cidade a pedido do Magno)
  if(hero.location==='city'){
    const vx0=Math.floor(cam.x/40), vx1=Math.ceil((cam.x+W/cam.zoom)/40);
    const vy0=Math.floor(cam.y/40), vy1=Math.ceil((cam.y+H/cam.zoom)/40);
    for(let ty=vy0;ty<vy1;ty++)for(let tx=vx0;tx<vx1;tx++){
-     if(tx>=0&&tx<20&&ty>=0&&ty<12)continue; // dentro da cidade já tem conteúdo
+     if(tx>=0&&tx<30&&ty>=0&&ty<18)continue; // dentro da cidade já tem conteúdo
      const h1=hash2(tx*31+7,ty*17+3), h2=hash2(tx*17,ty*29+11);
      const cx=tx*40+20, cy=ty*40+20;
      if(h1>.94)addL(cy+30,()=>drawTreeSprite(h2>.5?1:0,Math.floor(t*2.5)%6,cx,cy+30));
@@ -2046,42 +2107,45 @@ function draw(){
  addL(480,()=>{ctx.fillStyle='#2e3844';ctx.fillRect(0,464,800,16);ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,472,24,8)}ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,472,24,2)}ctx.strokeStyle='#120b26';ctx.lineWidth=1;for(let x=0;x<800;x+=28){ctx.strokeRect(x+14.5,464.5,27,15)}ctx.fillStyle='#556471';for(let x=0;x<800;x+=28){ctx.fillRect(x+15,467,25,3)}});
  } else {
    // cidade: só uma cerquinha baixa de pedra na borda — sem parede de labirinto
-   ctx.fillStyle='#5d4a2f';ctx.fillRect(0,0,800,10);ctx.fillRect(0,470,800,10);ctx.fillRect(0,0,10,480);ctx.fillRect(790,0,10,480);
-   ctx.fillStyle='#8a6d43';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,20,4);ctx.fillRect(x+4,476,20,4)}
+   ctx.fillStyle='#5d4a2f';ctx.fillRect(0,0,CITY_W,10);ctx.fillRect(0,CITY_H-10,CITY_W,10);ctx.fillRect(0,0,10,CITY_H);ctx.fillRect(CITY_W-10,0,10,CITY_H);
+   ctx.fillStyle='#8a6d43';for(let x=0;x<CITY_W;x+=40){ctx.fillRect(x+4,0,20,4);ctx.fillRect(x+4,CITY_H-4,20,4)}
  }
  // --- cidade MMORPG top-down: tudo que é alto entra na ordenação por Y ---
  if(hero.location==='city'){
    // placas das lojas (texto no chão, não precisa de profundidade)
    ctx.fillStyle='#f5c542';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
-   ctx.fillText('🛍 Loja da Marta',135,332);ctx.fillText('🔨 Forja do Borin',685,332);
-   // portal da torre no topo, no meio da rua principal
-   addL(72,()=>{ctx.fillStyle='#4a3a5e';ctx.fillRect(360,8,80,54);ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=18;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.arc(400,62,20,Math.PI,0);ctx.fill();ctx.restore();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(400,62,12,Math.PI,0);ctx.fill();ctx.fillStyle='#d6c9a8';ctx.fillRect(372,62,56,10);ctx.fillStyle='#facc15';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Portal da Torre',400,88)});
+   ctx.fillText('🛍 Loja da Marta',170,470);ctx.fillText('🔨 Forja do Borin',1030,470);
+   // TELETRANSPORTADOR PEQUENO no topo, no meio da cidade — antes era um
+   // portal GRANDE que amontoava tudo; agora é uma escadinha de pedra com
+   // um anel brilhante, bem menor. Encostar nele entra na torre.
+   addL(72,()=>{ctx.fillStyle='#6b7280';ctx.beginPath();ctx.ellipse(600,64,30,10,0,0,7);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.ellipse(600,62,26,8,0,0,7);ctx.fill();ctx.fillStyle='#d6c9a8';ctx.fillRect(578,62,44,6);ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=16;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.ellipse(600,50,13,17,0,0,7);ctx.fill();ctx.restore();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.ellipse(600,50,7,11,0,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Torre',600,88)});
    // fonte da praça central
-   addL(280,()=>{ctx.fillStyle='#9a8c74';ctx.beginPath();ctx.arc(400,240,40,0,7);ctx.fill();ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(400,240,32,0,7);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(400,240,26,0,7);ctx.fill();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(400,240,10+Math.sin(t*2)*2,0,7);ctx.fill();ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(400-14,240-8,4,0,7);ctx.arc(400+14,240+6,3,0,7);ctx.fill()});
-   // casas com telhado, porta e janela acesa — 4 casas espalhadas, sem fechar caminho
-   const houses=[[90,80,'#7f1d1d'],[640,80,'#1e40af'],[90,340,'#92400e'],[640,340,'#065f46']];
+   addL(400,()=>{ctx.fillStyle='#9a8c74';ctx.beginPath();ctx.arc(600,360,40,0,7);ctx.fill();ctx.fillStyle='#1e3a5f';ctx.beginPath();ctx.arc(600,360,32,0,7);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(600,360,26,0,7);ctx.fill();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(600,360,10+Math.sin(t*2)*2,0,7);ctx.fill();ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(600-14,360-8,4,0,7);ctx.arc(600+14,360+6,3,0,7);ctx.fill()});
+   // casas com telhado, porta e janela acesa — 6 casas espalhadas pela cidade grande, sem fechar caminho
+   const houses=[[90,90,'#7f1d1d'],[1010,90,'#1e40af'],[90,330,'#92400e'],[1010,330,'#065f46'],[90,560,'#7c2d12'],[1010,560,'#581c87']];
    for(const [hx,hy,roof] of houses)addL(hy+58,()=>drawHouse(hx,hy,roof));
    // barracas do mercado na praça
-   for(const sx of [300,500])addL(230,()=>drawStall(sx));
-   // árvores da folha do Magno: 5 árvores na cidade, animadas.
+   for(const sx of [480,720])addL(230,()=>drawStall(sx));
+   // árvores da folha do Magno: 8 árvores espalhadas pela cidade grande, animadas.
    // linha 0 = folhas caindo, linha 1 = pássaro azul voando.
-   const trees=[[150,190,0],[220,90,1],[580,90,0],[560,180,1],[220,430,0]];
+   const trees=[[150,200,0],[260,110,1],[900,110,0],[1050,200,1],[200,430,0],[1050,430,1],[450,600,0],[750,600,1]];
    const treeFrame=Math.floor(t*2.5)%6;
    for(const [tx2,ty2,trow] of trees)addL(ty2,()=>{if(!drawTreeSprite(trow,treeFrame,tx2,ty2)){ctx.fillStyle='#5b4636';ctx.fillRect(tx2-3,ty2,6,14);ctx.fillStyle='#166534';ctx.beginPath();ctx.arc(tx2,ty2-6,16,0,7);ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx2-6,ty2-12,9,0,7);ctx.arc(tx2+7,ty2-10,7,0,7);ctx.fill()}});
    // cerca de madeira da folha nova do Magno ao redor da cidade (só grama, árvores e cerca)
-   // em cima e embaixo na horizontal (pulando o portal no topo) — entra na ordenação por Y
-   for(let fx=40;fx<780;fx+=80){if(fx<330||fx>470)addL(37,()=>drawNatureFence(fx,22,80));addL(473,()=>drawNatureFence(fx,458,80))}
+   // em cima e embaixo na horizontal (pulando o teletransportador no topo) — entra na ordenação por Y
+   for(let fx=40;fx<CITY_W-20;fx+=80){if(fx<530||fx>670)addL(37,()=>drawNatureFence(fx,22,80));addL(CITY_H-7,()=>drawNatureFence(fx,CITY_H-22,80))}
    // laterais na vertical (na borda, sem profundidade relevante)
-   for(let fy=60;fy<440;fy+=80){const fi=tileImgs.natureFence;if(fi){ctx.save();ctx.translate(22,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore();ctx.save();ctx.translate(778,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore()}}
+   for(let fy=60;fy<CITY_H-40;fy+=80){const fi=tileImgs.natureFence;if(fi){ctx.save();ctx.translate(22,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore();ctx.save();ctx.translate(CITY_W-22,fy);ctx.rotate(Math.PI/2);ctx.drawImage(fi,-40,-15,80,31);ctx.restore()}}
    // postes de luz (lanterna da folha) ao longo das ruas
-   for(const [lx,ly] of [[360,140],[440,140],[360,340],[440,340],[240,240],[560,240]]){
+   for(const [lx,ly] of [[540,180],[660,180],[540,540],[660,540],[300,360],[900,360]]){
      addL(ly+8,()=>{drawObj('lantern',lx,ly+8,40);ctx.save();ctx.shadowColor='#fde68a';ctx.shadowBlur=12;ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(lx,ly-4,5,0,7);ctx.fill();ctx.restore()});
    }
    for(const n of NPCS)addL(n.y+14,()=>drawNPC(n));
    for(const c of CITIZENS)addL(c.y+12,()=>drawCitizen(c));
  }
  // --- tochas com chama tremeluzente + brasas subindo ---
- for(const tx of [60,740])for(const ty of [60,240,420])addL((Math.floor(ty/40)+1)*40+1,()=>{
+ // Na cidade grande as tochas ficam espalhadas (3 colunas x 3 linhas); na torre, nas bordas do labirinto.
+ for(const tx of (hero.location==='city'?[60,600,1140]:[60,740]))for(const ty of (hero.location==='city'?[80,360,640]:[60,240,420]))addL((Math.floor(ty/40)+1)*40+1,()=>{
    const tg=ctx.createRadialGradient(tx,ty-4,2,tx,ty-4,44);tg.addColorStop(0,'rgba(255,190,90,.32)');tg.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=tg;ctx.beginPath();ctx.arc(tx,ty-4,44,0,7);ctx.fill();
    ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(tx,ty+12,7,0,7);ctx.fill();
    ctx.fillStyle='#4a2c14';ctx.fillRect(tx-5,ty+10,10,4);

@@ -260,7 +260,7 @@ function newHero(accountUsername, className, heroName) {
     skills: Object.assign({ magias: 0, passivas: 0, tiro: 0, regenHp: 0, regenMp: 0 },
       Object.fromEntries(Object.values(CLASS_SKILLS).flat().map(s => [s.key, 0]))),
     inventory: [], equipment: {}, cleared: {}, guild: null, friends: [],
-    location: 'city', x: 400, y: 300, title: 'Aprendiz da Torre',
+    location: 'city', x: 600, y: 360, title: 'Aprendiz da Torre',
   };
 }
 function upgradeCost(kind, name, level) {

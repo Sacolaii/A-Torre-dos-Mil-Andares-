@@ -297,13 +297,13 @@ function roomMonsters(room) {
     const lvl = ancestral ? 206 + floor * 7 + i : G.monsterLevel(floor, i);
     const mult = ancestral ? 6 + floor * 0.2 : G.towerMult(lvl);
     const tp = tilePos(tiles[Math.floor(Math.random() * tiles.length)]);
-    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.10), gold: Math.floor(8 + lvl * 4) });
+    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.30), gold: Math.floor(8 + lvl * 4) });
   }
   if (floor % 5 === 0 && room !== 'city') {
     const lvl = ancestral ? 220 + floor * 7 : floor + 6;
     const mult = ancestral ? 8 : G.towerMult(lvl);
     const bp = tilePos(G.mazeBossTile(floor, ancestral));
-    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult), def: 20, xp: Math.floor(200 * lvl * 0.10), gold: Math.floor(200 + lvl * 10) });
+    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult), def: 20, xp: Math.floor(200 * lvl * 0.30), gold: Math.floor(200 + lvl * 10) });
   }
   const chests = [];
   const cc = room === 'city' ? 0 : G.chestCount(floor, ancestral);
@@ -429,9 +429,11 @@ io.on('connection', async (socket) => {
   socket.emit('init', { hero, room: publicRoom(room), players: [...online.values()].filter(x => x.room === room && x.username !== username).map(x => ({ username: x.username, displayName: x.hero.username || x.username, className: x.hero.className, level: x.hero.level, wing: x.hero.wing, x: x.x, y: x.y })) });
   socket.to(room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, wing: hero.wing, x: p.x, y: p.y });
   socket.on('move', (d) => {
-    let nx = Math.max(20, Math.min(780, d.x || p.x));
-    let ny = Math.max(20, Math.min(460, d.y || p.y));
-    // Anti-teleporte: no máximo 40 px por passo (o cliente anda ~3,2 px/quadro).
+    // Limites do mapa: cidade grande 1200x720, torre 800x480 (labirinto).
+    const maxX = p.room === 'city' ? 1180 : 780, maxY = p.room === 'city' ? 700 : 460;
+    let nx = Math.max(20, Math.min(maxX, d.x || p.x));
+    let ny = Math.max(20, Math.min(maxY, d.y || p.y));
+    // Anti-teleporte: no máximo 40 px por passo (o cliente anda ~1,6 px/quadro no começo, mais com Velocidade).
     // Um passo maior que a espessura da parede (40 px) atravessaria o labirinto.
     const mdx = nx - p.x, mdy = ny - p.y, md = Math.hypot(mdx, mdy);
     if (md > 40) { nx = p.x + mdx / md * 40; ny = p.y + mdy / md * 40; }
@@ -467,7 +469,7 @@ io.on('connection', async (socket) => {
     socket.emit('floor', { hero, room: publicRoom(p.room) });
     socket.to(p.room).emit('playerJoin', { username, displayName: hero.username || username, className: hero.className, level: hero.level, wing: hero.wing, x: p.x, y: p.y });
   });
-  socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 400; hero.y = 300; p.x = 400; p.y = 300; socket.join('city'); socket.emit('floor', { hero, room: publicRoom('city') }); });
+  socket.on('goCity', () => { socket.leave(p.room); p.room = 'city'; hero.location = 'city'; hero.x = 600; hero.y = 360; p.x = 600; p.y = 360; socket.join('city'); socket.emit('floor', { hero, room: publicRoom('city') }); });
   // Recompensa por matar um monstro (ouro, XP, drop, liberar próximo andar).
   // Usado pelo ataque normal e pelo splash das skills de área.
   function handleKill(mon) {
@@ -774,7 +776,7 @@ io.on('connection', async (socket) => {
         rooms.clear();
         for (const [id, p] of online) {
           p.hero.floor = 1; p.hero.returnFloor = 1; p.hero.ancestralFloor = 0;
-          p.hero.location = 'city'; p.hero.x = 400; p.hero.y = 300; p.x = 400; p.y = 300; p.room = 'city';
+          p.hero.location = 'city'; p.hero.x = 600; p.hero.y = 360; p.x = 600; p.y = 360; p.room = 'city';
           p.hero.hp = p.hero.maxHp; p.hero.mp = p.hero.maxMp;
           await saveHero(p.username, p.hero);
           io.to(id).emit('floor', { hero: p.hero, room: publicRoom('city') });
@@ -832,9 +834,9 @@ setInterval(() => {
         // direto para o andar onde estava, com o mapa aberto como estava.
         if (hero.hp <= 0) {
           hero.hp = hero.maxHp; hero.mp = hero.maxMp;
-          hero.location = 'city'; hero.x = 400; hero.y = 300;
+          hero.location = 'city'; hero.x = 600; hero.y = 360;
           const oldRoom = target.room;
-          target.room = 'city'; target.x = 400; target.y = 300;
+          target.room = 'city'; target.x = 600; target.y = 360;
           const sid = [...online.entries()].find(([_, q]) => q === target)?.[0];
           const sock = sid ? io.sockets.sockets.get(sid) : null;
           if (sock) { sock.leave(oldRoom); sock.join('city'); }
