@@ -293,23 +293,21 @@ function roomMonsters(room) {
   const tiles = room === 'city' ? [] : G.mazeFloorTiles(floor, ancestral);
   const tilePos = (t) => ({ x: t[0] * 40 + 20, y: t[1] * 40 + 20 });
   const n = room === 'city' ? 0 : 6;
-  // Monstros MAIS PERIGOSOS (v36): mais HP, mais dano e mais defesa, e
-  // andam mais rápido — um monstro tem que ser um risco de verdade, não
-  // morrer em 2 golpes. O multiplicador da torre (towerMult: até 5,5x no
-  // Nv 20) NÃO mudou, nem o XP nem o ouro — só a força base. Magos batem
-  // mais forte (1,25x), corpo a corpo 1,15x, arqueiros 1,10x.
-  const typeMult = type === 'mago' ? 1.25 : type === 'corpo' ? 1.15 : 1.10;
+  // Monstros com a força de antes (v34/v35): o Magno pediu para aumentar
+  // só o XP, não HP nem dano — os monstros já estão fortes o bastante.
+  // O multiplicador da torre (towerMult: até 5,5x no Nv 20) NÃO mudou,
+  // nem o XP (3x) nem o ouro — só a força base voltou aos valores antigos.
   for (let i = 0; i < n; i++) {
     const lvl = ancestral ? 206 + floor * 7 + i : G.monsterLevel(floor, i);
     const mult = ancestral ? 6 + floor * 0.2 : G.towerMult(lvl);
     const tp = tilePos(tiles[Math.floor(Math.random() * tiles.length)]);
-    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((130 + lvl * 72) * mult), maxHp: Math.floor((130 + lvl * 72) * mult), atk: Math.floor((14 + lvl * 9) * mult * typeMult), def: Math.floor(6 + lvl * 4), xp: Math.floor(12 * lvl * 0.30), gold: Math.floor(8 + lvl * 4) });
+    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.30), gold: Math.floor(8 + lvl * 4) });
   }
   if (floor % 5 === 0 && room !== 'city') {
     const lvl = ancestral ? 220 + floor * 7 : floor + 6;
     const mult = ancestral ? 8 : G.towerMult(lvl);
     const bp = tilePos(G.mazeBossTile(floor, ancestral));
-    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(950 * mult), maxHp: Math.floor(950 * mult), atk: Math.floor(48 * mult), def: 32, xp: Math.floor(200 * lvl * 0.30), gold: Math.floor(200 + lvl * 10) });
+    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult), def: 20, xp: Math.floor(200 * lvl * 0.30), gold: Math.floor(200 + lvl * 10) });
   }
   const chests = [];
   const cc = room === 'city' ? 0 : G.chestCount(floor, ancestral);
@@ -818,10 +816,9 @@ setInterval(() => {
         // E avisam o cliente que andaram (monsterMove) — senão o monstro
         // ficava parado na tela até chegar perto do herói, e a direção dele
         // (para onde ele olha) nunca mudava.
-        // Monstros mais rápidos e perigosos (v36): andam 11 px por tick
-        // (antes 8) — alcançam o herói mais depressa e pressionam mais.
+        // Monstros andam 8 px por tick (velocidade de antes, v34/v35).
         const ox = m.x, oy = m.y;
-        const nx = m.x + Math.sign(target.x - m.x) * 11, ny = m.y + Math.sign(target.y - m.y) * 11;
+        const nx = m.x + Math.sign(target.x - m.x) * 8, ny = m.y + Math.sign(target.y - m.y) * 8;
         if (!mz || !G.mazeHitsWall(mz, nx, m.y, 10)) m.x = nx;
         if (!mz || !G.mazeHitsWall(mz, m.x, ny, 10)) m.y = ny;
         if (m.x !== ox || m.y !== oy) io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
