@@ -51,6 +51,7 @@
 <div id="updatesPanel" class="updates-panel">
 <div class="updates-head">📰 ATUALIZAÇÕES <button class="ghost" onclick="toggleUpdates()" title="Fechar">✕</button></div>
 <ul>
+<li><b>NOVO:</b> <li><b>v52 — Andar no chão, sem pulo, e nome fixo na cabeça:</b> andando, o herói não pula mais — removido o balanço de andar e os frames que subiam a cabeça até 10px; ele anda no chão, com as pernas mexendo, nas 4 direções. O nome agora fica fixo acima da cabeça, com folga (Arqueiro y-66): nem andando, nem respirando, a cabeça toca no nome. Respiração parada continua, só ~1px. Ao morrer, aparece "💀 Você morreu" na tela, ele espera 3 segundos (antes 1,4 s) e volta para a cidade com o Automático DESLIGADO — sem entrar na torre sozinho e morrer de novo em loop; é o jogador que liga o Automático de novo se quiser.</li>
 <li><b>NOVO:</b> <li><b>v51 — Parado sem pular, só respirando:</b> removida a animação de pernas quando parado — o herói ficava pulando de lado e de costas, ciclando os frames de andar. Agora parado ele fica no frame 0, quieto, só respirando (sobe/desce ~1px, devagar), em todas as direções. Andar, atacar e morrer continuam iguais.</li>
 <li><b>NOVO:</b> <li><b>v50 — Arqueiro refeito e herói ainda menor:</b> o herói ficou ainda menor (1,05x → 0,88x), só ele — monstros, NPCs e Boss não mudam. O Arqueiro foi refeito do zero: a folha do Magno não é uma grade uniforme e a v48 cortava os sprites e colava um pedaço do vizinho — agora cada frame é cortado pela borda verdadeira dele, sem furar, sem faltar pixel, sem ver o fundo através do corpo, com o mesmo desenho da imagem, em todos os movimentos.</li>
 <li><b>NOVO:</b> <li><b>v49 — Herói menor e dano em tempo real:</b> o herói ficou só um pouquinho menor (1,15x → 1,05x); monstros, NPCs e Boss não mudam. Agora o golpe do monstro aparece: o monstro avança, o número do dano flutua no herói, sai sangue, a barra de HP cai golpe a golpe e o MP cai quando usa skill (-3 MP por golpe). Antes o HP ficava cheio porque o save do cliente apagava o dano — agora o servidor manda no HP/MP. Ao morrer, a animação de morte toca com sangue antes de voltar à cidade.</li>
@@ -101,6 +102,7 @@
 </div>
 </div>
 <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
+<div id="deathMsg" style="display:none"><div class="death-big">💀 Você morreu</div><div class="death-sub">Voltando para a cidade…</div></div>
 <div id="bossbar"><b>👹 <span id="bossName">Boss</span></b> <span id="bossHp"></span><div class="bar boss"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div>
 <button id="chatFab" onclick="toggleChat()" title="Chat">💬<span id="chatBadge" style="display:none">0</span></button>
 <button id="interactBtn" style="display:none" onclick="doInteract()">💬 Falar</button>

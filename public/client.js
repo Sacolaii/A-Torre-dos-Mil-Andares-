@@ -405,7 +405,10 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   // Era esse o bug do Magno: andar para trás (cima, linha 0) mostrava a linha 1 (frente).
   if(st.deadStart){row=(A.death[st.dir]??A.death.down);frame=Math.min(6,Math.floor((now-st.deadStart)/120));}
   else if(st.atkStart&&now<st.atkStart+490){row=(A.attack[st.dir]??A.attack.down);frame=Math.min(6,Math.floor((now-st.atkStart)/70));}
-  else if(st.moving){row=(A.walk[st.dir]??A.walk.down);frame=Math.floor(now/120)%7;}
+  // ANDAR NO CHÃO, SEM PULO: só os frames 0-3 do andar (topo medido no
+  // atlas: variação de no máximo 1px entre eles); os frames 4-6 sobem
+  // até 2px e somavam ao pulo. As pernas mexem, o corpo fica no chão.
+  else if(st.moving){row=(A.walk[st.dir]??A.walk.down);frame=Math.floor(now/120)%4;}
   else if(st.dir==='right'){row=A.idleRight;frame=0;}
   else{row=(A.walk[st.dir]??A.walk.down);frame=0;}
   const cw=A.cellW, ch=A.cellH, dw=68*scale, dh=56*scale;
@@ -432,7 +435,13 @@ function drawArqueiroSprite(x,y,scale,glow,st){
   // Usar ?? (nao ||) — walk.up e 0 e 0||x cairia para a linha de baixo.
   if(st.deadStart){row=A.death[st.dir]??A.death.down;const df=(A.deathFrames&&A.deathFrames[st.dir])||[0,1,2,3];frame=df[Math.min(3,Math.floor((now-st.deadStart)/180))];}
   else if(st.atkStart&&now<st.atkStart+490){row=(A.attack[st.dir]??A.attack.down);frame=Math.min(6,Math.floor((now-st.atkStart)/70));}
-  else if(st.moving){row=(A.walk[st.dir]??A.walk.down);frame=Math.floor(now/110)%11;}
+  // ANDAR NO CHÃO, SEM PULO: os frames 0 e 4 do andar do Arqueiro têm o
+  // arco/cabeça até 10px mais alto que os outros (medido no atlas: topo
+  // 2-3px contra 10-15px nos demais) — ciclar todos os 11 frames fazia a
+  // cabeça subir e descer 10px a cada passo, parecendo um pulo, e batendo
+  // no nome. Andando, só os frames estáveis 1,2,3,5,6,7,8,9 (topo 10-15px,
+  // variação de no máximo 3px): as pernas mexem, o corpo fica no chão.
+  else if(st.moving){row=(A.walk[st.dir]??A.walk.down);const _wf=[1,2,3,5,6,7,8,9];frame=_wf[Math.floor(now/110)%_wf.length];}
   else{row=(A.walk[st.dir]??A.walk.down);frame=0;} // PARADO: fica parado no frame 0, sem balancar as pernas (era isso que fazia ele pular de lado e de costas).
   const cw=A.cellW, ch=A.cellH, dw=68*scale, dh=72*scale;
   // Respiracao quando parado: sobe/desce ~1px, devagar (ciclo ~5,6s).
@@ -671,8 +680,8 @@ function resize(){const s=gfxScale();cv.width=cv.clientWidth*s;cv.height=cv.clie
 addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
- socket.on('init',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();toast('Bem-vindo, '+hero.username+'!')});
- socket.on('floor',d=>{hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
+ socket.on('init',d=>{hideDeathMsg();hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();toast('Bem-vindo, '+hero.username+'!')});
+ socket.on('floor',d=>{hideDeathMsg();hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
  socket.on('hero',h=>{
    // MP gasto na skill em tempo real: se o MP caiu, mostra "-3 MP" azul no herói.
    if(hero&&h&&typeof h.mp==='number'&&typeof hero.mp==='number'&&h.mp<hero.mp&&hero.location!=='city')addFloater(hero.x,hero.y-34,'-'+(hero.mp-h.mp)+' MP','#60a5fa');
@@ -691,7 +700,7 @@ function connect(){
    addBlood(hero.x,hero.y,10); heroHitFlash=Date.now();
    const m=monsters.find(x=>x.id===d.monsterId);
    if(m){m._atkAt=Date.now();m._atkTx=hero.x;m._atkTy=hero.y}
-   if(d.dying)heroDeadStart=Date.now(); // animação de morte começa já, antes de voltar à cidade
+   if(d.dying){heroDeadStart=Date.now();showDeathMsg();autoOffAfterDeath()} // animação de morte + "Você morreu" começam já; o Automático desliga na hora para não entrar na torre sozinho depois
  });
  socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
@@ -702,7 +711,7 @@ function connect(){
  socket.on('ranking',r=>{window._ranking=r});
  socket.on('toast',toast);
  socket.on('levelUp',d=>{toast('🎉 Parabéns, '+d.name+'! ⭐ Level up!')});
- socket.on('died',()=>{toast('Você morreu e voltou para a cidade. Andar salvo para voltar.')});
+ socket.on('died',()=>{hideDeathMsg();autoOffAfterDeath();toast('Você morreu e voltou para a cidade. Andar salvo para voltar. Automático desligado.')});
  socket.on('monsterMove',d=>{const m=monsters.find(x=>x.id===d.id);if(m){const dx=d.x-m.x,dy=d.y-m.y;if(dx||dy){m._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');m._moving=true;m._lastMove=Date.now()}m.x=d.x;m.y=d.y}});
  socket.on('connect_error',(e)=>{if(e&&e.message==='no-hero'){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');toast('Essa conta ainda não tem personagem. Escolha o seu.')}else toast('Precisa entrar de novo.')});
  socket.on('needCharacter',()=>{try{socket.disconnect()}catch(err){}socket=null;const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');toast('Essa conta ainda não tem personagem. Escolha o seu.')});
@@ -796,6 +805,17 @@ function openTab(tab){
 function buy(kind,name){socket.emit('buyUpgrade',{kind,name})}
 function goCity(){closeMenu();socket.emit('goCity');auto=false;resetAutoPath();updateAutoBtn()}
 function toggleAuto(){auto=!auto;if(auto){autoManualOff=false;localStorage.setItem('torre_auto','1')}else{autoManualOff=true;localStorage.setItem('torre_auto','0');resetAutoPath()}updateAutoBtn();toast(auto?'Automático ligado':'Automático desligado')}
+// MENSAGEM DE MORTE: "💀 Você morreu" grande no meio do mapa, do golpe
+// fatal até voltar para a cidade (3 s). Some ao voltar (evento 'floor'
+// da cidade ou 'died'); esconder é seguro em qualquer lugar.
+function showDeathMsg(){const d=document.getElementById('deathMsg');if(d)d.style.display='flex'}
+function hideDeathMsg(){const d=document.getElementById('deathMsg');if(d)d.style.display='none'}
+// AUTOMÁTICO DESLIGADO AO MORRER: morrer → cidade com Automático LIGADO
+// faria ele andar sozinho até o portal, entrar na torre, morrer de novo
+// e voltar — loop sem fim. Ao morrer, o Automático desliga de verdade
+// (botão, sessão E preferência salva): na cidade ele fica parado, e só
+// volta a caçar se o jogador ligar o botão de novo.
+function autoOffAfterDeath(){auto=false;autoManualOff=true;localStorage.setItem('torre_auto','0');resetAutoPath();updateAutoBtn()}
 // ===== Menu rápido — painel PEQUENO no topo à direita, igual ao print da versão antiga =====
 // Fechado, só aparece o botão ☰ Menu. Aberto, mostra só o painelzinho compacto:
 // "Voltar à Cidade" em cima e a grade de ícones pequenos com nomezinho embaixo.
@@ -1353,6 +1373,10 @@ function loop(){
      }
    }
  }
+ // MORTO: não anda — nem tecla, nem toque, nem Automático. O corpo fica
+ // parado no chão durante os 3 s da animação de morte, até voltar à cidade.
+ // (O servidor já bloqueia ataque de herói morto; aqui trava o movimento.)
+ if(hero.hp<=0||heroDeadStart){dx=0;dy=0;target=null}
  if(dx||dy){heroMoving=true;heroDir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}else heroMoving=false;
  if(hero.hp<=0){if(!heroDeadStart)heroDeadStart=Date.now()}else heroDeadStart=0;
  if(dx||dy){
@@ -1375,7 +1399,7 @@ function loop(){
  updateInteract();
  // Andar na escada "Subir" (modo manual): com o andar limpo, subir de andar
  // é só encostar na escada. O servidor bloqueia se ainda houver monstros.
- if(!auto&&hero.location!=='city'){
+ if(!auto&&hero.hp>0&&!heroDeadStart&&hero.location!=='city'){
    const st=stairsPos();
    if(st){
      const sd=Math.hypot(st.x-hero.x,st.y-hero.y);
@@ -1390,10 +1414,10 @@ function loop(){
  // tiro automático (1 ascensão) e ataque automático perto — só com linha
  // de visão: sem parede entre o herói e o monstro.
  const near=monsters.find(m=>m.hp>0&&Math.hypot(m.x-hero.x,m.y-hero.y)<110&&hasLOS(hero.x,hero.y,m.x,m.y));
- if(near&&!auto){heroDir=Math.abs(near.x-hero.x)>Math.abs(near.y-hero.y)?(near.x>hero.x?'right':'left'):(near.y>hero.y?'down':'up');doAttack(near.id)}
+ if(near&&!auto&&hero.hp>0&&!heroDeadStart){heroDir=Math.abs(near.x-hero.x)>Math.abs(near.y-hero.y)?(near.x>hero.x?'right':'left'):(near.y>hero.y?'down':'up');doAttack(near.id)}
  // Baú no modo manual: encostar no baú abre ele (antes só o Automático
  // abria baú — o jogador manual nunca ganhava o loot). Só baú fechado.
- if(!auto&&chests.filter(c=>!c.opened).length){
+ if(!auto&&hero.hp>0&&!heroDeadStart&&chests.filter(c=>!c.opened).length){
    const c=chests.filter(c=>!c.opened).slice().sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
    if(Math.hypot(c.x-hero.x,c.y-hero.y)<44)tryOpenChest(c.id);
  }
@@ -1444,6 +1468,19 @@ function weaponGlowColor(){
 // maior que antes, para ninguém ficar maior que o outro. Só o Boss é
 // maior que todos (BOSS_SCALE). O zoom fixo 0.72x não muda.
 const CHAR_SCALE=1.15, BOSS_SCALE=1.85, HERO_SCALE=0.88; // herói SÓ ele ainda menor (1,05x → 0,88x); monstros, NPCs e Boss não mudam
+// ===== Nome fixo acima da cabeça =====
+// O nome NÃO pode ficar em cima da cabeça: o topo do sprite (célula
+// inteira, 13*scale - altura da célula) é o ponto mais alto que o herói
+// alcança em qualquer frame — Arqueiro: 13-72=-59*scale; Guerreiro:
+// 13-56=-43*scale; classes em canvas: chapéu até -34*scale. A linha de
+// base do nome fica 14px acima desse topo (a fonte de 12px ocupa ~9px
+// acima da linha de base + respiração de ~1px), então nem andando, nem
+// respirando, nem no frame mais alto a cabeça toca no nome. O nome é
+// desenhado SEMPRE nessa altura fixa, não segue o balanço do herói.
+function heroLabelOffsetY(className,scale){
+  const top=className==='Arqueiro'?-59*scale:className==='Guerreiro'?-43*scale:-34*scale;
+  return top-14;
+}
 // ===== Herói de costas e de perfil (classes desenhadas em canvas) =====
 // Cima = de costas (nuca/capuz, sem rosto, arma nas costas).
 // Esquerda/direita = de perfil, desenhado olhando para a direita e
@@ -1643,7 +1680,9 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   // esquerda/direita = de perfil (espelhado). O Guerreiro já virava certo
   // pela folha de sprites (linhas 0/1/3/4). O balanço é o passo andando.
   const _dir=(state&&state.dir)||'down';
-  if(state&&state.moving)ctx.translate(0,Math.sin(Date.now()/130)*1.2);
+  // SEM PULO AO ANDAR: antes, andando, o herói desenhado em canvas subia
+  // e descia 1,2px a cada ~130ms (Math.sin) — parecia um pulo, e não tem
+  // pulo no jogo. Andando, o corpo fica no chão; só as pernas/pose mudam.
   if(_dir==='up'||_dir==='left'||_dir==='right'){
     if(_dir==='left')ctx.scale(-1,1); // perfil desenhado para a direita
     drawHeroBackOrSide(className,C,_dir);
@@ -1718,7 +1757,9 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   else{ctx.strokeStyle='#92400e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(14,12);ctx.lineTo(14,-6);ctx.stroke();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(14,-8,5,0,7);ctx.fill();ctx.fillStyle='#78350f';for(const [sx,sy] of [[-4,-2],[4,-2],[0,-6],[-3,-9],[3,-9]]){ctx.beginPath();ctx.moveTo(14+sx*1.4,-8+sy*1.4);ctx.lineTo(14+sx*2,-8+sy*2);ctx.lineTo(14+sx*0.8,-8+sy*0.6);ctx.closePath();ctx.fill()}ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(14,-8,2,0,7);ctx.fill();ctx.fillStyle='#fef3c7';rr(11,4,8,10,2);ctx.fill()}
   ctx.restore();
   // detalhe extra por classe: armadura e arma com mais cara de cada classe
-  ctx.save();ctx.translate(0,Math.sin(Date.now()/300)*0.6);
+  // (sem balanço vertical: o translate de antes subia/descia essa camada
+  // 0,6px sem parar, somando ao pulo do andar)
+  ctx.save();
   if(className==='Guerreiro'){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(17.5,-4,2.2,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(16,-13);ctx.lineTo(20,-15);ctx.stroke();ctx.fillStyle='#7f1d1d';ctx.fillRect(-9,-10,18,2);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(13,8,1.6,0,7);ctx.arc(17,8,1.6,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.moveTo(18,-15);ctx.lineTo(21,-10);ctx.stroke()}
   else if(className==='Arqueiro'){
     // aljava nas costas com 3 flechas + corda do arco com brilho
@@ -2456,9 +2497,9 @@ function draw(){
  // --- pet ---
  addL(hero.y+25,()=>drawPetSprite(hero.x-26,hero.y+18));
  // --- outros jogadores ---
- for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,CHAR_SCALE,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-48)})}
+ for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,CHAR_SCALE,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y+heroLabelOffsetY(p.className,CHAR_SCALE))})}
  // --- herói --- só ele ainda menor (HERO_SCALE 0,88x); monstros, NPCs e Boss continuam no padrão.
- const heroScale=HERO_SCALE, heroLabelY=hero.y-46;
+ const heroScale=HERO_SCALE, heroLabelY=hero.y+heroLabelOffsetY(hero.className,heroScale); // nome fixo acima da cabeça: Arqueiro y-66, Guerreiro y-52, canvas y-44 — a cabeça nunca toca no nome
  addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});
  // Flash vermelho quando o monstro acerta o herói (300 ms).
  if(Date.now()-heroHitFlash<350){ctx.save();ctx.globalAlpha=0.45*(1-(Date.now()-heroHitFlash)/350);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(hero.x,hero.y,26,0,7);ctx.fill();ctx.restore()}ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});

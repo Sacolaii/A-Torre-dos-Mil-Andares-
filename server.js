@@ -896,8 +896,11 @@ setInterval(() => {
         // O dano já era real (ex.: ~40 por golpe no andar 1); era a regen
         // que cancelava o golpe mortal.
         // MORTE EM TEMPO REAL: o golpe fatal NÃO volta para a cidade na hora.
-        // Primeiro o cliente vê o golpe (HP 0, sangue, animação de morte) e
-        // SÓ DEPOIS de 1,4 s o herói volta para a cidade com HP/MP cheios.
+        // Primeiro o cliente vê o golpe (HP 0, sangue, animação de morte e a
+        // mensagem "Você morreu") e SÓ DEPOIS de 3 s o herói volta para a
+        // cidade com HP/MP cheios. O cliente desliga o Automático ao morrer
+        // (ver client.js), para não voltar à cidade e entrar na torre de
+        // novo sozinho, morrendo em loop.
         // Antes ele morria "com HP cheio" porque a volta era instantânea e
         // a animação de morte nunca chegava a aparecer. O andar salvo
         // (returnFloor) e o mapa clareado (hero.cleared) NÃO mudam — ao
@@ -923,7 +926,7 @@ setInterval(() => {
             io.to(sid).emit('died', { username: target.username });
             io.to(sid).emit('floor', { hero, room: publicRoom('city') });
             io.to(oldRoom).emit('playerLeave', { username: target.username });
-          }, 1400);
+          }, 3000);
           continue;
         }
         // Regeneração automática de HP/MP quando cai (só se continua vivo).
