@@ -271,6 +271,11 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 const online = new Map(); // socketId -> {username, hero, room, x, y, pvp}
 const rooms = new Map(); // room -> {monsters: [], chests: []}
+// VELOCIDADE NORMAL dos monstros: 8 px por tick (1 tick = 1 s), igual para
+// TODOS os monstros e para o Boss, na torre e na Torre Ancestral. Sem bônus
+// por nível, por tipo de andar ou por ser Boss — a velocidade é sempre a
+// mesma, normal. (v36 tinha subido para 11 px/tick; v37 voltou para 8.)
+const MONSTER_SPEED = 8;
 // Cache dos labirintos por sala (a geração é determinística por andar).
 const mazeCache = new Map();
 function roomMaze(roomName) {
@@ -816,9 +821,9 @@ setInterval(() => {
         // E avisam o cliente que andaram (monsterMove) — senão o monstro
         // ficava parado na tela até chegar perto do herói, e a direção dele
         // (para onde ele olha) nunca mudava.
-        // Monstros andam 8 px por tick (velocidade de antes, v34/v35).
+        // Monstros andam na velocidade normal: MONSTER_SPEED px por tick.
         const ox = m.x, oy = m.y;
-        const nx = m.x + Math.sign(target.x - m.x) * 8, ny = m.y + Math.sign(target.y - m.y) * 8;
+        const nx = m.x + Math.sign(target.x - m.x) * MONSTER_SPEED, ny = m.y + Math.sign(target.y - m.y) * MONSTER_SPEED;
         if (!mz || !G.mazeHitsWall(mz, nx, m.y, 10)) m.x = nx;
         if (!mz || !G.mazeHitsWall(mz, m.x, ny, 10)) m.y = ny;
         if (m.x !== ox || m.y !== oy) io.to(roomName).emit('monsterMove', { id: m.id, x: m.x, y: m.y });
