@@ -284,6 +284,10 @@ const rooms = new Map(); // room -> {monsters: [], chests: []}
 // por nível, por tipo de andar ou por ser Boss — a velocidade é sempre a
 // mesma, normal. (v36 tinha subido para 11 px/tick; v37 voltou para 8.)
 const MONSTER_SPEED = 8;
+// Dano dos monstros -35% (v47): o Magno pediu para abaixar o dano, estava
+// muito forte. Só o ATK cai (×0.65); HP, XP, ouro e velocidade (8 px/tick)
+// NÃO mudam, e a escala com o andar/nível (towerMult) continua igual.
+const MONSTER_DMG_MULT = 0.65;
 // Cache dos labirintos por sala (a geração é determinística por andar).
 const mazeCache = new Map();
 function roomMaze(roomName) {
@@ -310,17 +314,19 @@ function roomMonsters(room) {
   // só o XP, não HP nem dano — os monstros já estão fortes o bastante.
   // O multiplicador da torre (towerMult: até 5,5x no Nv 20) NÃO mudou,
   // nem o XP (3x) nem o ouro — só a força base voltou aos valores antigos.
+  // v47: o dano dos monstros caiu 35% (MONSTER_DMG_MULT = 0.65) — estava
+  // muito forte. HP, XP, ouro e velocidade não mudam.
   for (let i = 0; i < n; i++) {
     const lvl = ancestral ? 206 + floor * 7 + i : G.monsterLevel(floor, i);
     const mult = ancestral ? 6 + floor * 0.2 : G.towerMult(lvl);
     const tp = tilePos(tiles[Math.floor(Math.random() * tiles.length)]);
-    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.30), gold: Math.floor(8 + lvl * 4) });
+    monsters.push({ id: room + '-m' + i, name: G.MONSTER_TYPES[i % G.MONSTER_TYPES.length], type, level: lvl, x: tp.x, y: tp.y, hp: Math.floor((90 + lvl * 55) * mult), maxHp: Math.floor((90 + lvl * 55) * mult), atk: Math.floor((10 + lvl * 7) * mult * MONSTER_DMG_MULT), def: Math.floor(4 + lvl * 3), xp: Math.floor(12 * lvl * 0.30), gold: Math.floor(8 + lvl * 4) });
   }
   if (floor % 5 === 0 && room !== 'city') {
     const lvl = ancestral ? 220 + floor * 7 : floor + 6;
     const mult = ancestral ? 8 : G.towerMult(lvl);
     const bp = tilePos(G.mazeBossTile(floor, ancestral));
-    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult), def: 20, xp: Math.floor(200 * lvl * 0.30), gold: Math.floor(200 + lvl * 10) });
+    monsters.push({ id: room + '-boss', name: 'Chefe da Torre', type: 'chefe', level: lvl, boss: true, x: bp.x, y: bp.y, hp: Math.floor(600 * mult), maxHp: Math.floor(600 * mult), atk: Math.floor(30 * mult * MONSTER_DMG_MULT), def: 20, xp: Math.floor(200 * lvl * 0.30), gold: Math.floor(200 + lvl * 10) });
   }
   const chests = [];
   const cc = room === 'city' ? 0 : G.chestCount(floor, ancestral);
