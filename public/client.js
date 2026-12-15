@@ -1330,6 +1330,11 @@ function weaponGlowColor(){
   const w=hero&&hero.equipment&&hero.equipment.Arma;
   return w&&RAR[w.rarity]?RAR[w.rarity]:null;
 }
+// ===== Tamanho padrão dos personagens =====
+// Herói, monstros e NPCs têm TODOS o mesmo tamanho padrão (CHAR_SCALE),
+// maior que antes, para ninguém ficar maior que o outro. Só o Boss é
+// maior que todos (BOSS_SCALE). O zoom fixo 0.72x não muda.
+const CHAR_SCALE=1.15, BOSS_SCALE=1.85;
 // ===== Herói de costas e de perfil (classes desenhadas em canvas) =====
 // Cima = de costas (nuca/capuz, sem rosto, arma nas costas).
 // Esquerda/direita = de perfil, desenhado olhando para a direita e
@@ -1647,9 +1652,10 @@ function drawMonsterSprite(m){
   ctx.save();ctx.translate(m.x,m.y+Math.sin(Date.now()/350+m.x*0.7)*1.5);
   if(m._dir==='left')ctx.scale(-1,1);
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(0,m.boss?18:12, m.boss?20:12,4,0,0,7);ctx.fill();
-  const R=m.boss?1.85:1;
-  const lvlScale=1+Math.min(0.35,(m.level||1)/200); // monstro de andar alto fica um pouco maior
-  ctx.scale(R*lvlScale,R*lvlScale);
+  // Tamanho padrão: monstro normal = CHAR_SCALE (não cresce mais com o nível),
+  // Boss = BOSS_SCALE, maior que todos.
+  const R=m.boss?BOSS_SCALE:CHAR_SCALE;
+  ctx.scale(R,R);
   // Vista de cima (top-down): anel no chão + luz vindo de cima na cabeça/costas.
   ctx.save();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,12,14,4.5,0,0,7);ctx.stroke();ctx.restore();
   ctx.save();ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(0,-13,7,3,0,0,7);ctx.fill();ctx.restore();
@@ -1832,12 +1838,12 @@ function drawMonsterSprite(m){
   const bw=m.boss?56:40;
   const label='Nv '+m.level+' ✕ · '+m.name;
   ctx.font=(m.boss?'bold 12px':'bold 11px')+' sans-serif';ctx.textAlign='center';
-  const lw=ctx.measureText(label).width+16, ly=m.y-(m.boss?38:30);
+  const lw=ctx.measureText(label).width+16, ly=m.y-(m.boss?52:36);
   ctx.fillStyle='rgba(6,20,12,.92)';rr(m.x-lw/2,ly-13,lw,18,9);ctx.fill();
   ctx.strokeStyle='#22c55e';ctx.lineWidth=1.5;rr(m.x-lw/2,ly-13,lw,18,9);ctx.stroke();
   ctx.fillStyle='#fff';ctx.fillText(label,m.x,ly);
-  ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(m.x-bw/2,m.y-(m.boss?27:19),bw,5);
-  ctx.fillStyle=m.boss?'#dc2626':'#ef4444';ctx.fillRect(m.x-bw/2,m.y-(m.boss?27:19),bw*Math.max(0,m.hp/m.maxHp),5);
+  ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(m.x-bw/2,m.y-(m.boss?38:22),bw,5);
+  ctx.fillStyle=m.boss?'#dc2626':'#ef4444';ctx.fillRect(m.x-bw/2,m.y-(m.boss?38:22),bw*Math.max(0,m.hp/m.maxHp),5);
 }
 
 function drawChestSprite(c){
@@ -1857,6 +1863,7 @@ function drawChestSprite(c){
 function drawNPC(n){
   // Cada NPC com cara própria (antes todos eram o mesmo manto genérico).
   ctx.save();ctx.translate(n.x,n.y+Math.sin(Date.now()/500+n.x)*1);
+  ctx.scale(CHAR_SCALE,CHAR_SCALE); // NPC no tamanho padrão, igual ao herói e aos monstros
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,14,12,4,0,0,7);ctx.fill();
   const isSer=n.name.startsWith('Seraphina'), isMes=n.name.startsWith('Mestre'),
         isMar=n.name==='Marta', isBor=n.name==='Borin';
@@ -1936,6 +1943,7 @@ const CITIZENS=[
 ];
 function drawCitizen(c){
   ctx.save();ctx.translate(c.x,c.y+Math.sin(Date.now()/450+c.x)*1);
+  ctx.scale(CHAR_SCALE,CHAR_SCALE); // cidadão no tamanho padrão, igual a todos
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,12,9,3,0,0,7);ctx.fill();
   if(c.kind==='guarda'){
     ctx.fillStyle='#374151';rr(-9,-8,18,20,4);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.arc(0,-14,7,Math.PI,0);ctx.fill();ctx.fillStyle='#ef4444';ctx.fillRect(-1,-22,2,5);
@@ -1952,7 +1960,7 @@ function drawCitizen(c){
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
     ctx.fillStyle='#b45309';ctx.fillRect(9,2,8,6);ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(11,-1,2,0,7);ctx.fill();ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(14,-1,2,0,7);ctx.fill();
   } else if(c.kind==='crianca'){
-    ctx.save();ctx.scale(0.7,0.7);ctx.fillStyle='#f59e0b';rr(-8,-8,16,18,5);ctx.fill();ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
+    ctx.save();ctx.fillStyle='#f59e0b';rr(-8,-8,16,18,5);ctx.fill();ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-15,6,Math.PI,0);ctx.fill();
     // Lia (criança): maria-chiquinhas + laço rosa
     ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(-7,-13,3,0,7);ctx.arc(7,-13,3,0,7);ctx.fill();
     ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(0,-20,2,0,7);ctx.fill();ctx.restore();
@@ -2234,9 +2242,9 @@ function draw(){
  // --- pet ---
  addL(hero.y+25,()=>drawPetSprite(hero.x-26,hero.y+18));
  // --- outros jogadores ---
- for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)})}
- // --- herói --- tamanho FIXO igual em todos os lugares (0.80x), como na torre.
- const heroScale=0.80, heroLabelY=hero.y-40;
+ for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,CHAR_SCALE,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-48)})}
+ // --- herói --- tamanho padrão CHAR_SCALE, igual a monstros, NPCs e outros jogadores.
+ const heroScale=CHAR_SCALE, heroLabelY=hero.y-48;
  addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
  // Desenha tudo na ordem da profundidade: quem está mais ao sul por cima.
  layers.sort((a,b)=>a.y-b.y);
