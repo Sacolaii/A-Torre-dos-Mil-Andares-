@@ -288,6 +288,18 @@ function isAdmin(){const acc=(hero&&hero.account)||tokenUser()||'';return String
 const guerreiroImg=new Image(); let guerreiroReady=false;
 if(window.GUERREIRO_SPRITE){guerreiroImg.onload=()=>{guerreiroReady=true};guerreiroImg.onerror=()=>{guerreiroReady=false};guerreiroImg.src=window.GUERREIRO_SPRITE}
 const G_ATLAS=window.GUERREIRO_ATLAS||{cols:7,rows:13,cellW:68,cellH:56,walk:{up:0,down:1,right:3,left:4},idleRight:2,attack:{up:5,down:6,right:7,left:8},death:{up:9,down:10,right:11,left:12}};
+// ===== Sprite do Arqueiro do Magno (folha enviada por ele, 11x8, grade medida) =====
+// public/sprites.js define window.ARQUEIRO_SPRITE (data URL PNG com fundo preto
+// removido por flood-fill, igual ao Guerreiro) e window.ARQUEIRO_ATLAS.
+// Andar: cima=linha 0, baixo=1, direita=2, esquerda=3 (11 frames cada).
+// Ataque: cima=4, baixo=5, direita=6, esquerda=7 (cima/baixo usam os 7
+// primeiros frames; as colunas 7-10 dessas linhas sao a morte da folha).
+// Morte: linha 8, frames 0-3 (baixo/direita) e 4-7 (cima/esquerda).
+// IDLE: parado, o heroi balanca as pernas — frames 0,1,2,1 do andar, devagar.
+// Se a imagem falhar, o heroi volta para o desenho em canvas de antes.
+const arqueiroImg=new Image(); let arqueiroReady=false;
+if(window.ARQUEIRO_SPRITE){arqueiroImg.onload=()=>{arqueiroReady=true};arqueiroImg.onerror=()=>{arqueiroReady=false};arqueiroImg.src=window.ARQUEIRO_SPRITE}
+const A_ATLAS=window.ARQUEIRO_ATLAS||{cols:11,rows:9,cellW:68,cellH:72,walk:{up:0,down:1,right:2,left:3},attack:{up:4,down:5,right:6,left:7},death:{up:8,down:8,right:8,left:8},deathFrames:{up:[4,5,6,7],down:[0,1,2,3],right:[0,1,2,3],left:[4,5,6,7]}};
 let heroDir='down', heroMoving=false, heroAtkStart=0, heroDeadStart=0;
 function doAttack(monsterId){heroAtkStart=Date.now();socket.emit('attack',{monsterId})}
 // Abrir baú com trava anti-spam (o servidor também só abre 1 vez por baú).
@@ -402,6 +414,27 @@ function drawGuerreiroSprite(x,y,scale,glow,st){
   const aura=(hero&&glow!==false)?fullSetAura():null;
   if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
   ctx.drawImage(guerreiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
+  ctx.restore();
+  return true;
+}
+function drawArqueiroSprite(x,y,scale,glow,st){
+  if(!arqueiroReady)return false;
+  const A=A_ATLAS, now=Date.now();
+  let row, frame;
+  // Usar ?? (nao ||) — walk.up e 0 e 0||x cairia para a linha de baixo.
+  if(st.deadStart){row=A.death[st.dir]??A.death.down;const df=(A.deathFrames&&A.deathFrames[st.dir])||[0,1,2,3];frame=df[Math.min(3,Math.floor((now-st.deadStart)/180))];}
+  else if(st.atkStart&&now<st.atkStart+490){row=(A.attack[st.dir]??A.attack.down);frame=Math.min(6,Math.floor((now-st.atkStart)/70));}
+  else if(st.moving){row=(A.walk[st.dir]??A.walk.down);frame=Math.floor(now/110)%11;}
+  else{row=(A.walk[st.dir]??A.walk.down);frame=[0,1,2,1][Math.floor(now/350)%4];} // IDLE: pernas balancando, nao parado congelado
+  const cw=A.cellW, ch=A.cellH, dw=68*scale, dh=72*scale;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(x,y+13*scale,13*scale,4.5*scale,0,0,7);ctx.fill();
+  // Asas nas costas do Arqueiro (atras do sprite da folha).
+  if(st.wing){const _w=WINGS.find(v=>v.key===st.wing);if(_w){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);drawWingShapes(_w,st.dir||'down');ctx.restore()}}
+  const aura=(hero&&glow!==false)?fullSetAura():null;
+  if(aura){ctx.save();ctx.strokeStyle=RAR[aura];ctx.globalAlpha=.85;ctx.lineWidth=2.5;ctx.shadowColor=RAR[aura];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(x,y+13*scale,18*scale,6*scale,0,0,7);ctx.stroke();ctx.restore()}
+  ctx.drawImage(arqueiroImg, frame*cw, row*ch, cw, ch, x-dw/2, y+13*scale-dh, dw, dh);
   ctx.restore();
   return true;
 }
@@ -550,6 +583,12 @@ function drawCharPreview(){
    // frame parado da folha do Magno (linha 2 = direita parado, coluna 0)
    c2.imageSmoothingEnabled=false;
    c2.drawImage(guerreiroImg,0,2*G_ATLAS.cellH,G_ATLAS.cellW,G_ATLAS.cellH,cx-85,cy-150,170,140);
+   return;
+ }
+ if(selClass==='Arqueiro'&&arqueiroReady){
+   // frame parado da folha do Magno (linha 1 = frente, coluna 0)
+   c2.imageSmoothingEnabled=false;
+   c2.drawImage(arqueiroImg,0,1*A_ATLAS.cellH,A_ATLAS.cellW,A_ATLAS.cellH,cx-75,cy-155,150,158);
    return;
  }
  // outras classes: figura em canvas ampliada, mesma cara do jogo
@@ -1555,6 +1594,10 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   if(className==='Guerreiro'&&guerreiroReady){
     const st=state||{dir:'down',moving:false,atkStart:0,deadStart:0};
     if(drawGuerreiroSprite(x,y,scale||1,glow,st))return;
+  }
+  if(className==='Arqueiro'&&arqueiroReady){
+    const st=state||{dir:'down',moving:false,atkStart:0,deadStart:0};
+    if(drawArqueiroSprite(x,y,scale||1,glow,st))return;
   }
   const s=scale||1, C=CLASSES[className]||CLASSES.Guerreiro;
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);
