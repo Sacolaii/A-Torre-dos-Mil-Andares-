@@ -113,7 +113,7 @@ function wingSVG(w){
   // SVGs da mesma página, e só o primeiro valia).
   const gid='wg-'+(w.key||'asa');
   const open=`<svg viewBox="0 0 120 84" width="84" height="59" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="${gid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${c}" stop-opacity=".65"/><stop offset="55%" stop-color="${c}" stop-opacity=".22"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient><linearGradient id="${gid}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".9"/><stop offset="100%" stop-color="${c2}" stop-opacity=".9"/></linearGradient></defs><ellipse cx="60" cy="44" rx="54" ry="38" fill="url(#${gid})"/><ellipse cx="60" cy="44" rx="52" ry="36" fill="#fff" opacity=".12"/>`;
-  const orb=`<circle cx="60" cy="46" r="9" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="4" fill="#fff"/><circle cx="58" cy="44" r="1.4" fill="#fff"/><path class="wing-spark" d="M24 14 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z" fill="#fff"/><path class="wing-spark" d="M96 10 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 Z" fill="#fff"/><circle class="wing-spark" cx="90" cy="66" r="1.8" fill="#fff"/><circle class="wing-spark" cx="30" cy="68" r="1.4" fill="#fff"/>`;
+  const orb=`<circle cx="60" cy="46" r="9" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="46" r="4" fill="#fff"/><circle cx="58" cy="44" r="1.4" fill="#fff"/><path class="wing-spark" d="M24 14 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 Z" fill="#fff"/><path class="wing-spark" d="M96 10 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 Z" fill="#fff"/><circle class="wing-spark" cx="90" cy="66" r="1.8" fill="#fff"/><circle class="wing-spark" cx="30" cy="68" r="1.4" fill="#fff"/><path class="wing-spark" d="M58 4 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#fff"/><circle class="wing-spark" cx="14" cy="46" r="1.5" fill="#fff"/><circle class="wing-spark" cx="106" cy="44" r="1.5" fill="#fff"/><ellipse cx="60" cy="44" rx="56" ry="40" fill="none" stroke="${c}" stroke-width="1" opacity=".45"/>`;
   let one='';
   switch(w.shape||'feather'){
     case 'butterfly': // borboleta azul clara: 2 lóbulos + veias + manchas
@@ -1414,6 +1414,10 @@ function drawHeroBackOrSide(className,C,dir){
     else if(className==='Guardião'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-2,7,0,7);ctx.fill();ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(0,-2,3,0,7);ctx.fill()}
     else{ctx.strokeStyle='#e5e7eb';ctx.beginPath();ctx.moveTo(-11,8);ctx.lineTo(9,-18);ctx.stroke();ctx.fillStyle='#facc15';ctx.fillRect(-13,6,5,3)}
     ctx.restore();
+    // emblema da classe nas costas da capa (medalhão dourado com a cor da classe)
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,2,4.5,0,7);ctx.fill();
+    ctx.fillStyle=C.c;ctx.beginPath();ctx.arc(0,2,2.6,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,2,1,0,7);ctx.fill();
     return;
   }
   // ---- de perfil (olhando para a direita; espelhado para a esquerda) ----
@@ -1524,6 +1528,8 @@ function drawWingShapes(w,dir){
     ctx.globalAlpha=.35;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-sgn*6,-10,5,2,sgn*0.4,0,7);ctx.fill();
     ctx.restore();
   }
+  // Halo suave na cor da asa atrás das asas, para a asa aparecer nas costas do herói
+  ctx.save();ctx.globalAlpha=.18;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(0,-8,26,13,0,0,7);ctx.fill();ctx.restore();
   ctx.save();ctx.scale(spread,1);
   oneSide(-1);oneSide(1);
   ctx.restore();
@@ -1538,6 +1544,11 @@ function drawWingShapes(w,dir){
     ctx.globalAlpha=a*0.7;ctx.fillStyle=color;
     ctx.beginPath();ctx.arc(sx*spread,sy,3,0,7);ctx.fill();
   }
+  ctx.restore();
+  // Extra por modelo nas costas do herói: brasas da Fênix, arco elétrico do Trovão, auréola da Divina/Celestial
+  if(shape==='flame'){for(let i=0;i<3;i++){const _e=((Date.now()/350+i*0.33)%1);ctx.save();ctx.globalAlpha=1-_e;ctx.fillStyle='#fb923c';ctx.beginPath();ctx.arc((i-1)*8,-6-_e*16,1.6,0,7);ctx.fill();ctx.restore()}}
+  if(shape==='storm'){ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-20,-14);ctx.lineTo(-12,-18+Math.sin(Date.now()/200)*2);ctx.lineTo(-4,-14);ctx.lineTo(4,-18+Math.cos(Date.now()/200)*2);ctx.lineTo(12,-14);ctx.lineTo(20,-16);ctx.stroke();ctx.restore()}
+  if(shape==='angel'||shape==='celestial'){ctx.save();ctx.strokeStyle='#facc15';ctx.globalAlpha=.9;ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(0,-28,9,2.5,0,0,7);ctx.stroke();ctx.restore()}
   ctx.restore();ctx.restore();
 }
 function drawHeroSprite(x,y,className,scale,glow,state){
@@ -1675,6 +1686,9 @@ function drawHeroSprite(x,y,className,scale,glow,state){
   rr(-9,-10,18,20,6);ctx.stroke();ctx.restore();
   ctx.save();ctx.shadowColor=C.c;ctx.shadowBlur=8+Math.sin(Date.now()/300)*4;
   ctx.fillStyle=C.c;ctx.beginPath();ctx.arc(-10,-8,2,0,7);ctx.arc(10,-8,2,0,7);ctx.fill();ctx.restore();
+  // Círculo de runa da classe no chão (pulsando na cor da classe) + arco do golpe ao atacar
+  ctx.save();ctx.strokeStyle=C.c;ctx.globalAlpha=.6+0.3*Math.sin(Date.now()/300);ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,13,16,5,0,0,7);ctx.stroke();ctx.restore();
+  if(state&&state.atkStart&&Date.now()-state.atkStart<250){const _ap=(Date.now()-state.atkStart)/250;ctx.save();ctx.strokeStyle='rgba(255,255,255,'+(1-_ap)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(10,-4,16+_ap*8,-1.2+_ap*1.2,0.4+_ap*1.2);ctx.stroke();ctx.restore()}
   ctx.restore();
   ctx.restore();
 }
@@ -1715,6 +1729,10 @@ function drawMonsterSprite(m){
   ctx.fillStyle=m.boss?'rgba(249,115,22,.35)':'rgba(220,38,38,.28)';
   ctx.beginPath();ctx.ellipse(0,0,17,15,0,0,7);ctx.fill();ctx.restore();
   if(m.hp/m.maxHp<0.3){ctx.save();ctx.strokeStyle='rgba(239,68,68,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,20,0,7);ctx.stroke();ctx.restore()}
+  // Anel colorido por tipo no chão (cada monstro com a sua cor) + pulso de ameaça que expande
+  const _ringCol={Goblin:'#22c55e',Slime:'#4ade80',Esqueleto:'#22d3ee',Aranha:'#a855f7',Golem:'#f97316','Mago Sombrio':'#c084fc','Chefe da Torre':'#f97316'}[m.name]||(m.type==='mago'?'#c084fc':m.type==='arqueiro'?'#22c55e':'#22c55e');
+  ctx.save();ctx.strokeStyle=_ringCol;ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,12,15,5,0,0,7);ctx.stroke();ctx.restore();
+  const _pulse=(Date.now()/600+m.x)%1;ctx.save();ctx.strokeStyle=_ringCol;ctx.globalAlpha=(1-_pulse)*.5;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,12,15+_pulse*8,5+_pulse*2.5,0,0,7);ctx.stroke();ctx.restore();
   // olhos com brilho (reutilizável): branco + pupila + ponto de luz
   function mEye(x,y,r,iris){
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
@@ -1905,6 +1923,33 @@ function drawMonsterSprite(m){
     ctx.fillStyle='#22c55e';ctx.beginPath();ctx.moveTo(-2,-20);ctx.lineTo(2,-24);ctx.lineTo(4,-19);ctx.closePath();ctx.fill();
     ctx.fillStyle='#78350f';ctx.fillRect(8,-8,4,10);
   }
+  // Detalhe extra por tipo (v46): rosto e acessório de cada monstro — só desenho.
+  if(m.boss){
+    ctx.fillStyle='#facc15';ctx.beginPath();ctx.moveTo(-16,-8);ctx.lineTo(-19,-16);ctx.lineTo(-13,-12);ctx.closePath();ctx.moveTo(16,-8);ctx.lineTo(19,-16);ctx.lineTo(13,-12);ctx.closePath();ctx.fill();
+    ctx.save();ctx.shadowColor='#f97316';ctx.shadowBlur=6+Math.sin(Date.now()/250)*4;ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(4,6);ctx.lineTo(0,10);ctx.lineTo(-4,6);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-8,-24,1,0,7);ctx.arc(8,-24,1,0,7);ctx.fill();
+  } else if(m.name==='Goblin'){
+    ctx.strokeStyle='#14532d';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-6,-7);ctx.lineTo(-1,-5);ctx.moveTo(6,-7);ctx.lineTo(1,-5);ctx.stroke();
+    ctx.strokeStyle='#facc15';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,2,2.2,0.3,2.8);ctx.stroke();
+    ctx.fillStyle='#4ade80';ctx.beginPath();ctx.arc(6,7,2,0,7);ctx.fill();ctx.fillStyle='#14532d';ctx.fillRect(5.4,5,1.2,2);
+  } else if(m.name==='Slime'){
+    ctx.strokeStyle='#14532d';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,2,3,0.2,2.9);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(9,-2,1.8,0,7);ctx.fill();
+  } else if(m.name==='Esqueleto'){
+    ctx.fillStyle='#d1d5db';ctx.fillRect(-5,2,10,3);ctx.strokeStyle='#9ca3af';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-5,3.5);ctx.lineTo(5,3.5);ctx.stroke();
+  } else if(m.name==='Aranha'){
+    const _vd=Math.sin(Date.now()/300)*1.5;ctx.fillStyle='#a3e635';ctx.beginPath();ctx.arc(-2,8+_vd,1.5,0,7);ctx.arc(3,9-_vd,1.5,0,7);ctx.fill();
+    ctx.fillStyle='#c4b5fd';ctx.beginPath();ctx.arc(0,-10,2,0,7);ctx.fill();
+  } else if(m.name==='Golem'){
+    ctx.strokeStyle='#57534e';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-4,-2);ctx.lineTo(4,-2);ctx.stroke();
+    ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=6+Math.sin(Date.now()/280)*4;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(2,-17);ctx.lineTo(-2,-17);ctx.closePath();ctx.fill();ctx.restore();
+  } else if(m.name==='Mago Sombrio'||m.type==='mago'){
+    const _fl=2+Math.sin(Date.now()/200)*1;ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(-16,-12);ctx.lineTo(-14,-12-_fl*2);ctx.lineTo(-12,-12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#e9d5ff';ctx.font='7px sans-serif';ctx.textAlign='center';ctx.fillText('✦',0,-24);
+  } else if(m.type==='arqueiro'){
+    ctx.strokeStyle='#7f1d1d';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-4,-14);ctx.lineTo(-1,-10);ctx.stroke();
+    ctx.strokeStyle='#166534';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(8,6);ctx.stroke();
+  }
   // Monstro de costas (andando para cima): cobre o rosto com a cor do corpo
   // e uns tufos nas costas — dá para ver que ele virou. Para a esquerda,
   // o desenho já foi espelhado no começo da função.
@@ -2008,8 +2053,22 @@ function drawNPC(n){
     ctx.fillStyle=n.hair;ctx.beginPath();ctx.arc(0,-18,7,Math.PI,0);ctx.fill();
   }
   ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-2.5,-16,1.1,0,7);ctx.arc(2.5,-16,1.1,0,7);ctx.fill();
+  // Plaquinha escura atrás do nome/cargo (dá para ler em qualquer chão) + bolha "!" dourada de interação
+  ctx.font='bold 11px sans-serif';
+  const _nw=Math.max(ctx.measureText(n.name).width,ctx.measureText(n.role).width)+14;
+  ctx.fillStyle='rgba(0,0,0,.55)';rr(-_nw/2,-50,_nw,26,6);ctx.fill();
+  ctx.strokeStyle='rgba(245,197,66,.6)';ctx.lineWidth=1;rr(-_nw/2,-50,_nw,26,6);ctx.stroke();
   ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(n.name,0,-38);
   ctx.fillStyle='#fbbf24';ctx.font='10px sans-serif';ctx.fillText(n.role,0,-27);
+  const _bob=Math.sin(Date.now()/400+n.x)*2;
+  ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=8;ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(20,-40+_bob,7,0,7);ctx.fill();ctx.restore();
+  ctx.fillStyle='#78350f';ctx.font='bold 10px sans-serif';ctx.fillText('!',20,-36.5+_bob);
+  // Ambiente por NPC: faíscas da Seraphina, runas do Mestre, vapor da Marta, brasas do Borin
+  const _tw=Date.now()/280;
+  if(isSer){for(const [sx,sy,ph] of [[-18,-20,0],[18,-24,1.5],[-14,6,2.6]]){ctx.save();ctx.globalAlpha=.5+.5*Math.abs(Math.sin(_tw+ph));ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,1.5,0,7);ctx.fill();ctx.restore()}}
+  if(isMes){for(const [sx,sy,ph] of [[-16,-8,0],[16,-4,2]]){ctx.save();ctx.globalAlpha=.5+.5*Math.abs(Math.sin(_tw+ph));ctx.fillStyle='#93c5fd';ctx.font='8px sans-serif';ctx.fillText('✦',sx,sy);ctx.restore()}}
+  if(isMar){ctx.save();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(13,-6+_bob*0.5);ctx.quadraticCurveTo(15,-10,13,-13);ctx.stroke();ctx.restore()}
+  if(isBor){for(const [sx,sy,ph] of [[2,6,0],[6,10,1.2],[-2,9,2.4]]){ctx.save();ctx.globalAlpha=.5+.5*Math.abs(Math.sin(_tw+ph));ctx.fillStyle='#fb923c';ctx.beginPath();ctx.arc(sx,sy-((Date.now()/500+ph)%1)*6,1.3,0,7);ctx.fill();ctx.restore()}}
   ctx.restore();
 }
 // Cidadãos da cidade (só na cidade, MMORPG top-down): cada um com cara própria.
@@ -2060,7 +2119,10 @@ function drawCitizen(c){
     ctx.fillStyle='#f2c89b';ctx.beginPath();ctx.arc(0,-13,6,0,7);ctx.fill();ctx.fillStyle='#78350f';ctx.beginPath();ctx.arc(0,-14,6,Math.PI,0);ctx.fill();ctx.fillStyle='#f9a8d4';ctx.beginPath();ctx.arc(0,-19,2,0,7);ctx.fill();
   }
   ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-2,-13,1,0,7);ctx.arc(2,-13,1,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(c.name,0,-24);
+  ctx.font='10px sans-serif';ctx.textAlign='center';
+  const _cw=ctx.measureText(c.name).width+12;
+  ctx.fillStyle='rgba(0,0,0,.5)';rr(-_cw/2,-33,_cw,14,6);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillText(c.name,0,-23);
   ctx.restore();
 }
 
