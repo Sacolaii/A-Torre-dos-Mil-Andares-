@@ -269,8 +269,9 @@ function mergeClearedFromHero(){
   }
   if(changed)localStorage.setItem('torre_cleared',JSON.stringify([...cleared]));
 }
-// Zoom da câmera: cidade bem mais perto (0.95x) para encher a tela, torre 0.72x
-// (antes era 0.56x fixo — por isso a cidade parecia um quadradinho no meio da tela).
+// Zoom da câmera: FIXO 0.72x em TODOS os lugares (cidade, torre, Ancestral).
+// A rua/laje tem o mesmo tamanho em todo lugar — do jeito que é no andar da
+// torre, é na cidade também. Não muda de um lugar para o outro.
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
 // ADM é a CONTA 'sacola', não o nome do herói: o herói do Magno se
@@ -1169,7 +1170,7 @@ const NPC_TALK={
 function showTalk(n){
   openPanel(n.name,`<p>${NPC_TALK[n.name]||('Olá, '+hero.username+'!')}</p>${n.name==='Mercador'?'<button onclick="showShop()">Ver a Loja da Marta</button>':''}`);
 }
-// Movimento: toque/arrastar + WASD, câmera afastada 0.56x
+// Movimento: toque/arrastar + WASD, zoom fixo 0.72x em todo lugar
 let target=null;
 cv.addEventListener('pointerdown',e=>{closeMenu();const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
 cv.addEventListener('pointermove',e=>{if(!target)return;const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
@@ -1963,11 +1964,26 @@ function drawMazeWallTile(tx,ty,fl){
   if(hv>.55&&hv<=.7){ctx.fillStyle='#7f1d1d';ctx.fillRect(x+14,y+24,12,16);ctx.fillStyle='#991b1b';ctx.beginPath();ctx.moveTo(x+14,y+40);ctx.lineTo(x+20,y+44);ctx.lineTo(x+26,y+40);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(x+20,y+30,3,0,7);ctx.fill()}
 }
 function drawHouse(hx,hy,roof){
+  // Casa do jeito que o Magno mandou: parede clara, telhado triangular colorido,
+  // porta marrom e duas janelas acesas — mesmo desenho, mesmo tamanho, em todo lugar.
+  // Só a textura no estilo das folhas de tiles (pedra/madeira), sem mudar o desenho.
   ctx.fillStyle='#d6c9a8';ctx.fillRect(hx,hy,90,58);
+  ctx.strokeStyle='rgba(120,100,70,.35)';ctx.lineWidth=1;
+  for(let r=1;r<4;r++){ctx.beginPath();ctx.moveTo(hx,hy+r*14.5);ctx.lineTo(hx+90,hy+r*14.5);ctx.stroke()}
+  for(let c=1;c<4;c++){ctx.beginPath();ctx.moveTo(hx+c*22.5,hy);ctx.lineTo(hx+c*22.5,hy+58);ctx.stroke()}
   ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(hx-8,hy+2);ctx.lineTo(hx+45,hy-26);ctx.lineTo(hx+98,hy+2);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(hx+8,hy-6);ctx.lineTo(hx+82,hy-6);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+20,hy-13);ctx.lineTo(hx+70,hy-13);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+33,hy-20);ctx.lineTo(hx+57,hy-20);ctx.stroke();
   ctx.fillStyle='#5b4636';ctx.fillRect(hx+36,hy+30,18,28);
+  ctx.strokeStyle='#3a2a1a';ctx.lineWidth=1.5;ctx.strokeRect(hx+36.5,hy+30.5,18,28);
+  ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(hx+45,hy+44,1.8,0,7);ctx.fill();
   ctx.fillStyle='#fbbf24';ctx.fillRect(hx+10,hy+14,14,12);ctx.fillRect(hx+66,hy+14,14,12);
   ctx.strokeStyle='rgba(0,0,0,.3)';ctx.strokeRect(hx+10.5,hy+14.5,14,12);ctx.strokeRect(hx+66.5,hy+14.5,14,12);
+  ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(hx+17,hy+14);ctx.lineTo(hx+17,hy+26);ctx.moveTo(hx+10,hy+20);ctx.lineTo(hx+24,hy+20);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(hx+73,hy+14);ctx.lineTo(hx+73,hy+26);ctx.moveTo(hx+66,hy+20);ctx.lineTo(hx+80,hy+20);ctx.stroke();
 }
 function drawStall(sx){
   ctx.fillStyle='#92400e';ctx.fillRect(sx-22,210,44,20);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.moveTo(sx-26,212);ctx.lineTo(sx,196);ctx.lineTo(sx+26,212);ctx.closePath();ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(sx-8,222,3,0,7);ctx.arc(sx+8,222,3,0,7);ctx.fill();
@@ -2000,13 +2016,15 @@ function draw(){
  const W=cv.clientWidth,H=cv.clientHeight, t=Date.now()/1000;
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  const fl=hero.location==='city'?0:(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
- // aproxima a câmera aos poucos até o zoom do lugar (suave ao trocar de mapa)
+ // Zoom FIXO 0.72x em todos os lugares (cidade, torre e Ancestral): a rua e as
+ // lajes têm o mesmo tamanho em todo lugar, como no andar da torre. Não muda
+ // de zoom ao trocar de mapa.
  // CIDADE: o mapa preenche a tela toda — sem faixa preta em cima nem embaixo.
  // O mundo da cidade tem 1200x720, mas a tela do celular em pé é muito mais alta:
  // por isso o chão de grama continua além do mundo (campo aberto) e a câmera
  // centraliza no herói, em vez de travar no canto e deixar o resto preto.
- const targetZoom=hero.location==='city'?1.15:0.72;
- cam.zoom+=(targetZoom-cam.zoom)*0.08;
+ const ZOOM=0.72;
+ cam.zoom=ZOOM;
  const VW=W/cam.zoom, VH=H/cam.zoom;
  if(hero.location==='city'){
    let nx=hero.x-VW/2, ny=hero.y-VH/2;
@@ -2174,8 +2192,8 @@ function draw(){
  addL(hero.y+25,()=>drawPetSprite(hero.x-26,hero.y+18));
  // --- outros jogadores ---
  for(const p of Object.values(players)){addL(p.y+13,()=>{drawHeroSprite(p.x,p.y,p.className,0.85,false,{dir:p._dir||'down',moving:p._moving&&Date.now()-(p._lastMove||0)<400,atkStart:0,deadStart:0,wing:p.wing});ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText((p.displayName||p.username)+' Nv '+p.level,p.x,p.y-40)})}
- // --- herói ---
- const heroScale=hero.location==='city'?0.88:0.80, heroLabelY=hero.y-(hero.location==='city'?42:40);
+ // --- herói --- tamanho FIXO igual em todos os lugares (0.80x), como na torre.
+ const heroScale=0.80, heroLabelY=hero.y-40;
  addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
  // Desenha tudo na ordem da profundidade: quem está mais ao sul por cima.
  layers.sort((a,b)=>a.y-b.y);
