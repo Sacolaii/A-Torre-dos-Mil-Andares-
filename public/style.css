@@ -1,59 +1,58 @@
 *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;height:100dvh;overscroll-behavior:none}body{background:#000;color:#eee;font-family:system-ui,Arial,sans-serif;overflow:hidden;overflow-x:hidden;max-width:100vw}button{cursor:pointer;border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#7c3aed;color:#fff}button.ghost{background:#262640;color:#eee}button.gold{background:#b8860b}input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #444;background:#1a1a2e;color:#eee;margin:6px 0}#login{max-width:420px;margin:6vh auto;padding:22px;text-align:center;background:linear-gradient(180deg,#241a4d,#141428);border:1px solid #7c3aed;border-radius:18px;box-shadow:0 0 40px #7c3aed55}#login h1{font-size:28px;margin-bottom:4px}.classes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0}.classes button{background:#262640;padding:10px 8px;border:1px solid #555}.classes button.sel{border-color:#facc15}.classes button.sel{background:#7c3aed}
 #game{display:none;height:100dvh;flex-direction:column;background:#000;position:relative;z-index:1;width:100%;max-width:100vw;overflow:hidden}
-#toprow{display:flex;gap:3px;padding:0 2px;background:#000;align-items:flex-start;position:relative;z-index:2;flex-shrink:0;width:100%;max-width:100vw;box-sizing:border-box}
-/* HUD COMPACTO e do MESMO tamanho em todo lugar (cidade, torre, Ancestral):
-   antes o #hud tinha flex:1 e a largura dele mudava com o texto do botão
-   #place ("Cidade ▾" é curto e deixava o HUD largo na cidade; "Andar 8 –
-   Andar da Tempestade ▾" é comprido e apertava o HUD na torre). Agora o
-   #place tem largura máxima com reticências, então o HUD nunca estica nem
-   aperta ao trocar de lugar — e fontes/barras/botões ficaram menores. */
-#hud{flex:1;min-width:0;overflow:hidden;background:#1d1433;border:1px solid #5b4a8a;border-radius:9px;padding:1px 4px 0;position:relative;z-index:2}
+#toprow{display:flex;gap:5px;padding:3px 4px 2px;background:#000;align-items:flex-start;position:relative;z-index:2;flex-shrink:0;width:100%;max-width:100vw;box-sizing:border-box}
+/* O topo (HUD + Cidade/Andar + Menu) é parte do layout normal da tela do jogo,
+   em fluxo com o mapa abaixo — NÃO é um overlay fixo/flutuante. O fundo de
+   login (lua/céu/castelo, #authBg) fica escondido no jogo (ver show() em
+   client.js) e só aparece nas telas de login/criar conta. */
+#hud{flex:1;min-width:0;overflow:hidden;background:#1d1433;border:2px solid #5b4a8a;border-radius:12px;padding:4px 7px 4px;position:relative;z-index:2}
 #topright{display:flex;gap:5px;flex-shrink:0;position:relative;z-index:2;min-width:0}
 .hud-top{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
-.hud-left{display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden}
-#hud .name{font-weight:800;font-size:8px;color:#f5c542;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hud .cls{color:#fff;font-size:7px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grids{display:flex;flex-direction:column;gap:1px;flex-shrink:0}
-.grid{background:#0f0b1e;border:1px solid #4a3a75;border-radius:6px;padding:0 3px;font-weight:700;font-size:7px;line-height:1.2;text-align:right;min-width:38px;white-space:nowrap}
+.hud-left{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden}
+#hud .name{font-weight:800;font-size:13px;color:#f5c542;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .cls{color:#fff;font-size:11px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grids{display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.grid{background:#0f0b1e;border:1px solid #4a3a75;border-radius:7px;padding:1px 5px;font-weight:700;font-size:11px;text-align:right;min-width:52px;white-space:nowrap}
 .grid.gold{color:#f5c542}.grid.diam{color:#7dd3fc}
-.bar{height:5px;background:#0a0a12;border-radius:4px;overflow:hidden;margin:0;position:relative}
+.bar{height:13px;background:#0a0a12;border-radius:5px;overflow:hidden;margin:2px 0;position:relative}
 .bar>i{display:block;height:100%}.hp{background:linear-gradient(180deg,#f87171,#dc2626)}.mp{background:linear-gradient(180deg,#60a5fa,#2563eb)}.xp{background:linear-gradient(180deg,#c084fc,#9333ea)}
-.bar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:6px;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
-.hud-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;font-size:7px;margin-top:0}
+.bar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:10px;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
+.hud-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1px 10px;font-size:11px;margin-top:2px}
 .hud-bottom span{white-space:nowrap}
 .hud-bottom .asc{color:#f5c542;font-weight:700}
 /* HUD em tela estreita (celular): fontes menores para nome, classe, Level e
    Ascensão caberem inteiros no painel, sem cortar nada. */
 @media (max-width:400px){
- #toprow{gap:3px;padding:0 2px}
- #hud{padding:1px 4px 0}
- #hud .name{font-size:7px}
- #hud .cls{font-size:6px}
- .grid{font-size:7px;min-width:36px}
- .bar{height:5px}
- .bar>span{font-size:6px}
- .hud-bottom{font-size:7px}
- #place{font-size:6px;padding:0 3px}
- #fsBtn{font-size:8px;padding:1px 3px}
- #menuBtn{font-size:10px;padding:0 4px 0}
- #menuBtn span{font-size:6px}
+ #toprow{gap:4px;padding:3px 3px 2px}
+ #hud{padding:3px 6px 3px}
+ #hud .name{font-size:12px}
+ #hud .cls{font-size:10px}
+ .grid{font-size:10px;min-width:48px}
+ .bar{height:12px}
+ .bar>span{font-size:9px}
+ .hud-bottom{font-size:10px}
+ #place{font-size:9px;padding:3px 4px}
+ #fsBtn{font-size:12px;padding:3px 5px}
+ #menuBtn{font-size:14px;padding:1px 5px 2px}
+ #menuBtn span{font-size:9px}
 }
 /* Barra do Boss: NÃO fica no HUD — fica no meio da tela do mapa, um pouco
    para cima, menor. Só aparece na sala do Boss. */
-#bossbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:min(260px,55%);display:none;background:rgba(10,6,20,.85);border:1px solid #7f1d1d;border-radius:8px;padding:3px 8px 4px;font-size:10px;text-align:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-#bossbar .bar{height:5px;margin:2px 0 0}
+#bossbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(300px,62%);display:none;background:rgba(10,6,20,.85);border:1px solid #7f1d1d;border-radius:10px;padding:5px 10px 6px;font-size:12px;text-align:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+#bossbar .bar{height:7px;margin:3px 0 0}
 #topright{display:flex;gap:5px;flex-shrink:0;min-width:0}
-#place{background:#241a3d;border:1px solid #5b4a8a;border-radius:7px;padding:0 4px;font-size:7px;font-weight:800;color:#fff;align-self:flex-start;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fsBtn{background:#241a3d;border:1px solid #5b4a8a;border-radius:7px;padding:1px 4px;font-size:8px;line-height:1;color:#fff;align-self:flex-start}
-#menuBtn{background:#0f1f16;border:1px solid #22c55e;border-radius:7px;padding:0 4px 0;color:#fff;font-size:10px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:0}
-#menuBtn span{font-size:6px;font-weight:700}
+/* #place travado em 46vw com reticências: o botão do lugar nunca estica nem aperta o HUD ao trocar de lugar — HUD do MESMO tamanho na cidade e na torre, igual ao da foto do Magno (andar 8). */
+#place{background:#241a3d;border:2px solid #5b4a8a;border-radius:9px;padding:3px 6px;font-size:10px;font-weight:800;color:#fff;align-self:flex-start;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fsBtn{background:#241a3d;border:2px solid #5b4a8a;border-radius:9px;padding:4px 6px;font-size:13px;line-height:1;color:#fff;align-self:flex-start}
+#menuBtn{background:#0f1f16;border:2px solid #22c55e;border-radius:9px;padding:1px 7px 2px;color:#fff;font-size:16px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:0}
+#menuBtn span{font-size:10px;font-weight:700}
 #wrap{flex:1;position:relative;background:#000;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none}#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-weight:700;z-index:5;display:none}
-#bottombar{display:flex;gap:3px;padding:1px 4px 0;background:#000}
-#bottombar .bb{flex:1;min-width:0;background:#241a3d;border:1px solid #4a3a75;border-radius:9px;padding:1px 1px 0;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;gap:0}
-#bottombar .bb .dot{position:absolute;top:2px;right:4px;width:5px;height:5px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e}
-#bottombar .bb .ic{font-size:10px;line-height:1.1}
-#bottombar .bb b{font-size:9px;line-height:1.1}
-#bottombar .bb small{font-size:6px;line-height:1.1;color:#b8b0d0;font-weight:600}
+#bottombar{display:flex;gap:6px;padding:5px 6px;background:#000}
+#bottombar .bb{flex:1;min-width:0;background:#241a3d;border:2px solid #4a3a75;border-radius:12px;padding:5px 3px 4px;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px}
+#bottombar .bb .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e}
+#bottombar .bb .ic{font-size:18px;line-height:1.2}
+#bottombar .bb b{font-size:14px}
+#bottombar .bb small{font-size:10px;color:#b8b0d0;font-weight:600}
 #bottombar #autoBtn.on{background:#2e9e5b;border-color:#4ade80}
 #bottombar #autoBtn.on small{color:#eafff0}
 .panel{position:absolute;inset:8% 4%;background:#141428;border:1px solid #555;border-radius:14px;padding:14px;overflow:auto;z-index:6;display:none}.panel h2{margin-bottom:8px}.item{border:1px solid #444;border-radius:10px;padding:8px;margin:6px 0;display:flex;justify-content:space-between;gap:8px}.raro{color:#3b82f6}.epico{color:#a855f7}.lendario{color:#f59e0b}.mitico{color:#ef4444}.divino{color:#ffd700}.glow{animation:glow 1.2s infinite alternate}@keyframes glow{from{box-shadow:0 0 6px currentColor,0 0 2px currentColor}to{box-shadow:0 0 18px currentColor,0 0 6px currentColor}}
@@ -65,8 +64,8 @@
 .glow-divino{animation-duration:.6s;filter:brightness(1.3)}
 /* Brilho da arma equipada no herói: o brilho em canvas já pulsa na cor da raridade (ver drawHeroSprite). *//* Chat: só o ícone 💬 na tela, sem barra fixa. O painel só abre ao tocar no ícone.
    Mensagem nova com o chat fechado soma 1 no selo vermelho do ícone. */
-#chatFab{position:absolute;left:6px;bottom:6px;width:36px;height:36px;border-radius:50%;background:#7c3aed;color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.6),0 0 12px rgba(124,58,237,.6);padding:0}
-#chatBadge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+#chatFab{position:absolute;left:8px;bottom:8px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.6),0 0 12px rgba(124,58,237,.6);padding:0}
+#chatBadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
 #interactBtn{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;background:#33241a;border:2px solid #f5c542;color:#fff;font-size:15px;padding:10px 18px;box-shadow:0 4px 18px rgba(0,0,0,.6),0 0 12px rgba(245,197,66,.4);white-space:nowrap}
 #chatbox{position:absolute;left:8px;bottom:68px;width:min(92%,380px);background:#141428ee;border:1px solid #7c3aed;border-radius:12px;padding:8px;z-index:6;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 #chatbox .chat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
