@@ -262,17 +262,24 @@
 .inv-detail{border:2px solid #555;border-radius:14px;padding:16px 12px;text-align:center;background:#241a3d;margin-top:10px}
 .inv-detail .tabs{margin-top:12px}
 
-/* ===== Asas — cartões iguais ao print do Magno (Dark Wizard) =====
-   Grade de cartões: nome em cima, DESENHO da asa no canto superior
-   direito, nível + % de sucesso, caixa de status, materiais em 2
-   colunas, botão Criar embaixo e a linha "Falta: ...". No celular
-   fica 1 cartão por linha; no desktop até 3 lado a lado, como no print. */
-.wing-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0}
-.wing-card{background:#141428;border:2px solid #555;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-.wing-card.wing-locked{opacity:.75}
+/* ===== Asas — Loja do Chaos, igual ao print do Magno (Dark Wizard) =====
+   Um cartão por asa, empilhado na vertical (1 por linha no celular e no
+   desktop, sem corte): botão "Criar Asa..." na LATERAL do cartão, com o
+   texto na vertical, como no print; no corpo do cartão ficam o nome em
+   destaque na cor da raridade, o DESENHO da asa, "Nível X+ · sucesso Y%",
+   a caixa de status com borda dourada, os materiais (só os que a asa
+   precisa, com tem/precisa) e a linha "Falta: ..." quando trancada. */
+.wing-grid{display:grid;grid-template-columns:1fr;gap:14px;margin:10px 0}
+.wing-card{background:#141428;border:2px solid #555;border-radius:14px;display:flex;flex-direction:row;align-items:stretch;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.wing-card.wing-locked{opacity:.78}
 .wing-card.wing-locked .wing-art svg{filter:grayscale(.6)}
+.wing-btn{flex:0 0 52px;width:52px;min-height:180px;background:linear-gradient(180deg,#8a8a8a,#5b5b5b);border:0;border-right:1px solid #777;border-radius:0;padding:10px 4px;font-size:15px;font-weight:800;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.5px;cursor:pointer}
+.wing-btn:not(:disabled){background:linear-gradient(180deg,#e8b93a,#b8860b);border-right-color:#fde68a;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.wing-btn:disabled{opacity:.75;cursor:not-allowed}
+.wing-body{flex:1;min-width:0;padding:12px;display:flex;flex-direction:column;gap:8px}
 .wing-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:56px}
-.wing-name{font-family:Georgia,serif;font-weight:900;font-size:21px;line-height:1.15;letter-spacing:.5px;text-transform:uppercase;flex:1}
+.wing-name{font-family:Georgia,serif;font-weight:900;font-size:21px;line-height:1.15;letter-spacing:.5px;text-transform:uppercase;flex:1;overflow-wrap:anywhere}
+.wing-rar{font-size:13px;font-weight:800;margin-top:2px}
 .wing-art{flex-shrink:0;filter:drop-shadow(0 0 8px rgba(255,255,255,.25));animation:wingGlow 2.2s ease-in-out infinite alternate}
 @keyframes wingGlow{from{filter:drop-shadow(0 0 6px rgba(255,255,255,.35))}to{filter:drop-shadow(0 0 16px rgba(255,255,255,.75))}}
 .wing-art svg{display:block}
@@ -285,17 +292,13 @@
 .cmp-row:nth-child(odd){background:rgba(255,255,255,.05)}
 .cmp-row span:first-child{text-align:left}
 .cmp-head{font-weight:800;color:#facc15;background:rgba(0,0,0,.3)}
-.wing-lvl{text-align:center;color:#60a5fa;font-weight:800;font-size:14px}
-.wing-stats{border:1px solid #b8860b;border-radius:10px;padding:9px 11px;background:#0f0b1e;display:flex;flex-direction:column;gap:5px}
-.wing-stats>div{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700;color:#fff}
-.wing-stats span{white-space:nowrap}
+.wing-lvl{text-align:left;color:#60a5fa;font-weight:800;font-size:14px;overflow-wrap:anywhere}
+.wing-stats{border:1px solid #b8860b;border-radius:10px;padding:9px 11px;background:#0f0b1e;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
+.wing-stats span{font-size:14px;font-weight:700;color:#fff;overflow-wrap:anywhere}
 .wing-mats{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
 .wing-mat{display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:700;color:#e6e0f5}
 .wing-mat b{white-space:nowrap}
-.wing-btn{width:100%;background:linear-gradient(180deg,#8a8a8a,#5b5b5b);border:1px solid #777;border-radius:10px;padding:11px;font-size:15px;font-weight:800;color:#fff;margin-top:2px}
-.wing-btn:not(:disabled){background:linear-gradient(180deg,#e8b93a,#b8860b);border-color:#fde68a}
-.wing-btn:disabled{opacity:.75;cursor:not-allowed}
-.wing-missing{font-size:12px;color:#f87171;font-weight:700;text-align:center}
+.wing-missing{font-size:12px;color:#f87171;font-weight:700;text-align:left;overflow-wrap:anywhere}
 /* Mensagem de morte: aparece no meio do mapa quando o herói morre e some
 ao voltar para a cidade. Não bloqueia toque (pointer-events:none). */
 #deathMsg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:6;pointer-events:none;text-align:center}

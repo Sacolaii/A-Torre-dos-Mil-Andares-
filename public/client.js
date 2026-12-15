@@ -40,6 +40,7 @@ function applyLang(){
 }
 // ===== Grade de Atualizações (v53): a lista é montada sozinha a partir daqui, no idioma atual =====
 const UPDATES=[
+{v:'v56',pt:'Loja do Chaos: painel de Asas refeito igual à foto — um cartão por asa, com o botão Criar na lateral, stats e materiais com o que você tem / o que falta.',en:'Chaos Shop: Wings panel rebuilt like the photo — one card per wing, with the Create button on the side, stats and materials with what you have / what you need.',es:'Tienda del Chaos: panel de Alas rehecho como en la foto — una tarjeta por ala, con el botón Crear al lado, estadísticas y materiales con lo que tienes / lo que falta.',fr:'Boutique du Chaos : panneau des Ailes refait comme sur la photo — une carte par aile, avec le bouton Créer sur le côté, stats et matériaux avec ce que vous avez / ce qu’il manque.',ja:'カオスショップ：翼パネルを写真と同じに作り直し。翼ごとに1枚のカード、横に作成ボタン、ステータスと素材（所持数／必要数）付き。'},
 {v:'v55',pt:'Idioma e bolinha do servidor só na tela de login, somem dentro do jogo. Arqueiro sem pulo: parado usa o frame 1 e o andar só usa frames com a cabeça na mesma altura.',en:'Language and server dot only on the login screen, gone in-game. Archer without jumping: idle uses frame 1 and walking uses only frames with the head at the same height.',es:'Idioma y bolita del servidor solo en el login, fuera del juego. Arquero sin saltar: quieto usa el frame 1 y caminar solo usa frames con la cabeza a la misma altura.',fr:'Langue et point serveur seulement sur l’écran de connexion, absents en jeu. Archer sans sauter : immobile sur la frame 1, marche avec la tête à la même hauteur.',ja:'言語とサーバーの点はログイン画面のみ、ゲーム内では消えます。アーチャーのジャンプなし：静止はフレーム1、歩行は頭の高さが同じフレームのみ。'},
 {v:'v54',pt:'Seletor de idioma saiu de cima da HUD: agora só na tela de login, e dentro do jogo em Configurações.',en:'Language selector off the HUD: now only on the login screen, and in-game inside Settings.',es:'Selector de idioma fuera de la HUD: ahora solo en la pantalla de login, y dentro del juego en Ajustes.',fr:'Sélecteur de langue retiré de la HUD : seulement sur l’écran de connexion, et en jeu dans Réglages.',ja:'言語セレクターをHUDから外しました。ログイン画面のみ、ゲーム内では設定から変更できます。'},
 {v:'v53',pt:'Login limpo: idioma em 5 línguas, card grande de Atualizações embaixo, X vermelho fixo em todos os painéis, sem botão "Fechar" no fim. Config sem texto de servidor, botões maiores.',en:'Clean login: language in 5 languages, big Updates card below, fixed red X on all panels, no "Close" button at the end. Config without server text, bigger buttons.',es:'Login limpio: idioma en 5 idiomas, tarjeta grande de Actualizaciones abajo, X roja fija en todos los paneles, sin botón "Cerrar" al final. Ajustes sin texto del servidor, botones más grandes.',fr:'Connexion épurée : langue en 5 langues, grande carte Mises à jour en bas, X rouge fixe sur tous les panneaux, plus de bouton « Fermer » à la fin. Réglages sans texte serveur, boutons plus grands.',ja:'ログインを整理：5言語対応、下に大きなアップデートカード、全パネルに固定の赤いX、最後の「閉じる」ボタンなし。設定にサーバー情報なし、ボタンを大きく。'},
@@ -939,9 +940,13 @@ function showPet(){
 }
 function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
 // ===== Asas (10 tipos, liberam com 7 ascensões) =====
-// Modelo do print do Magno: cada asa mostra o nível mínimo, a % de sucesso,
-// os bônus (dano %, vida, mana, defesa, velocidade %) e os materiais
-// (o que o jogador tem / o que precisa), com o botão "Criar Asa...".
+// (v56) Loja do Chaos igual ao print do Magno: um cartão por asa, com o
+// botão "Criar Asa..." na LATERAL do cartão (texto na vertical), nome na
+// cor da raridade, desenho da asa, "Nível X+ · sucesso Y%", caixa de
+// status, materiais (só os que a asa precisa, tem/precisa) e "Falta: ...".
+// Regras NÃO mudam: aba libera com 7 ascensões; cada asa exige seu nível
+// mínimo (Céu 10, Alma 16, Chaos 22, Fênix 40, Dragão 60, Celestial 80,
+// Míticas 110/150/180/200, compradas com diamantes).
 // Criar gasta os materiais e rola a % de sucesso; se falhar, perde os
 // materiais. A asa criada já vem equipada e aparece nas costas do herói.
 // Melhorar a asa equipada (com ouro) soma +5% dos bônus por nível.
@@ -960,33 +965,38 @@ function showWings(){
  const cards=WINGS.filter(w=>_rarFilter==='Todas'||w.rarity===_rarFilter).map(w=>{
   const isOwned=owned.includes(w.key), isEq=hero.wing===w.key;
   const isMythic=w.rarity==='Mítico';
-  // Materiais em 2 colunas, como no print: ícone + nome + tem/precisa (verde = tem, vermelho = falta).
+  const lvlLocked=hero.level<w.level;
+  // Materiais: só os que a asa precisa, como no print (tem/precisa).
   const matCells=isMythic
     ?`<div class="wing-mat"><span>💎 Diamantes</span><b style="color:${(hero.diamonds||0)>=(w.diamondPrice||0)?'#4ade80':'#f87171'}">${fmt(hero.diamonds||0)}/${w.diamondPrice||0}</b></div><div class="wing-mat"><span>💎 Preço</span><b>sem materiais</b></div>`
-    :WING_MATS.map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);const nm=label.replace(/ [^ ]+$/,'');return `<div class="wing-mat"><span>${label}</span><b style="color:${have>=need?'#4ade80':'#f87171'}">${fmt(have)}/${fmt(need)}${need?'x':''}</b></div>`}).join('');
+    :WING_MATS.filter(([mk])=>(w.cost[mk]||0)>0).map(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);return `<div class="wing-mat"><span>${label}</span><b style="color:${have>=need?'#4ade80':'#f87171'}">${fmt(have)}/${fmt(need)}${need?'x':''}</b></div>`}).join('');
   // O que falta para criar (linha "Falta: ..." do print).
   const missing=[];
   if(hero.level<w.level)missing.push('Nv '+w.level);
   if(!isMythic)WING_MATS.forEach(([mk,label])=>{const need=w.cost[mk]||0;const have=mk==='zen'?hero.gold:(mats[mk]||0);if(have<need)missing.push(label.replace(/ [^ ]+$/,'')+' x'+need)});
   if(isMythic&&(hero.diamonds||0)<(w.diamondPrice||0))missing.push('💎 '+(w.diamondPrice||0));
   if(locked)missing.unshift('7 ascensões');
-  const btn=locked?`<button class="wing-btn" disabled>🔒 Trancada</button>`:isEq?`<button class="wing-btn" disabled>✅ Equipada</button>`:isOwned?`<button class="wing-btn" onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar</button>`:isMythic?`<button class="wing-btn" onclick="socket.emit('createWing',{key:'${w.key}'})">💎 Comprar — ${w.diamondPrice||0} diamantes</button>`:`<button class="wing-btn" onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
+  // Botão na LATERAL do cartão (texto na vertical, como no print).
+  // Trancado por level fica cinza/desabilitado, como no print.
+  const btn=locked?`<button class="wing-btn" disabled>🔒 Trancada</button>`:isEq?`<button class="wing-btn" disabled>✅ Equipada</button>`:isOwned?`<button class="wing-btn" onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar ${w.name}</button>`:isMythic?`<button class="wing-btn" ${lvlLocked?'disabled':''} onclick="socket.emit('createWing',{key:'${w.key}'})">💎 Comprar ${w.name}</button>`:`<button class="wing-btn" ${lvlLocked?'disabled':''} onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
   const rarCol=RAR[w.rarity]||'#fff';
   return `<div class="wing-card${locked?' wing-locked':''} ${isMythic?'glow glow-mitico':''}" style="border-color:${w.color}">
-    <div class="wing-head"><div class="wing-name" style="color:${w.color}">${w.name.toUpperCase()}</div><div class="wing-art">${wingSVG(w)}</div></div>
-    <div class="wing-lvl">🔒 Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}% <span style="color:${rarCol}">· ${w.rarity}</span></div>
+    ${btn}
+    <div class="wing-body">
+    <div class="wing-head"><div><div class="wing-name" style="color:${w.color}">${w.name.toUpperCase()}</div><div class="wing-rar" style="color:${rarCol}">✦ ${w.rarity}</div></div><div class="wing-art">${wingSVG(w)}</div></div>
+    <div class="wing-lvl">${lvlLocked?'🔒 ':''}Nível ${w.level}+ · sucesso ${Math.round(w.chance*100)}%</div>
     <div class="wing-stats">
-      <div><span>🔮 Dano +${Math.round(w.dmgPct*100)}%</span><span>🛡️ Defesa +${w.def}</span></div>
-      <div><span>❤️ Vida +${w.hp}</span><span>💧 Mana +${w.mp}</span></div>
-      <div><span>🥾 Vel. +${Math.round(w.spdPct*100)}%</span><span>${isEq?'✅ Equipada':isOwned?'🎒 Criada':'🔒 '+(locked?'Trancada':'Disponível')}</span></div>
+      <span>🔮 Dano +${Math.round(w.dmgPct*100)}%</span><span>🛡️ Defesa +${w.def}</span>
+      <span>❤️ Vida +${w.hp}</span><span>💧 Mana +${w.mp}</span>
+      <span>🥾 Vel. +${Math.round(w.spdPct*100)}%</span><span>${isEq?'✅ Equipada':isOwned?'🎒 Criada':locked?'🔒 Trancada':lvlLocked?'🔒 Nível '+w.level+'+':'✅ Disponível'}</span>
     </div>
     <div class="wing-mats">${matCells}</div>
-    ${btn}
     ${missing.length?`<div class="wing-missing">Falta: ${missing.join(' · ')}</div>`:''}
+    </div>
   </div>`;
  }).join('')||'<p class="panel-intro">Nenhuma asa dessa raridade.</p>';
  const cardsHtml=`<div class="wing-grid">${cards}</div>`;
- openPanel('🪽 Asas',lockLine+matLine+curLine+cardsHtml);
+ openPanel('🪽 Loja do Chaos — Asas',lockLine+matLine+curLine+cardsHtml);
 }
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);
