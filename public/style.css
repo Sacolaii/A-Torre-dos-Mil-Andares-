@@ -1,381 +1,250 @@
-*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;height:100dvh;overscroll-behavior:none}body{background:#000;color:#eee;font-family:system-ui,Arial,sans-serif;overflow:hidden;overflow-x:hidden;max-width:100vw}button{cursor:pointer;border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#7c3aed;color:#fff}button.ghost{background:#262640;color:#eee}button.gold{background:#b8860b}input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #444;background:#1a1a2e;color:#eee;margin:6px 0}#login{max-width:420px;margin:6vh auto;padding:22px;text-align:center;background:linear-gradient(180deg,#241a4d,#141428);border:1px solid #7c3aed;border-radius:18px;box-shadow:0 0 40px #7c3aed55}#login h1{font-size:28px;margin-bottom:4px}.classes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0}.classes button{background:#262640;padding:10px 8px;border:1px solid #555}.classes button.sel{border-color:#facc15}.classes button.sel{background:#7c3aed}
-#game{display:none;height:100dvh;flex-direction:column;background:#000;position:relative;z-index:1;width:100%;max-width:100vw;overflow:hidden}
-#toprow{display:flex;gap:5px;padding:3px 4px 2px;background:#000;align-items:flex-start;position:relative;z-index:2;flex-shrink:0;width:100%;max-width:100vw;box-sizing:border-box}
-/* O topo (HUD + Cidade/Andar + Menu) é parte do layout normal da tela do jogo,
-   em fluxo com o mapa abaixo — NÃO é um overlay fixo/flutuante. O fundo de
-   login (lua/céu/castelo, #authBg) fica escondido no jogo (ver show() em
-   client.js) e só aparece nas telas de login/criar conta. */
-#hud{flex:1;min-width:0;overflow:hidden;background:#1d1433;border:2px solid #5b4a8a;border-radius:12px;padding:4px 7px 4px;position:relative;z-index:2}
-#topright{display:flex;gap:5px;flex-shrink:0;position:relative;z-index:2;min-width:0}
-.hud-top{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
-.hud-left{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden}
-#hud .name{font-weight:800;font-size:13px;color:#f5c542;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#hud .cls{color:#fff;font-size:11px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grids{display:flex;flex-direction:column;gap:3px;flex-shrink:0}
-.grid{background:#0f0b1e;border:1px solid #4a3a75;border-radius:7px;padding:1px 5px;font-weight:700;font-size:11px;text-align:right;min-width:52px;white-space:nowrap}
-.grid.gold{color:#f5c542}.grid.diam{color:#7dd3fc}
-.bar{height:13px;background:#0a0a12;border-radius:5px;overflow:hidden;margin:2px 0;position:relative}
-.bar>i{display:block;height:100%}.hp{background:linear-gradient(180deg,#f87171,#dc2626)}.mp{background:linear-gradient(180deg,#60a5fa,#2563eb)}.xp{background:linear-gradient(180deg,#c084fc,#9333ea)}
-.bar>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:10px;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden}
-.hud-bottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1px 10px;font-size:11px;margin-top:2px}
-.hud-bottom span{white-space:nowrap}
-.hud-bottom .asc{color:#f5c542;font-weight:700}
-/* HUD em tela estreita (celular): fontes menores para nome, classe, Level e
-   Ascensão caberem inteiros no painel, sem cortar nada. */
-@media (max-width:400px){
- #toprow{gap:4px;padding:3px 3px 2px}
- #hud{padding:3px 6px 3px}
- #hud .name{font-size:12px}
- #hud .cls{font-size:10px}
- .grid{font-size:10px;min-width:48px}
- .bar{height:12px}
- .bar>span{font-size:9px}
- .hud-bottom{font-size:10px}
- #place{font-size:9px;padding:3px 4px}
- #fsBtn{font-size:12px;padding:3px 5px}
- #menuBtn{font-size:14px;padding:1px 5px 2px}
- #menuBtn span{font-size:9px}
+/* A Torre dos Mil Andares — versão antiga (rebuild do zero) */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#070a1a;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#e8e6ff;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;overflow:hidden}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit}
+a{color:#3ddc97;text-decoration:none}
+
+/* ---------- Telas de acesso ---------- */
+.screen{position:absolute;inset:0;overflow-y:auto;background:radial-gradient(120% 90% at 50% 0%,#1b2350 0%,#0b1026 55%,#070a1a 100%);display:flex;flex-direction:column;align-items:center;padding:14px 14px 30px;z-index:5}
+.screen::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#05070f);pointer-events:none}
+.langbar{position:relative;width:100%;max-width:480px;display:flex;justify-content:flex-end;z-index:6}
+.lang-flag{font-size:26px;background:rgba(10,14,35,.85);border:2px solid #d4a017;border-radius:12px;padding:4px 12px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.lang-list{position:absolute;top:48px;right:0;background:#fff;color:#111;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.6);min-width:230px;z-index:20}
+.lang-list button{display:flex;width:100%;align-items:center;gap:10px;padding:13px 16px;font-size:18px;background:#fff;border-bottom:1px solid #eee;text-align:left}
+.lang-list button:last-child{border-bottom:none}
+.lang-list button.sel{font-weight:700}
+.lang-list button .radio{margin-left:auto;width:20px;height:20px;border:2px solid #888;border-radius:50%;display:inline-block}
+.lang-list button.sel .radio{border-color:#1a73e8;box-shadow:inset 0 0 0 4px #1a73e8}
+.auth-frame{position:relative;width:100%;max-width:480px;margin-top:10px;border:3px solid #d4a017;border-radius:18px;background:rgba(10,13,34,.92);padding:22px 20px 18px;box-shadow:0 0 0 2px rgba(212,160,23,.25),0 10px 40px rgba(0,0,0,.7)}
+.auth-frame::before,.auth-frame::after{content:"";position:absolute;width:16px;height:16px;background:#3ddc97;transform:rotate(45deg);top:-9px}
+.auth-frame::before{left:24px}.auth-frame::after{right:24px}
+.auth-logo{font-size:44px;text-align:center;line-height:1}
+.auth-title{text-align:center;color:#f5c542;font-size:34px;line-height:1.08;margin:6px 0 2px;font-weight:900;letter-spacing:1px;text-shadow:0 3px 0 #7a4d00,0 6px 18px rgba(0,0,0,.8)}
+.auth-sub{text-align:center;color:#9aa3c7;font-size:15px;margin-bottom:4px}
+.auth-heading{text-align:center;color:#f5c542;font-size:26px;letter-spacing:2px;margin:14px 0 6px;font-weight:800}
+.auth-hr{border:none;border-top:1px solid rgba(245,197,66,.5);margin:8px 0 16px}
+.field-label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#c6cbe8;letter-spacing:1px;margin:12px 0 6px}
+.show-pass{color:#e8e6ff;text-decoration:underline;font-weight:400;letter-spacing:0}
+.field{display:flex;align-items:center;background:#05060f;border:1.5px solid #3a4066;border-radius:10px;padding:0 10px}
+.field:focus-within{border-color:#f5c542}
+.field-ico{font-size:20px;margin-right:8px;opacity:.9}
+.field input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:17px;padding:13px 0;min-width:0}
+.field input::placeholder{color:#6b7194}
+.eye{font-size:20px;padding:4px}
+.check-row{display:flex;align-items:center;gap:8px;margin:14px 0;font-size:15px;color:#dfe3ff}
+.check-row input{width:20px;height:20px;accent-color:#f5c542}
+.btn-green{display:block;width:100%;margin-top:14px;padding:16px;border-radius:12px;background:linear-gradient(180deg,#3ddc97,#1fae6e);color:#fff;font-size:20px;font-weight:800;letter-spacing:2px;box-shadow:0 4px 0 #147a4c,0 8px 20px rgba(0,0,0,.5)}
+.btn-green:active{transform:translateY(2px);box-shadow:0 2px 0 #147a4c}
+.btn-green:disabled{opacity:.55}
+.btn-purple{display:block;width:100%;padding:14px;border-radius:12px;background:linear-gradient(180deg,#8b3dff,#6a1fd8);color:#fff;font-size:18px;font-weight:700;box-shadow:0 4px 0 #4c0ea8}
+.btn-purple:active{transform:translateY(2px)}
+.btn-red{display:block;width:100%;padding:14px;border-radius:12px;background:linear-gradient(180deg,#e53935,#b71c1c);color:#fff;font-size:18px;font-weight:700;box-shadow:0 4px 0 #7f0000}
+.auth-error{margin-top:10px;color:#ff8a80;font-size:14px;text-align:center}
+.auth-links{text-align:center;margin-top:12px;font-size:15px;color:#c6cbe8}
+.auth-version{text-align:center;color:#7d84a8;font-size:13px;margin-top:16px}
+.updates-card{width:100%;max-width:480px;margin-top:14px;border:2px solid #d4a017;border-radius:14px;background:rgba(10,13,34,.92);padding:14px;font-size:16px;color:#e8e6ff;display:flex;align-items:center;gap:10px}
+.updates-card b{color:#f5c542;font-size:19px}
+.updates-card span{color:#9aa3c7;font-size:14px}
+
+/* ---------- Seleção de personagem ---------- */
+.char-frame{max-width:640px}
+.char-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.char-card{display:flex;align-items:center;gap:10px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.char-card b{color:#f5c542;font-size:17px}
+.char-card small{color:#9aa3c7;display:block}
+.char-card .go{margin-left:auto;color:#3ddc97;font-weight:800}
+.char-cols{display:flex;gap:10px;align-items:stretch}
+.class-list{display:flex;flex-direction:column;gap:6px;width:118px}
+.class-btn{padding:9px 6px;border-radius:10px;background:#1a1f45;border:1.5px solid #3a4066;font-size:14px;font-weight:700;text-align:center}
+.class-btn.sel{border-color:#f5c542;background:#2a2f63;color:#f5c542}
+.char-preview{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 60%,#2a2f63,#10142e);border:1.5px solid #3a4066;border-radius:12px;padding:6px}
+.char-preview-name{color:#f5c542;font-weight:700;font-size:14px;min-height:18px}
+.class-info{width:132px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px;font-size:13px;color:#c6cbe8;line-height:1.5}
+.class-info b{color:#f5c542}
+.char-warn{color:#ff8a80;font-size:14px;margin-top:6px}
+.char-btns{display:flex;gap:10px;margin-top:12px}
+.char-btns .btn-purple{width:110px}
+.char-btns .btn-green{margin-top:0}
+
+/* ---------- Jogo ---------- */
+#game-screen{position:absolute;inset:0;background:#000}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;top:8px;left:8px;width:min(430px,62vw);background:rgba(16,12,48,.88);border:2px solid #5b4a8a;border-radius:12px;padding:7px 10px 6px;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.hud-top{display:flex;align-items:center;gap:6px}
+.hud-name{color:#ffd54a;font-weight:800;font-size:17px;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hud-class{color:#e8e6ff;font-size:13px;white-space:nowrap}
+.hud-gold{margin-left:auto;background:rgba(212,160,23,.25);border:1px solid #d4a017;border-radius:8px;padding:2px 8px;font-weight:800;color:#ffd54a;font-size:14px;white-space:nowrap}
+.hud-dia{background:rgba(80,180,255,.18);border-color:#4aa8ff;color:#9fd4ff}
+.bar{position:relative;height:17px;background:#14142e;border-radius:8px;margin-top:4px;overflow:hidden;border:1px solid rgba(255,255,255,.15)}
+.bar .fill{height:100%;border-radius:7px;transition:width .2s}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+.bar.hp .fill{background:linear-gradient(180deg,#ff6b5e,#d32f2f)}
+.bar.mp .fill{background:linear-gradient(180deg,#5aa2ff,#1565c0)}
+.bar.xp .fill{background:linear-gradient(180deg,#c58cff,#7b1fa2)}
+.hud-bottom{display:flex;justify-content:space-between;margin-top:4px;font-size:13px;font-weight:700}
+#hud-asc{color:#ffd54a}
+.vip-icon{position:absolute;top:calc(8px + 118px);left:12px;z-index:10;font-size:22px;background:rgba(16,12,48,.88);border:2px solid #d4a017;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.vip-icon.none{opacity:.45;filter:grayscale(1)}
+.vip-icon.esmeralda{border-color:#2ecc71}
+.menu-btn{position:absolute;top:8px;right:8px;z-index:10;background:rgba(16,12,48,.9);border:2px solid #2ecc71;border-radius:10px;color:#fff;font-size:20px;font-weight:800;padding:4px 10px;display:flex;flex-direction:column;align-items:center;line-height:1.05}
+.menu-btn span{font-size:12px}
+.shop-btn{position:absolute;top:64px;right:8px;z-index:10;background:rgba(16,12,48,.9);border:2px solid #d4a017;border-radius:10px;color:#ffd54a;font-size:15px;font-weight:800;padding:6px 12px}
+.floor-label{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:9;background:rgba(16,12,48,.85);border:1.5px solid #5b4a8a;border-radius:10px;color:#fff;font-weight:800;font-size:14px;padding:6px 14px;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boss-bar{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:9;width:min(300px,60vw);text-align:center}
+.boss-name{color:#ff8a80;font-weight:800;font-size:13px;text-shadow:0 1px 3px #000;margin-bottom:2px}
+.bar.boss{height:13px}
+.bar.boss .fill{background:linear-gradient(180deg,#ff5252,#8e0000)}
+.interact-btn{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);z-index:10;background:linear-gradient(180deg,#8b3dff,#6a1fd8);border:2px solid #c58cff;border-radius:12px;color:#fff;font-weight:800;font-size:16px;padding:10px 20px;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.chat-btn{position:absolute;left:10px;bottom:118px;z-index:10;width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,#8b3dff,#6a1fd8);font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+.chat-badge{position:absolute;top:-4px;right:-4px;background:#e53935;color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.chat-panel{position:absolute;left:10px;bottom:178px;z-index:11;width:min(360px,86vw);background:rgba(10,12,30,.92);border:1.5px solid #3a4066;border-radius:12px;overflow:hidden}
+.chat-tabs{display:flex}
+.chat-tabs button{flex:1;padding:7px 0;font-size:13px;font-weight:700;color:#9aa3c7;border-bottom:2px solid transparent}
+.chat-tabs button.active{color:#f5c542;border-bottom-color:#f5c542}
+.chat-msgs{height:150px;overflow-y:auto;padding:8px;font-size:13.5px;line-height:1.45}
+.chat-msgs .m{margin-bottom:3px;word-break:break-word}
+.chat-msgs .m .who{font-weight:800}
+.chat-msgs .m.adm .who{color:#ff5252}
+.chat-msgs .m.ouro .who{color:#ffd54a}
+.chat-msgs .m.esmeralda .who{color:#2ecc71}
+.chat-msgs .m.sys{color:#9aa3c7;font-style:italic}
+.chat-input-row{display:flex;border-top:1px solid #3a4066}
+.chat-input-row input{flex:1;background:#05060f;border:none;outline:none;color:#fff;padding:10px;font-size:14px}
+.chat-input-row button{padding:0 14px;font-size:18px;color:#3ddc97}
+#bottom-bar{position:absolute;left:0;right:0;bottom:0;z-index:10;display:flex;gap:6px;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.bbtn{flex:1;background:rgba(20,16,52,.92);border:2px solid #4a3f7a;border-radius:12px;padding:7px 2px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:19px;position:relative}
+.bbtn b{font-size:14px}
+.bbtn small{font-size:10.5px;color:#9aa3c7;font-weight:400}
+.bbtn .dot{position:absolute;top:5px;right:7px;width:9px;height:9px;border-radius:50%;background:#2ecc71}
+.bbtn.on{border-color:#2ecc71}
+.bbtn.on small{color:#2ecc71}
+
+/* ---------- Painéis ---------- */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:40}
+#panel-root{position:absolute;inset:0;pointer-events:none;z-index:50}
+.panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:88vh;display:flex;flex-direction:column;background:#14142b;border:2px solid #3a4066;border-radius:16px;box-shadow:0 14px 50px rgba(0,0,0,.8);pointer-events:auto;overflow:hidden}
+.panel.wide{width:min(680px,96vw)}
+.panel-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #2c3157;background:#1a1f45}
+.panel-head h3{margin:0;flex:1;color:#f5c542;font-size:20px}
+.panel-head .gold-pill{background:rgba(212,160,23,.25);border:1px solid #d4a017;border-radius:8px;padding:3px 10px;font-weight:800;color:#ffd54a;font-size:14px}
+.x{width:38px;height:38px;border-radius:50%;background:linear-gradient(180deg,#e53935,#b71c1c);color:#fff;font-size:19px;font-weight:900;flex:none;box-shadow:0 2px 0 #7f0000}
+.panel-body{padding:12px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.panel-body p{margin:6px 0}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.muted{color:#9aa3c7;font-size:13px}
+.small{font-size:13px}
+.hr{border-top:1px solid #2c3157;margin:10px 0}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.btn-row>*{flex:1}
+.btn-gold{display:block;width:100%;padding:12px;border-radius:10px;background:linear-gradient(180deg,#f5c542,#c8901a);color:#3a2500;font-size:16px;font-weight:800}
+.btn-dark{display:block;width:100%;padding:11px;border-radius:10px;background:#232850;border:1.5px solid #3a4066;color:#e8e6ff;font-size:15px;font-weight:700}
+.btn-dark.sel{border-color:#f5c542;color:#f5c542;background:#2a2f63}
+.btn-dark:disabled{opacity:.45}
+.list-item{display:flex;align-items:center;gap:10px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px;margin-bottom:8px}
+.list-item b{color:#fff}
+.list-item .sub{color:#9aa3c7;font-size:13px}
+.list-item .right{margin-left:auto;text-align:right}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{flex:1;padding:9px 4px;border-radius:10px;background:#232850;border:1.5px solid #3a4066;font-size:13.5px;font-weight:700;white-space:nowrap}
+.tabs button.sel{border-color:#f5c542;color:#f5c542;background:#2a2f63}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.slot{aspect-ratio:1;background:#0e1230;border:2px solid #3a4066;border-radius:9px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.slot canvas{width:100%;height:100%}
+.slot .plus{position:absolute;right:2px;top:0;font-size:11px;font-weight:800;color:#3ddc97;text-shadow:0 1px 2px #000}
+.slot.sel{border-color:#f5c542;box-shadow:0 0 8px rgba(245,197,66,.7)}
+.slot.locked{opacity:.45}
+.slot .ghost{opacity:.28}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.menu-item{display:flex;flex-direction:column;align-items:center;gap:3px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:11px 4px;font-size:13.5px;font-weight:700}
+.menu-item .ico{font-size:24px}
+.menu-item small{font-size:11px;color:#9aa3c7;font-weight:400}
+.menu-item.locked{opacity:.55}
+.wing-card{display:flex;gap:10px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px;margin-bottom:10px}
+.wing-card canvas{width:86px;height:86px;flex:none;background:radial-gradient(circle at 50% 55%,#2a2f63,#10142e);border-radius:10px}
+.wing-card .info{flex:1;min-width:0}
+.wing-card .wname{font-weight:800;font-size:16px}
+.wing-card .wstats{font-size:12.5px;color:#c6cbe8;line-height:1.5;margin-top:2px}
+.wing-card .wmats{font-size:12.5px;margin-top:4px;line-height:1.5}
+.wing-card .wmats .have{color:#3ddc97}
+.wing-card .wmats .lack{color:#ff8a80}
+.wing-card .side{display:flex;flex-direction:column;justify-content:center;gap:6px;width:104px;flex:none}
+.wing-card .side button{padding:9px 4px;font-size:13px}
+.cfg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:12px;margin-bottom:9px}
+.cfg-row .lbl{font-size:16px;font-weight:700}
+.cfg-row select{background:#05060f;color:#fff;border:1.5px solid #d4a017;border-radius:9px;padding:8px;font-size:15px}
+.cfg-row input[type=range]{flex:1;accent-color:#2f7bff}
+.seg{display:flex;gap:6px}
+.seg button{padding:8px 14px;border-radius:9px;background:#232850;font-weight:700}
+.seg button.sel{background:#8b3dff;color:#fff}
+.toggle{padding:9px 16px;border-radius:9px;background:#8b3dff;color:#fff;font-weight:700}
+.toggle.off{background:#232850;color:#9aa3c7}
+.inv-layout{display:flex;gap:8px;align-items:stretch}
+.inv-side{display:flex;flex-direction:column;gap:6px;width:64px;flex:none}
+.inv-side .slot{width:64px;height:64px}
+.inv-center{flex:1;display:flex;flex-direction:column;align-items:center}
+.inv-center canvas{width:100%;max-width:300px;aspect-ratio:1;background:radial-gradient(circle at 50% 62%,#2a2f63,#10142e);border:1.5px solid #3a4066;border-radius:12px}
+.inv-under{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.inv-under .slot{width:64px;height:64px}
+.inv-title{font-size:11px;color:#9aa3c7;text-align:center;margin-top:2px}
+.shop-pack{display:flex;align-items:center;gap:10px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px;margin-bottom:8px}
+.shop-pack .dia{font-size:22px}
+.shop-pack b{font-size:16px}
+.shop-pack .price{color:#3ddc97;font-weight:800}
+.shop-pack button{margin-left:auto;padding:9px 14px}
+.rank-row{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#1a1f45;border:1px solid #2c3157;border-radius:10px;margin-bottom:6px}
+.rank-row.me{border-color:#f5c542}
+.rank-row .pos{width:28px;font-weight:800;color:#f5c542}
+.rank-row .nm{font-weight:700}
+.vip-badge-ico{font-size:15px}
+.title-row{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#1a1f45;border:1px solid #2c3157;border-radius:10px;margin-bottom:6px}
+.title-row.locked{opacity:.5}
+.upd-item{margin-bottom:12px;font-size:14.5px;line-height:1.5}
+.upd-item b{color:#f5c542}
+.npc-face{font-size:44px;text-align:center}
+.npc-name{text-align:center;font-weight:800;color:#f5c542;font-size:18px;margin:4px 0}
+.npc-text{text-align:center;color:#dfe3ff;font-size:15px;line-height:1.5;margin-bottom:12px}
+.skill-row{display:flex;align-items:center;gap:8px;background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px;margin-bottom:8px}
+.skill-row .ic{font-size:24px}
+.skill-row .nm{flex:1}
+.skill-row .nm b{display:block}
+.skill-row .nm small{color:#9aa3c7}
+.skill-row .cost{color:#ffd54a;font-weight:800;font-size:13px;white-space:nowrap}
+.upgrade-btn{padding:8px 12px;border-radius:9px;background:linear-gradient(180deg,#f5c542,#c8901a);color:#3a2500;font-weight:800;white-space:nowrap}
+.upgrade-btn:disabled{opacity:.4}
+.death-overlay{position:absolute;inset:0;background:rgba(0,0,0,.78);z-index:80;display:flex;align-items:center;justify-content:center}
+.death-box{text-align:center}
+.death-title{font-size:34px;font-weight:900;color:#ff5252;text-shadow:0 2px 12px #000}
+.death-count{font-size:64px;font-weight:900;color:#fff;margin-top:10px}
+#toast-root{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:92vw}
+.toast{background:rgba(10,12,30,.95);border:1.5px solid #f5c542;color:#fff;border-radius:10px;padding:9px 16px;font-size:14.5px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.6);text-align:center;max-width:100%}
+.floors-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.floor-btn{padding:10px 0;border-radius:9px;background:#232850;border:1.5px solid #3a4066;font-weight:700;font-size:14px;text-align:center}
+.floor-btn.sel{border-color:#f5c542;color:#f5c542}
+.floor-btn.locked{opacity:.4}
+.qr-box{background:#fff;color:#000;border-radius:12px;padding:12px;text-align:center;font-size:13px;word-break:break-all}
+.qr-box .qr{font-size:40px}
+.adm-tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.adm-tabs button{flex:1;padding:9px 2px;border-radius:9px;background:#232850;border:1.5px solid #3a4066;font-size:13px;font-weight:700}
+.adm-tabs button.sel{border-color:#f5c542;color:#f5c542}
+.adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adm-grid .btn-dark{padding:10px 6px;font-size:13.5px}
+.zod-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.zod-card{background:#1a1f45;border:1.5px solid #3a4066;border-radius:12px;padding:10px;text-align:center}
+.zod-card b{display:block;font-size:15px}
+.zod-card small{color:#9aa3c7}
+.zod-card .pts{color:#f5c542;font-weight:800;margin-top:4px}
+@media (max-width:420px){
+  .auth-title{font-size:28px}
+  .auth-heading{font-size:21px}
+  #hud{width:calc(100vw - 118px)}
+  .hud-name{font-size:15px}
+  .floor-label{font-size:12px;max-width:34vw}
+  .inv-side{width:54px}.inv-side .slot{width:54px;height:54px}
+  .inv-under .slot{width:54px;height:54px}
+  .class-info{width:104px;font-size:12px}
+  .class-list{width:96px}
 }
-/* Barra do Boss: NÃO fica no HUD — fica no meio da tela do mapa, um pouco
-   para cima, menor. Só aparece na sala do Boss. */
-#bossbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(300px,62%);display:none;background:rgba(10,6,20,.85);border:1px solid #7f1d1d;border-radius:10px;padding:5px 10px 6px;font-size:12px;text-align:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-#bossbar .bar{height:7px;margin:3px 0 0}
-#topright{display:flex;gap:5px;flex-shrink:0;min-width:0}
-/* #place travado em 46vw com reticências: o botão do lugar nunca estica nem aperta o HUD ao trocar de lugar — HUD do MESMO tamanho na cidade e na torre, igual ao da foto do Magno (andar 8). */
-#place{background:#241a3d;border:2px solid #5b4a8a;border-radius:9px;padding:3px 6px;font-size:10px;font-weight:800;color:#fff;align-self:flex-start;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#fsBtn{background:#241a3d;border:2px solid #5b4a8a;border-radius:9px;padding:4px 6px;font-size:13px;line-height:1;color:#fff;align-self:flex-start}
-#menuBtn{background:#0f1f16;border:2px solid #22c55e;border-radius:9px;padding:1px 7px 2px;color:#fff;font-size:16px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:0}
-#menuBtn span{font-size:10px;font-weight:700}
-#wrap{flex:1;position:relative;background:#000;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none}#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-weight:700;z-index:5;display:none}
-#bottombar{display:flex;gap:6px;padding:5px 6px;background:#000}
-#bottombar .bb{flex:1;min-width:0;background:#241a3d;border:2px solid #4a3a75;border-radius:12px;padding:5px 3px 4px;color:#fff;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px}
-#bottombar .bb .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e}
-#bottombar .bb .ic{font-size:18px;line-height:1.2}
-#bottombar .bb b{font-size:14px}
-#bottombar .bb small{font-size:10px;color:#b8b0d0;font-weight:600}
-#bottombar #autoBtn.on{background:#2e9e5b;border-color:#4ade80}
-#bottombar #autoBtn.on small{color:#eafff0}
-.panel{position:absolute;inset:8% 4%;background:#141428;border:1px solid #555;border-radius:14px;padding:14px;overflow:auto;z-index:6;display:none}.panel h2{margin-bottom:8px}.item{border:1px solid #444;border-radius:10px;padding:8px;margin:6px 0;display:flex;justify-content:space-between;gap:8px}.raro{color:#3b82f6}.epico{color:#a855f7}.lendario{color:#f59e0b}.mitico{color:#ef4444}.divino{color:#ffd700}.glow{animation:glow 1.2s infinite alternate}@keyframes glow{from{box-shadow:0 0 6px currentColor,0 0 2px currentColor}to{box-shadow:0 0 18px currentColor,0 0 6px currentColor}}
-/* Brilho por raridade (Raro → Mítico/Divino): quanto maior a raridade, mais forte e mais rápido o brilho. Vale na mochila, no loot do baú, na loja e na forja. */
-.glow-raro{animation-duration:1.2s}
-.glow-epico{animation-duration:1s;filter:brightness(1.12)}
-.glow-lendario{animation-duration:.85s;filter:brightness(1.18)}
-.glow-mitico{animation-duration:.7s;filter:brightness(1.25)}
-.glow-divino{animation-duration:.6s;filter:brightness(1.3)}
-/* Brilho da arma equipada no herói: o brilho em canvas já pulsa na cor da raridade (ver drawHeroSprite). *//* Chat: só o ícone 💬 na tela, sem barra fixa. O painel só abre ao tocar no ícone.
-   Mensagem nova com o chat fechado soma 1 no selo vermelho do ícone. */
-#chatFab{position:absolute;left:8px;bottom:8px;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:5;box-shadow:0 4px 16px rgba(0,0,0,.6),0 0 12px rgba(124,58,237,.6);padding:0}
-#chatBadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
-#interactBtn{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;background:#33241a;border:2px solid #f5c542;color:#fff;font-size:15px;padding:10px 18px;box-shadow:0 4px 18px rgba(0,0,0,.6),0 0 12px rgba(245,197,66,.4);white-space:nowrap}
-#chatbox{position:absolute;left:8px;bottom:68px;width:min(92%,380px);background:#141428ee;border:1px solid #7c3aed;border-radius:12px;padding:8px;z-index:6;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-#chatbox .chat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-#chatbox .chat-head button{padding:2px 8px;font-size:12px}
-#chatlog{max-height:150px;overflow:auto}#chatlog div{margin:2px 0}#chatbox input{margin:2px 0;padding:6px}.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}.tabs button{background:#262640;padding:6px 8px;font-size:12px}
-
-/* Menu rápido — painel PEQUENO e compacto, no topo à direita, como no print da versão antiga.
-   Não é painel de tela cheia: só ~360px de largura, ícones pequenos com nomezinho embaixo. */
-.menu-panel{position:absolute;top:8px;right:8px;width:min(360px,calc(100vw - 16px));max-width:calc(100vw - 16px);background:#241a3d;border:2px solid #5b4a8a;border-radius:16px;padding:10px;z-index:7;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-.menu-city{width:100%;display:flex;align-items:center;gap:10px;background:#33241a;border:2px solid #b8860b;border-radius:12px;padding:9px 12px;color:#fff;text-align:left}
-.menu-city .ic{font-size:28px;line-height:1;flex-shrink:0}
-.menu-city .tt{display:flex;flex-direction:column;gap:1px;min-width:0}
-.menu-city .tt b{font-size:19px;font-weight:800;color:#fff}
-.menu-city .tt small{font-size:13px;color:#b8a0d0;font-weight:600}
-.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px;margin-top:10px}
-.menu-item{background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 1px 4px;color:#e6e0f5;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;line-height:1.15;min-width:0;overflow:hidden}
-.menu-item .ic{font-size:24px;line-height:1}
-.menu-item .lb{font-size:11px;white-space:normal;text-align:center;overflow-wrap:break-word;line-height:1.25}
-@media (max-width:360px){.menu-panel{padding:8px}.menu-item .ic{font-size:22px}.menu-item .lb{font-size:10px}.menu-city .tt b{font-size:17px}}
-.menu-item .lk{font-size:11px;color:#c9b8e8;font-weight:700}
-.menu-item.sel{border-color:#f5c542;background:rgba(245,197,66,.12);color:#f5c542}
-.menu-item.sair{color:#f87171}
-.menu-item.sair .lb{color:#f87171}
-.menu-item.locked{opacity:.9}
-.menu-item .rune-ic{color:#f59e0b;font-size:24px;line-height:1}
-
-.chat-adm{color:#ef4444;font-weight:800;text-shadow:0 0 10px #facc15,0 0 4px #facc15}
-.adm-sec{border:1px solid #f5c542;border-radius:10px;padding:10px;margin:10px 0}
-.adm-sec h3{color:#f5c542;margin-bottom:6px}
-.adm-sec input,.adm-sec select{margin:4px 0}
-.adm-danger{border-color:#dc2626}.adm-danger h3{color:#ef4444}
-
-/* Botões de upgrade: aceso quando dá para comprar, apagado quando falta ouro. */
-.upBtn{background:linear-gradient(180deg,#e8b93a,#b8860b);color:#fff;font-weight:800;box-shadow:0 0 8px rgba(184,134,11,.55);min-width:96px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:1px;flex-shrink:0}
-.upBtn .up-cost{font-size:15px}
-.upBtn small{font-size:12px;font-weight:600;color:#fff}
-.upBtn.off,.upBtn:disabled{background:#2a2a3a;color:#888;opacity:.55;cursor:not-allowed;box-shadow:none}
-/* Painel de melhorias (Ataques / Magias / Passivas) no estilo do print da versão antiga:
-   título dourado, ouro do jogador e ✕ no topo, texto de introdução e linhas
-   em cartões roxos com ícone, nome + nível, valor atual e descrição. */
-.panel-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
-.panel-head h2{flex:1;min-width:0;color:#f5c542;font-size:20px}
-.panel-gold{background:linear-gradient(180deg,#e8b93a,#b8860b);color:#fff;font-weight:800;font-size:15px;border-radius:10px;padding:6px 10px;white-space:nowrap}
-.panel-x{background:#241a3d;border:2px solid #5b4a8a;color:#fff;padding:4px 10px;font-size:14px;flex-shrink:0}
-.panel-intro{color:#c9b8e8;font-size:14px;line-height:1.5;margin:6px 0 4px}
-.panel-intro b{color:#fff}
-.up-row{display:flex;align-items:center;gap:10px;background:#241a3d;border:1px solid #4a3a75;border-radius:12px;padding:10px;margin:8px 0}
-.wing-locked{opacity:.62}
-.wing-locked .up-ic{filter:grayscale(1)}
-.up-ic{font-size:34px;line-height:1;width:44px;text-align:center;flex-shrink:0}
-.up-info{flex:1;min-width:0}
-.up-info b{font-size:16px;color:#fff}
-.up-info .up-cur{font-size:13px;color:#d8d0ea;margin-top:2px;line-height:1.45}
-.up-info .up-cur b{color:#f5c542}
-
-/* ===== Telas de acesso (login / criar conta / escolher personagem) =====
-   Estilo das referências do Magno: noite, castelo, lua, painel escuro com
-   borda dourada e cantos em verde-água. Só CSS — sem arquivos externos. */
-#authBg{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#050a1e 0%,#0a1230 35%,#12204d 60%,#1a2a5e 78%,#0b1030 100%)}
-#authBg .moon{position:absolute;top:6%;right:8%;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 38% 38%,#fffbe8 0%,#e8e4c8 45%,#b8b49a 75%,#8f8b74 100%);box-shadow:0 0 60px 18px rgba(220,225,255,.35),0 0 120px 40px rgba(180,190,255,.15)}
-#authBg .moon::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 62% 55%,rgba(120,120,110,.35) 0 8%,transparent 9%),radial-gradient(circle at 30% 65%,rgba(120,120,110,.3) 0 6%,transparent 7%),radial-gradient(circle at 55% 30%,rgba(120,120,110,.25) 0 5%,transparent 6%)}
-#authBg .stars{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 8%,#cfe0ff,transparent),radial-gradient(2px 2px at 44% 22%,#fff,transparent),radial-gradient(1px 1px at 62% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 26%,#cfe0ff,transparent),radial-gradient(1px 1px at 90% 10%,#fff,transparent),radial-gradient(1.5px 1.5px at 20% 40%,#fff,transparent),radial-gradient(1px 1px at 55% 38%,#cfe0ff,transparent),radial-gradient(1px 1px at 85% 44%,#fff,transparent),radial-gradient(2px 2px at 35% 55%,#fff,transparent)}
-#authBg .castle{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(180deg,transparent,rgba(5,8,25,.55)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 300'%3E%3Cpath fill='%2307102a' d='M0 300V220l40-8v-40l20-14v-30l14-10v-24l12 8v16l14 8v40l30 6v-70l16-12v-26l12-8v-20l12 8v12l12 8v30l24 10v58l34 8v-44l18-10v-34l12-8v-18l12 8v10l12 8v42l30 10v-60l14-10v-22l12-8v-16l12 8v8l12 8v26l20 8v52l36 8v-36l16-8v-24l12 8v16l12 6v44l40 8v80z'/%3E%3C/svg%3E");background-size:cover;background-position:bottom center;opacity:.9}
-#authBg .crystals{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(180deg,transparent,rgba(30,80,180,.35));clip-path:polygon(0 100%,4% 40%,8% 100%,14% 55%,20% 100%,30% 30%,36% 100%,48% 60%,56% 100%,66% 35%,74% 100%,84% 55%,90% 100%,96% 45%,100% 100%)}
-#authWrap{position:relative;z-index:1;min-height:100dvh;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:14px}
-#authWrap .auth-panel{max-width:460px;width:100%;margin:0;padding:26px 26px 20px;text-align:left;background:linear-gradient(180deg,rgba(16,20,38,.97),rgba(8,10,26,.97));border:2px solid #b8860b;border-radius:14px;box-shadow:0 0 0 1px rgba(245,197,66,.25),0 0 50px rgba(0,0,0,.8);position:relative}
-#authWrap .auth-panel::before,#authWrap .auth-panel::after{content:'◆';position:absolute;color:#2dd4bf;font-size:16px}
-#authWrap .auth-panel::before{top:-10px;left:-8px}
-#authWrap .auth-panel::after{top:-10px;right:-8px}
-.auth-logo{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:10px;font-size:30px}
-.logo-torre{font-family:Georgia,serif;font-weight:900;font-size:30px;line-height:1.05;text-align:center;color:#f5c542;text-shadow:0 2px 0 #7c2d12,0 0 18px rgba(245,197,66,.45);letter-spacing:1px}
-.logo-sub{font-size:12px;color:#9db4d8;font-weight:600;letter-spacing:1px}
-.auth-title{text-align:center;color:#f5c542;font-family:Georgia,serif;font-size:22px;letter-spacing:2px;margin:8px 0 14px;border-bottom:1px solid rgba(245,197,66,.35);padding-bottom:10px}
-.fld-label{display:flex;justify-content:space-between;align-items:baseline;color:#c9d2e8;font-size:12px;font-weight:700;letter-spacing:1px;margin-top:10px}
-.fld-label .opt{color:#8a94ad;font-weight:400;letter-spacing:0;text-transform:none}
-.linklike{background:none;border:0;color:#c9d2e8;font-size:12px;font-weight:600;padding:0;text-decoration:underline}
-.fld{display:flex;align-items:center;background:rgba(0,0,0,.55);border:1px solid #3a3f5c;border-radius:8px;margin:5px 0}
-.fld input{flex:1;background:transparent;border:0;margin:0;padding:11px 10px;color:#fff;font-size:15px;outline:none;min-width:0}
-.fld-ic{padding-left:10px;font-size:16px}
-.fld .eye{background:none;border:0;padding:6px 10px;font-size:16px;color:#c9d2e8}
-.save-login{display:flex;align-items:center;gap:8px;color:#e6e0f5;font-size:14px;font-weight:600;margin:12px 0}
-.save-login input{width:auto;margin:0;accent-color:#f5c542}
-.btn-green{width:100%;background:linear-gradient(180deg,#2dd4a7,#0f9d7a);border:1px solid #5eead4;border-radius:8px;padding:13px;font-size:17px;letter-spacing:2px;color:#fff;box-shadow:0 4px 18px rgba(16,185,129,.4)}
-.btn-gold{width:100%;background:linear-gradient(180deg,#f5c542,#b8860b);border:1px solid #fde68a;border-radius:10px;padding:12px 20px;font-size:17px;color:#3a2503;box-shadow:0 4px 18px rgba(245,197,66,.35)}
-.auth-err{color:#ff8080;min-height:18px;margin-top:8px;font-size:13px;text-align:center}
-.auth-ver{color:#8a7fb8;font-size:11px;text-align:center;margin-top:2px}
-.auth-links{text-align:center;font-size:13px;color:#c9d2e8;line-height:1.9;margin-top:6px}
-.auth-links a{color:#5eead4;font-weight:700;text-decoration:none}
-/* Seleção de personagem */
-/* Seleção de personagem — o painel é mais alto que a tela do celular, então
-   ele rola por dentro (max-height + overflow) e a barra de Nome / Voltar /
-   Criar fica GRUDADA embaixo (sticky), sempre visível, mesmo com o
-   teclado aberto. Sem isso o campo Nome e os botões ficavam cortados
-   fora da tela, pois o body tem overflow:hidden. */
-.char-panel{width:min(96vw,980px);max-height:calc(100dvh - 24px);overflow-y:auto;background:linear-gradient(180deg,rgba(12,16,36,.97),rgba(6,8,22,.97));border:2px solid #b8860b;border-radius:16px;padding:18px;box-shadow:0 0 50px rgba(0,0,0,.8)}
-.char-title{text-align:center;color:#f5c542;font-family:Georgia,serif;font-size:20px;letter-spacing:1px;border:2px solid #b8860b;border-radius:20px;padding:6px 18px;display:block;width:max-content;max-width:100%;margin:0 auto 14px;box-shadow:0 0 16px rgba(245,197,66,.3)}
-.char-wrap{display:grid;grid-template-columns:250px 1fr 300px;gap:14px;align-items:start}
-.char-list{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
-.char-item{display:flex;align-items:center;gap:10px;background:#1a1f3d;border:2px solid #3a3f5c;border-radius:12px;padding:8px 10px;color:#fff;text-align:left}
-.char-item .ci{width:44px;height:44px;border-radius:50%;background:#2a2f55;border:2px solid #5b4a8a;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
-.char-item b{display:block;font-size:16px}
-.char-item small{color:#b8b0d0;font-size:12px}
-.char-item.sel{border-color:#f5c542;background:#3a2f10;box-shadow:0 0 14px rgba(245,197,66,.4)}
-.char-item.sel .ci{border-color:#f5c542}
-.char-preview{position:relative;display:flex;align-items:center;justify-content:center;min-height:340px;background:radial-gradient(ellipse at 50% 62%,rgba(60,90,220,.35),transparent 65%)}
-#charCanvas{width:min(100%,340px);height:auto;image-rendering:pixelated}
-.char-platform{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:220px;height:44px;border:4px solid rgba(125,180,255,.8);border-radius:50%;box-shadow:0 0 30px rgba(80,140,255,.7),inset 0 0 20px rgba(80,140,255,.4)}
-.char-stats{background:#141830;border:2px solid #b8860b;border-radius:14px;padding:14px}
-.char-stats h3{font-size:22px;color:#fff}
-.char-stats h3 .cls-ic{color:#a855f7}
-.char-weapons{color:#4ade80;font-weight:700;font-size:13px;margin:2px 0 10px}
-.stat-row{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;margin:7px 0;font-size:14px;font-weight:700}
-.stat-row .st-bar{height:12px;background:#0a0a12;border-radius:6px;overflow:hidden}
-.stat-row .st-bar i{display:block;height:100%;border-radius:6px}
-.char-atk{margin-top:10px;border-top:1px solid rgba(245,197,66,.35);padding-top:10px}
-.char-atk h4{color:#f5c542;font-size:16px;margin-bottom:6px}
-.char-atk .atk-line{display:flex;align-items:center;gap:8px}
-.char-atk .atk-ic{width:40px;height:40px;border-radius:50%;border:2px solid #60a5fa;display:flex;align-items:center;justify-content:center;font-size:20px}
-.char-atk b{display:block}
-.char-atk small{color:#b8b0d0}
-.char-bottom{display:flex;gap:10px;margin-top:16px;align-items:center;position:sticky;bottom:0;z-index:2;background:linear-gradient(180deg,rgba(12,16,36,.98),rgba(6,8,22,.98));padding:10px 0 2px;border-top:1px solid rgba(245,197,66,.25)}
-.char-bottom .ghost{flex:0 0 auto}
-.char-bottom input{flex:1;margin:0;text-align:center;font-size:16px;font-weight:700;border:2px solid #7c3aed}
-.char-bottom .btn-gold{flex:0 0 170px;width:auto}
-@media (max-width:900px){
-  #authWrap{flex-direction:column}
-}
-@media (max-width:820px){
-  #authWrap{justify-content:center;align-items:center}
-  .char-panel{padding:12px;max-height:calc(100dvh - 16px)}
-  .char-title{font-size:17px;margin:0 auto 10px;padding:5px 14px}
-  .char-wrap{grid-template-columns:1fr;gap:10px}
-  .char-list{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:4px}
-  .char-item{min-width:170px}
-  .char-preview{min-height:190px}
-  .char-platform{bottom:10px;width:160px}
-  #charCanvas{width:min(100%,210px)}
-  .char-stats{padding:10px}
-  .stat-row{margin:4px 0}
-  .char-bottom{flex-wrap:wrap}
-  .char-bottom input{flex:1 1 100%;order:-1}
-  .char-bottom .ghost{flex:1}
-  .char-bottom .btn-gold{flex:1}
-}
-
-/* Loot do baú em grade: cada carta mostra a imagem (emoji do slot), a cor
-   da raridade, a qualidade, o slot onde equipa e os status do item. */
-.loot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
-.loot-card{border:2px solid #555;border-radius:12px;padding:10px;text-align:center;background:#241a3d}
-.loot-img{font-size:44px;line-height:1.2}
-.loot-name{font-weight:800;font-size:15px;margin-top:4px}
-.loot-rar{font-weight:700;font-size:13px}
-.loot-slot{font-size:13px;color:#e6e0f5;margin-top:4px}
-.loot-stat{font-size:13px;margin-top:2px}
-
-/* ===== Inventário em 3 PARTES, igual aos prints do Magno =====
-   Parte 1 Equipado, Parte 2 Mochila (N/40) + texto de comparação,
-   Parte 3 Venda em massa (caixa dourada), e a grade da mochila embaixo.
-   Grade de 5 colunas; célula com ícone, nome curto, borda na cor da
-   raridade e brilho (Raro em diante); ▼ vermelho = pior, ▲ verde = melhor. */
-.inv-sec{font-family:Georgia,serif;font-size:20px;color:#fff;margin:14px 0 8px}
-.inv-sec:first-child{margin-top:2px}
-.inv-head{font-size:19px;line-height:1.4}
-.inv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.inv-cell{position:relative;min-height:78px;background:#241a3d;border:2px solid #555;border-radius:12px;padding:8px 4px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.inv-cell .ic{font-size:26px;line-height:1.2}
-.inv-cell .nm{font-size:11px;font-weight:700;line-height:1.15;color:#e6e0f5;text-align:center;word-break:break-word}
-.inv-cell .nm.dim{color:#8a94ad;font-weight:600}
-.inv-cell .dot{font-size:18px;color:#5b4a8a;line-height:1}
-.inv-cell.empty{background:#1a1a2e;border-color:#3a3f5c;opacity:.75}
-.inv-cell .plus{position:absolute;top:2px;right:5px;font-size:12px;font-weight:800;color:#f5c542;text-shadow:0 1px 2px #000}
-.inv-cell .cmp{position:absolute;top:-7px;left:-7px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.6)}
-.inv-cell .cmp-worse{background:#dc2626}
-.inv-cell .cmp-better{background:#22c55e}
-.inv-cell .cmp-equal{background:#6b7280}
-.inv-cell.sel{outline:2px solid #f5c542;outline-offset:1px}
-.inv-cmp{color:#c9b8e8;font-size:14px;line-height:1.55;margin:4px 0 10px}
-.inv-cmp b{color:#fff}
-.inv-sell{border:2px solid #b8860b;border-radius:14px;padding:12px;background:#2a2118;margin:10px 0}
-.inv-sell h3{color:#f5c542;font-size:18px;font-family:Georgia,serif;margin-bottom:6px}
-.inv-note{color:#d8d0ea;font-size:14px;line-height:1.5;margin-bottom:10px}
-.inv-note b{color:#fff}
-.inv-rar-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.inv-rar{background:#241a3d;border:2px solid #4a3a75;border-radius:10px;padding:8px 10px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:3px}
-.inv-rar .rr-top{display:flex;align-items:center;font-size:15px;font-weight:700}
-.inv-rar .rr-dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:7px;flex-shrink:0}
-.inv-rar .rr-gold{font-size:14px;font-weight:700;color:#f5c542}
-.inv-rar.sel{border-color:#f5c542;background:#3a2f10;box-shadow:0 0 10px rgba(245,197,66,.35)}
-.inv-rar.dim{opacity:.45}
-.inv-status{color:#e6e0f5;font-size:14px;margin:10px 0}
-.inv-sell-btn{width:100%;background:linear-gradient(180deg,#e8b93a,#b8860b);color:#fff;font-size:16px;padding:11px;margin-top:2px}
-.inv-sell-btn.off,.inv-sell-btn:disabled{background:#2a2a3a;color:#888;opacity:.6;cursor:not-allowed;box-shadow:none}
-.inv-sell-btn2{width:100%;background:#262640;color:#fff;font-size:15px;padding:10px;margin-top:8px;border:1px solid #4a3a75}
-.inv-detail{border:2px solid #555;border-radius:14px;padding:16px 12px;text-align:center;background:#241a3d;margin-top:10px}
-.inv-detail .tabs{margin-top:12px}
-
-/* ===== Asas — Loja do Chaos, igual ao print do Magno (Dark Wizard) =====
-   Um cartão por asa, empilhado na vertical (1 por linha no celular e no
-   desktop, sem corte): botão "Criar Asa..." na LATERAL do cartão, com o
-   texto na vertical, como no print; no corpo do cartão ficam o nome em
-   destaque na cor da raridade, o DESENHO da asa, "Nível X+ · sucesso Y%",
-   a caixa de status com borda dourada, os materiais (só os que a asa
-   precisa, com tem/precisa) e a linha "Falta: ..." quando trancada. */
-.wing-grid{display:grid;grid-template-columns:1fr;gap:14px;margin:10px 0}
-.wing-card{background:#141428;border:2px solid #555;border-radius:14px;display:flex;flex-direction:row;align-items:stretch;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-.wing-card.wing-locked{opacity:.78}
-.wing-card.wing-locked .wing-art svg{filter:grayscale(.6)}
-.wing-btn{flex:0 0 52px;width:52px;min-height:180px;background:linear-gradient(180deg,#8a8a8a,#5b5b5b);border:0;border-right:1px solid #777;border-radius:0;padding:10px 4px;font-size:15px;font-weight:800;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.5px;cursor:pointer}
-.wing-btn:not(:disabled){background:linear-gradient(180deg,#e8b93a,#b8860b);border-right-color:#fde68a;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-.wing-btn:disabled{opacity:.75;cursor:not-allowed}
-.wing-body{flex:1;min-width:0;padding:12px;display:flex;flex-direction:column;gap:8px}
-.wing-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:56px}
-.wing-name{font-family:Georgia,serif;font-weight:900;font-size:21px;line-height:1.15;letter-spacing:.5px;text-transform:uppercase;flex:1;overflow-wrap:anywhere}
-.wing-rar{font-size:13px;font-weight:800;margin-top:2px}
-.wing-art{flex-shrink:0;filter:drop-shadow(0 0 8px rgba(255,255,255,.25));animation:wingGlow 2.2s ease-in-out infinite alternate}
-@keyframes wingGlow{from{filter:drop-shadow(0 0 6px rgba(255,255,255,.35))}to{filter:drop-shadow(0 0 16px rgba(255,255,255,.75))}}
-.wing-art svg{display:block}
-.wing-spark{animation:twinkle 1.6s ease-in-out infinite alternate}
-@keyframes twinkle{from{opacity:.25}to{opacity:1}}
-/* Comparação do item do baú: veredito grande + tabela lado a lado */
-.cmp-verdict{font-size:16px;font-weight:900;text-align:center;margin:8px 0}
-.cmp-table{margin:8px 0;border:1px solid #444;border-radius:10px;overflow:hidden}
-.cmp-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;padding:6px 10px;font-size:13px;color:#e6e0f5;text-align:center}
-.cmp-row:nth-child(odd){background:rgba(255,255,255,.05)}
-.cmp-row span:first-child{text-align:left}
-.cmp-head{font-weight:800;color:#facc15;background:rgba(0,0,0,.3)}
-.wing-lvl{text-align:left;color:#60a5fa;font-weight:800;font-size:14px;overflow-wrap:anywhere}
-.wing-stats{border:1px solid #b8860b;border-radius:10px;padding:9px 11px;background:#0f0b1e;display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
-.wing-stats span{font-size:14px;font-weight:700;color:#fff;overflow-wrap:anywhere}
-.wing-mats{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
-.wing-mat{display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:700;color:#e6e0f5}
-.wing-mat b{white-space:nowrap}
-.wing-missing{font-size:12px;color:#f87171;font-weight:700;text-align:left;overflow-wrap:anywhere}
-/* Mensagem de morte: aparece no meio do mapa quando o herói morre e some
-ao voltar para a cidade. Não bloqueia toque (pointer-events:none). */
-#deathMsg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:6;pointer-events:none;text-align:center}
-#deathMsg .death-big{font-size:34px;font-weight:900;color:#ef4444;text-shadow:0 2px 12px #000,0 0 24px rgba(239,68,68,.6)}
-#deathMsg .death-sub{font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;margin-top:6px}
-
-/* v53 — login limpo: idioma, bolinha do servidor, card de Atualizações, X fixo */
-/* Bolinha verde do servidor, lá em cima, só ela (sem texto de servidor). */
-.server-dot{position:fixed;top:14px;left:14px;z-index:3;width:14px;height:14px;border-radius:50%;background:#22c55e;box-shadow:0 0 10px #22c55e,0 0 4px #fff;animation:dotPulse 2s infinite}
-@keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.75}}
-/* Seletor de idioma, lá em cima à direita — funciona: troca o jogo todo. */
-.lang-sel{position:fixed;top:12px;right:12px;z-index:3;background:rgba(10,14,32,.95);border:2px solid #b8860b;border-radius:10px;padding:6px 8px;font-weight:800;font-size:14px;color:#fff;max-width:46vw}
-.lang-sel option{background:#141830;color:#fff}
-.cfg-lang{background:#141830;color:#fff;border:2px solid #b8860b;border-radius:8px;padding:6px 8px;font-weight:800;font-size:14px;max-width:60vw}
-.cfg-lang option{background:#141830;color:#fff}
-/* Login em coluna: o card de Atualizações fica embaixo do painel, no lugar do quadrado vermelho. */
-#authWrap{flex-direction:column}
-/* Card GRANDE de Atualizações, embaixo do painel de login. */
-.updates-card{width:min(460px,100%);margin-top:16px;padding:14px 18px;background:linear-gradient(180deg,rgba(16,20,38,.97),rgba(8,10,26,.97));border:2px solid #b8860b;border-radius:14px;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 0 24px rgba(0,0,0,.7)}
-.updates-card .uc-ic{font-size:30px}
-.updates-card .uc-tt{font-size:20px;font-weight:900;color:#f5c542;letter-spacing:1px}
-.updates-card .uc-sub{font-size:12px;color:#b8b0d0}
-/* Grade de Atualizações: abre por cima da tela, com a lista de tudo. */
-.updates-panel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.78);padding:16px}
-.updates-panel.open{display:flex}
-.updates-box{width:min(560px,94vw);max-height:82dvh;overflow-y:auto;background:linear-gradient(180deg,rgba(16,20,38,.98),rgba(8,10,26,.98));border:2px solid #b8860b;border-radius:14px;padding:16px;color:#e6e0f5;box-shadow:0 0 40px rgba(0,0,0,.8)}
-.updates-head{position:sticky;top:-16px;z-index:2;display:flex;justify-content:space-between;align-items:center;color:#f5c542;font-size:19px;font-weight:900;letter-spacing:1px;background:linear-gradient(180deg,#10142a,#0a0d1f);margin:-16px -16px 8px;padding:12px 16px;border-bottom:1px solid rgba(245,197,66,.35)}
-.updates-x{background:#dc2626;border:2px solid #ef4444;color:#fff;font-size:20px;font-weight:900;width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-#updatesList{list-style:none;font-size:13px;line-height:1.5}
-#updatesList li{margin:10px 0}
-#updatesList li b{color:#f5c542}
-/* X VERMELHO fixo no topo de TODOS os painéis: fica parado mesmo rolando a tela. */
-.panel-head{position:sticky;top:0;z-index:5;background:#141428;margin:-4px -4px 4px;padding:6px 4px;border-radius:10px}
-.panel-x{background:#dc2626;border:2px solid #ef4444;color:#fff;font-size:18px;font-weight:900;width:38px;height:38px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 10px rgba(220,38,38,.6)}
-/* Botões de Config GRANDES, em coluna, largura cheia — nada cortado nem escondido. */
-.cfg-btns{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
-.cfg-btns button{width:100%;padding:14px 12px;font-size:17px;font-weight:800;white-space:normal;line-height:1.3}
-.cfg-btns button.sair{background:#dc2626}
-
-/* ===== Versão antiga ===== */
-.topbtns{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
-#shopBtn{background:#241a3d;border:2px solid #b8860b;border-radius:9px;padding:1px 7px 2px;color:#fff;font-size:16px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:0}
-#shopBtn span{font-size:10px;font-weight:700}
-#vipRow{display:flex;padding:0 4px 2px;background:#000;flex-shrink:0}
-.vip-badge{padding:2px 10px;font-size:11px;font-weight:800;border-radius:20px;border:2px solid #b8860b;background:#241a3d;color:#f5c542}
-.vip-badge.vip-ouro{border-color:#facc15;color:#facc15;box-shadow:0 0 10px rgba(250,204,21,.5)}
-.vip-badge.vip-esmeralda{border-color:#34d399;color:#34d399;box-shadow:0 0 10px rgba(52,211,153,.5)}
-.vip-name-ouro{color:#facc15!important;animation:vipPulse 1.4s infinite alternate}
-.vip-name-esmeralda{color:#34d399!important;animation:vipPulse 1.4s infinite alternate}
-@keyframes vipPulse{from{text-shadow:0 0 4px currentColor}to{text-shadow:0 0 14px currentColor}}
-.vip-ic{font-size:10px;margin-right:2px}
-.vip-ic.ouro{color:#facc15}.vip-ic.esm{color:#34d399}
-.chat-vip-ouro{color:#facc15;font-weight:800}
-.chat-vip-esmeralda{color:#34d399;font-weight:800}
-#chatTabs{display:flex;gap:4px;margin-bottom:4px}
-#chatTabs button{background:#262640;padding:4px 8px;font-size:11px;border-radius:8px}
-#chatTabs button.on{background:#7c3aed;color:#fff}
-#chatbox{background:rgba(16,16,40,.82)}
-/* Inventário versão antiga: herói inteiro no centro, equipamentos nas laterais */
-.inv-hero-wrap{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:start;margin-top:6px}
-.inv-side{display:flex;flex-direction:column;gap:8px}
-.inv-center{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 62%,rgba(245,197,66,.18),transparent 70%);border:2px solid #b8860b;border-radius:14px;overflow:hidden}
-#invHeroCanvas{width:100%;height:auto;display:block}
-.inv-under{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:220px;margin:8px auto 0}
-.inv-under .inv-cell{min-height:64px}
-.inv-cell .ic.faded{opacity:.28;filter:grayscale(.6)}
-.res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
-.res-cell{background:#241a3d;border:2px solid #4a3a75;border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}
-.res-cell .ic{font-size:24px}
-.res-cell b{font-size:13px}
-.res-soon{background:#241a3d;border:2px dashed #4a3a75;border-radius:10px;padding:10px;text-align:center;color:#b8b0d0;font-weight:700;margin:8px 0}
-.tool-row{display:flex;align-items:center;gap:8px;background:#241a3d;border:1px solid #4a3a75;border-radius:10px;padding:8px;margin:6px 0}
-.tool-row .st-bar{flex:1;height:12px;background:#0a0a12;border-radius:6px;overflow:hidden}
-.tool-row .st-bar i{display:block;height:100%;border-radius:6px}
-.char-exist-title{color:#f5c542;font-weight:800;font-size:15px;margin:4px 0 8px;text-align:center}
-.char-exist{display:flex;align-items:center;gap:10px;width:100%;background:#1a1f3d;border:2px solid #5b4a8a;border-radius:12px;padding:10px;color:#fff;text-align:left;margin-bottom:8px}
-.char-exist .ci{width:44px;height:44px;border-radius:50%;background:#2a2f55;border:2px solid #5b4a8a;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
-.char-exist b{display:block;font-size:16px}
-.char-exist small{color:#b8b0d0;font-size:12px}
-.char-exist-note{color:#b8b0d0;font-size:13px;text-align:center;margin:4px 0 10px}

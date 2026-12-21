@@ -1,94 +1,159 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#241a3d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Torre 1000"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="icon" type="image/png" href="/icon-192.png"><title>A Torre dos Mil Andares</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script></head><body>
-<div id="authBg" aria-hidden="true"><div class="moon"></div><div class="stars"></div><div class="castle"></div><div class="crystals"></div></div>
-<div id="authWrap">
-<div class="server-dot" title="Servidor online"></div>
-<select id="langSel" class="lang-sel" onchange="setLang(this.value)" title="Idioma / Language"><option value="pt">🇧🇷 Português</option><option value="en">🇺🇸 English</option><option value="es">🇪🇸 Español</option><option value="fr">🇫🇷 Français</option><option value="ja">🇯🇵 日本語</option></select>
-<div id="login" class="auth-panel">
-<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub" data-i18n="appSub">🏰 MMORPG em tempo real</span></div>
-<h2 class="auth-title" data-i18n="loginTitle">ACESSO DO HERÓI</h2>
-<label class="fld-label" data-i18n="login">LOGIN</label>
-<div class="fld"><span class="fld-ic">👤</span><input id="user" placeholder="sacola" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-<label class="fld-label"><span data-i18n="password">SENHA</span> <button type="button" class="linklike" onclick="togglePass('pass',this)" data-i18n="showPass">mostrar senha</button></label>
-<div class="fld"><span class="fld-ic">🔒</span><input id="pass" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" class="eye" onclick="togglePass('pass',this)" title="Mostrar senha">👁️</button></div>
-<label class="save-login"><input type="checkbox" id="saveLogin"> <span data-i18n="saveLogin">Salvar login e senha</span></label>
-<button id="btnLogin" class="btn-green" data-i18n="enter">ENTRAR NO JOGO</button>
-<p id="loginErr" class="auth-err"></p>
-<p class="auth-ver" id="authVer">versão …</p>
-<p class="auth-links"><span data-i18n="forgotQ">Recuperar conta?</span> <a href="#" onclick="forgotPass();return false" data-i18n="forgotLink">Clique aqui</a><br><span data-i18n="newHere">Novo por aqui?</span> <a href="#" onclick="showAuthView('register');return false" data-i18n="createAcc">Criar conta</a></p>
-</div>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1026">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>A Torre dos Mil Andares</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+<div id="app">
 
-<div id="register" class="auth-panel" style="display:none">
-<div class="auth-logo">👑<span class="logo-torre">A TORRE<br>DOS MIL ANDARES</span><span class="logo-sub" data-i18n="appSub">🏰 MMORPG em tempo real</span></div>
-<h2 class="auth-title" data-i18n="regTitle">CRIAÇÃO DE CONTA</h2>
-<label class="fld-label" data-i18n="regUser">USUÁRIO (LOGIN)</label>
-<div class="fld"><span class="fld-ic">👤</span><input id="regUser" placeholder="Escolha seu login (ex: Aris01)" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-<label class="fld-label" data-i18n="regEmail">EMAIL</label>
-<div class="fld"><span class="fld-ic">✉️</span><input id="regEmail" type="email" placeholder="seu.email@exemplo.com" autocomplete="email"></div>
-<label class="fld-label"><span data-i18n="regPass">SENHA</span> <button type="button" class="linklike" onclick="togglePass('regPass',this)" data-i18n="showPass">mostrar senha</button></label>
-<div class="fld"><span class="fld-ic">🔒</span><input id="regPass" type="password" placeholder="Mínimo de 8 caracteres" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass',this)" title="Mostrar senha">👁️</button></div>
-<label class="fld-label"><span data-i18n="regPass2">CONFIRMAR SENHA</span> <button type="button" class="linklike" onclick="togglePass('regPass2',this)" data-i18n="showPass">mostrar senha</button></label>
-<div class="fld"><span class="fld-ic">🔒</span><input id="regPass2" type="password" placeholder="Repita a senha" autocomplete="new-password"><button type="button" class="eye" onclick="togglePass('regPass2',this)" title="Mostrar senha">👁️</button></div>
-<button id="btnToChar" class="btn-green" data-i18n="createBtn">CRIAR CONTA</button>
-<p id="regErr" class="auth-err"></p>
-<p class="auth-links"><span data-i18n="haveAcc">Já possui uma conta?</span> <a href="#" onclick="showAuthView('login');return false" data-i18n="loginLink">Clique aqui para fazer Login</a></p>
-</div>
+  <!-- ============ TELA DE LOGIN ============ -->
+  <div id="screen-login" class="screen">
+    <div class="langbar"><button id="lang-btn" class="lang-flag" title="Idioma">🇧🇷</button>
+      <div id="lang-list" class="lang-list hidden"></div>
+    </div>
+    <div class="auth-frame">
+      <div class="auth-logo">👑</div>
+      <h1 class="auth-title">A TORRE<br>DOS MIL ANDARES</h1>
+      <div class="auth-sub">🏰 <span data-i18n="mmorpg">MMORPG em tempo real</span></div>
+      <h2 class="auth-heading" data-i18n="acesso">ACESSO DO HERÓI</h2>
+      <hr class="auth-hr">
+      <label class="field-label">LOGIN</label>
+      <div class="field"><span class="field-ico">👤</span><input id="login-user" type="text" autocomplete="username" placeholder="login"></div>
+      <label class="field-label"><span data-i18n="senha">SENHA</span><a href="#" id="show-pass-login" class="show-pass" data-i18n="mostrar">mostrar senha</a></label>
+      <div class="field"><span class="field-ico">🔒</span><input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="eye" data-eye="login-pass">👁️</button></div>
+      <label class="check-row"><input type="checkbox" id="login-remember" checked><span data-i18n="salvar">Salvar login e senha</span></label>
+      <button id="btn-login" class="btn-green" data-i18n="entrar">ENTRAR NO JOGO</button>
+      <div id="login-error" class="auth-error hidden"></div>
+      <div class="auth-links"><span data-i18n="recuperar">Recuperar conta?</span> <a href="#" id="link-recover" data-i18n="clique">Clique aqui</a></div>
+      <div class="auth-links"><span data-i18n="novo">Novo por aqui?</span> <a href="#" id="link-register" data-i18n="criar">Criar conta</a></div>
+      <div id="login-version" class="auth-version">versão antiga</div>
+    </div>
+    <button id="btn-updates" class="updates-card">📰 <b data-i18n="atualizacoes">Atualizações</b> <span data-i18n="oquemudou">o que mudou no jogo</span></button>
+  </div>
 
-<div id="charselect" class="char-panel" style="display:none">
-<div class="char-title" data-i18n="charTitle">✦ Escolha seu personagem ✦</div>
-<div id="charExisting"></div>
-<div class="char-wrap">
-<div class="char-list" id="charList"></div>
-<div class="char-preview"><canvas id="charCanvas" width="360" height="360"></canvas><div class="char-platform"></div></div>
-<div class="char-stats" id="charStats"></div>
-</div>
-<div class="char-bottom">
-<button class="ghost" onclick="showAuthView('register')" data-i18n="back">← Voltar</button>
-<input id="heroName" placeholder="Nome do herói (5 a 16 letras)" maxlength="16" minlength="5" data-i18n-ph="heroNamePh">
-<button id="btnCreateHero" class="btn-gold" data-i18n="createEnter">Criar e entrar</button>
-</div>
-<p id="charErr" class="auth-err"></p>
-</div>
+  <!-- ============ TELA CRIAR CONTA ============ -->
+  <div id="screen-register" class="screen hidden">
+    <div class="langbar"><button class="lang-flag" data-langbtn>🇧🇷</button></div>
+    <div class="auth-frame">
+      <div class="auth-logo">👑</div>
+      <h1 class="auth-title">A TORRE<br>DOS MIL ANDARES</h1>
+      <div class="auth-sub">🏰 <span data-i18n="mmorpg">MMORPG em tempo real</span></div>
+      <h2 class="auth-heading" data-i18n="criacao">CRIAÇÃO DE CONTA</h2>
+      <hr class="auth-hr">
+      <label class="field-label" data-i18n="usuario">USUÁRIO (LOGIN)</label>
+      <div class="field"><span class="field-ico">👤</span><input id="reg-user" type="text" placeholder="Escolha seu login (ex: Aris01)"></div>
+      <label class="field-label">EMAIL</label>
+      <div class="field"><span class="field-ico">✉️</span><input id="reg-email" type="email" placeholder="seu.email@exemplo.com"></div>
+      <label class="field-label"><span data-i18n="senha">SENHA</span><a href="#" class="show-pass" data-i18n="mostrar">mostrar senha</a></label>
+      <div class="field"><span class="field-ico">🔒</span><input id="reg-pass" type="password" placeholder="Mínimo de 8 caracteres"><button type="button" class="eye" data-eye="reg-pass">👁️</button></div>
+      <label class="field-label" data-i18n="confirmar">CONFIRMAR SENHA</label>
+      <div class="field"><span class="field-ico">🔒</span><input id="reg-pass2" type="password" placeholder="Repita a senha"><button type="button" class="eye" data-eye="reg-pass2">👁️</button></div>
+      <button id="btn-register" class="btn-green" data-i18n="criarconta">CRIAR CONTA</button>
+      <div id="register-error" class="auth-error hidden"></div>
+      <div class="auth-links"><span data-i18n="japossui">Já possui uma conta?</span> <a href="#" id="link-login" data-i18n="fazerlogin">Clique aqui para fazer Login</a></div>
+    </div>
+    <button class="updates-card" data-open-updates>📰 <b data-i18n="atualizacoes">Atualizações</b> <span data-i18n="oquemudou">o que mudou no jogo</span></button>
+  </div>
 
-<button id="updatesCard" class="updates-card" onclick="toggleUpdates()"><span class="uc-ic">📰</span><span class="uc-tt" data-i18n="updates">Atualizações</span><span class="uc-sub" data-i18n="updatesSub">o que mudou no jogo</span></button>
-<div id="updatesPanel" class="updates-panel" style="display:none"><div class="updates-box"><div class="updates-head"><span>📰 <span data-i18n="updates">Atualizações</span></span><button class="updates-x" onclick="toggleUpdates()" title="Fechar">✕</button></div><ul id="updatesList"></ul></div></div>
+  <!-- ============ SELEÇÃO DE PERSONAGEM ============ -->
+  <div id="screen-chars" class="screen hidden">
+    <div class="auth-frame char-frame">
+      <h2 class="auth-heading" data-i18n="escolhaheroi">ESCOLHA SEU HERÓI</h2>
+      <hr class="auth-hr">
+      <div id="char-list" class="char-list"></div>
+      <div id="char-create" class="char-create">
+        <div class="char-cols">
+          <div id="class-list" class="class-list"></div>
+          <div class="char-preview"><canvas id="char-preview-canvas" width="220" height="260"></canvas><div id="char-preview-name" class="char-preview-name"></div></div>
+          <div id="class-info" class="class-info"></div>
+        </div>
+        <label class="field-label" data-i18n="nomeheroi">NOME DO HERÓI (mín. 5 letras)</label>
+        <div class="field"><span class="field-ico">⚔️</span><input id="char-name" type="text" maxlength="16" placeholder="Nome do herói"></div>
+        <div id="char-name-warn" class="char-warn hidden"></div>
+        <div class="char-btns">
+          <button id="btn-char-back" class="btn-purple" data-i18n="voltar">Voltar</button>
+          <button id="btn-char-create" class="btn-green" data-i18n="criarentrar">CRIAR E ENTRAR</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ JOGO ============ -->
+  <div id="game-screen" class="hidden">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-top">
+        <div class="hud-name"><span id="hud-vip-badge"></span><span id="hud-name">Herói</span></div>
+        <div class="hud-class"><span id="hud-class-ico">⚔️</span> <span id="hud-class">Guerreiro</span></div>
+        <div class="hud-gold"><span class="coin">🪙</span><span id="hud-gold">0</span></div>
+        <div class="hud-gold hud-dia"><span>💎</span><span id="hud-diamonds">0</span></div>
+      </div>
+      <div class="bar hp"><div id="bar-hp" class="fill"></div><span id="txt-hp">HP 0 / 0</span></div>
+      <div class="bar mp"><div id="bar-mp" class="fill"></div><span id="txt-mp">MP 0 / 0</span></div>
+      <div class="bar xp"><div id="bar-xp" class="fill"></div><span id="txt-xp">XP 0%</span></div>
+      <div class="hud-bottom"><span id="hud-level">Level 1</span><span id="hud-asc">Ascensão ✦ 0</span></div>
+    </div>
+    <button id="btn-vip" class="vip-icon" title="Meu VIP">👑</button>
+
+    <!-- Menu / Loja -->
+    <button id="btn-menu" class="menu-btn">☰<span>Menu</span></button>
+    <button id="btn-shop" class="shop-btn">🛒 Loja</button>
+
+    <!-- Nome do andar -->
+    <button id="floor-label" class="floor-label">🏯 Andar 1</button>
+
+    <!-- Barra do Boss -->
+    <div id="boss-bar" class="boss-bar hidden">
+      <div class="boss-name" id="boss-name">👹 Boss</div>
+      <div class="bar boss"><div id="bar-boss" class="fill"></div><span id="txt-boss">HP 0</span></div>
+    </div>
+
+    <!-- Botão de interação com NPC / portal -->
+    <button id="btn-interact" class="interact-btn hidden">💬 Falar</button>
+
+    <!-- Chat -->
+    <button id="btn-chat" class="chat-btn">💬<span id="chat-badge" class="chat-badge hidden">0</span></button>
+    <div id="chat-panel" class="chat-panel hidden">
+      <div id="chat-tabs" class="chat-tabs">
+        <button data-ch="local" class="active">Local</button>
+        <button data-ch="global">Global</button>
+        <button data-ch="guilda">Guilda</button>
+        <button data-ch="privado">Privado</button>
+      </div>
+      <div id="chat-msgs" class="chat-msgs"></div>
+      <div class="chat-input-row"><input id="chat-input" type="text" maxlength="200" placeholder="Escreva..."><button id="btn-send-chat">➤</button></div>
+    </div>
+
+    <!-- Barra inferior -->
+    <div id="bottom-bar">
+      <button class="bbtn" data-open="ataques">⚔️<b data-i18n="ataques">Ataques</b><small data-i18n="atributos">atributos c/ ouro</small><i class="dot"></i></button>
+      <button class="bbtn" data-open="magias">✨<b data-i18n="magias">Magias</b><small data-i18n="habilidades">habilidades c/ ouro</small><i class="dot"></i></button>
+      <button class="bbtn" data-open="passivas">🛡️<b data-i18n="passivas">Passivas</b><small data-i18n="bonus">bônus c/ ouro</small><i class="dot"></i></button>
+      <button class="bbtn" id="btn-auto">🤖<b data-i18n="automatico">Automático</b><small id="auto-state">DESLIGADO</small><i class="dot"></i></button>
+    </div>
+  </div>
+
+  <!-- ============ PAINÉIS ============ -->
+  <div id="overlay" class="overlay hidden"></div>
+  <div id="panel-root"></div>
+
+  <!-- Morte -->
+  <div id="death-overlay" class="death-overlay hidden">
+    <div class="death-box"><div class="death-title">☠️ Você morreu</div><div id="death-count" class="death-count">4</div></div>
+  </div>
+  <div id="toast-root"></div>
 </div>
-<div id="game">
-<div id="toprow">
-<div id="hud">
-<div class="hud-top">
-<div class="hud-left">
-<span class="name" id="hName">—</span>
-<span class="cls"><span id="hClassIcon">🏹</span> <span id="hClass">—</span></span>
-</div>
-<div class="grids"><div class="grid gold">🪙 <span id="hGold">0</span></div><div class="grid diam">💎 <span id="hDiam">0</span></div></div>
-</div>
-<div class="bar hpbar"><i class="hp" id="hpBar" style="width:100%"></i><span id="hpText">HP 0 / 0</span></div>
-<div class="bar mpbar"><i class="mp" id="mpBar" style="width:100%"></i><span id="mpText">MP 0 / 0</span></div>
-<div class="bar xpbar"><i class="xp" id="xpBar" style="width:0%"></i><span id="xpText">XP 0%</span></div>
-<div class="hud-bottom"><span><span data-i18n="level">Level</span> <b id="hLvl">1</b></span><span class="asc"><span data-i18n="ascension">Ascensão</span> ✦ <b id="hAsc">0</b></span></div>
-</div>
-<div id="topright">
-<button id="place" onclick="showFloors()">Andar 1 ▾</button>
-<button id="fsBtn" onclick="toggleFullscreen()" title="Tela cheia">⛶</button>
-<div class="topbtns">
-<button id="menuBtn" onclick="toggleMenu()">☰<span data-i18n="menu">Menu</span></button>
-<button id="shopBtn" onclick="openDiamondShop()">🛒<span>Loja</span></button>
-</div>
-</div>
-</div>
-<div id="vipRow"><button id="vipBadge" class="vip-badge vip-none" onclick="showMyVip()">👑 VIP</button></div>
-<div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
-<div id="deathMsg" style="display:none"><div class="death-big">☠️ Você morreu</div><div class="death-sub"><span id="deathCount">3</span></div></div>
-<div id="bossbar"><b>👹 <span id="bossName">Boss</span></b> <span id="bossHp"></span><div class="bar boss"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div>
-<button id="chatFab" onclick="toggleChat()" title="Chat">💬<span id="chatBadge" style="display:none">0</span></button>
-<button id="interactBtn" style="display:none" onclick="doInteract()">💬 Falar</button>
-<div id="chatbox" style="display:none"><div class="chat-head"><b>💬 Chat</b><button class="ghost" onclick="toggleChat()">✕</button></div><div id="chatTabs"><button data-ch="local" onclick="setChatChannel('local')">Local</button><button data-ch="global" class="on" onclick="setChatChannel('global')">Global</button><button data-ch="guilda" onclick="setChatChannel('guilda')">Guilda</button><button data-ch="privado" onclick="setChatChannel('privado')">Privado</button></div><div id="chatlog"></div><div style="display:flex;gap:4px"><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
-<div class="panel" id="panel"><div class="panel-head"><h2 id="panelTitle"></h2><span id="panelGold" class="panel-gold"></span><button class="panel-x" onclick="closePanel()" title="Fechar">✕</button></div><div id="panelBody"></div></div>
-<div id="menuPanel" class="menu-panel" style="display:none"></div></div>
-<div id="bottombar">
-<button class="bb" onclick="openTab('ataques')"><i class="dot"></i><span class="ic">⚔️</span><b data-i18n="attacks">Ataques</b><small data-i18n="attacksSub">atributos c/ ouro</small></button>
-<button class="bb" onclick="openTab('magias')"><i class="dot"></i><span class="ic">✨</span><b data-i18n="magics">Magias</b><small data-i18n="magicsSub">habilidades c/ ouro</small></button>
-<button class="bb" onclick="openTab('passivas')"><i class="dot"></i><span class="ic">🛡️</span><b data-i18n="passives">Passivas</b><small data-i18n="passivesSub">bônus c/ ouro</small></button>
-<button class="bb" id="autoBtn" onclick="toggleAuto()"><i class="dot"></i><span class="ic">🤖</span><b data-i18n="auto">Automático</b><small id="autoState">DESLIGADO</small></button>
-</div>
-</div><script src="/sprites.js"></script><script src="/tiles.js"></script><script src="/client.js"></script></body></html>
+<script src="client.js"></script>
+</body>
+</html>

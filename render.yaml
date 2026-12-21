@@ -2,22 +2,10 @@ services:
   - type: web
     name: a-torre-dos-mil-andares
     env: node
-    plan: free
     buildCommand: npm install
     startCommand: npm start
-    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        sync: false
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: PIX_QR_IMAGE_URL
-        sync: false
-      - key: PIX_COPY_PASTE
-        sync: false
-      - key: PIX_RECEIVER
-        sync: false
-      - key: MERCADO_PAGO_ACCESS_TOKEN
         sync: false

@@ -1,70 +1,94 @@
-# A Torre dos Mil Andares — VERSÃO ANTIGA
+# A Torre dos Mil Andares — versão antiga (backend)
 
-> ⚠️ **Este repositório agora contém a VERSÃO ANTIGA** (a do servidor Muse).
-> A v56 do Render foi **substituída** por esta versão. O save da v56 **não**
-> vem para cá: o banco começa vazio e todo mundo cria conta e herói novos.
-> A versão antiga não tem link público — é a versão do servidor Muse, com
-> registro, auto-save e até 2 heróis por conta.
+Backend reescrito do zero em 2026-12-20, seguindo só as regras da versão antiga
+do Muse (ver `~/MEMORY.md` e `~/memory/topics/a-torre-dos-mil-andares*.md`).
+Nada da versão nova/Render foi aproveitado ou copiado.
 
-MMORPG medieval: torre de 1000 andares, chefe a cada 5 andares, 5 classes
-(Guerreiro, Arqueiro, Mago, Assassino, Guardião), nível 200+, ascensão,
-zodíaco (12 signos), runas, pet, forja, baús raros, guilda, chat, troca,
-ranking, Cidade Luar (andar 100), Torre dos Mestres, Torre dos Recursos,
-VIP e Loja de Diamante.
+## Stack
 
-## Como funciona
+- Node.js + Express + Socket.IO
+- PostgreSQL via `DATABASE_URL` (Neon no Render). Sem `DATABASE_URL`, usa JSON
+  local (`data.json`) — é o modo usado em desenvolvimento/teste.
 
-- **Servidor:** Node.js + Express + Socket.IO (`server.js`). Valida movimento, combate, ouro, XP e progressão.
-- **Banco:** PostgreSQL via `DATABASE_URL` (Neon). Sem `DATABASE_URL`, o servidor usa um arquivo JSON local (`data/local-db.json`) — o progresso sobrevive ao reinício.
-- **Multiplayer:** jogadores no mesmo andar/cidade se veem se mover (polling do servidor, não WebSocket em tempo real) e conversam no chat. Dois jogadores juntos em tempo real nunca foi testado — não prometa isso.
-- **Save:** o progresso salva no servidor a cada 2 segundos.
-- **Regras principais (versão antiga):** até 2 heróis por conta; sem pontos de atributo ao subir de nível — tudo sobe com ouro (Ataques, Magias, Passivas); XP de monstro é 10% do original; mapas começam pretos e clareiam para sempre onde o herói passa; baús são raros (~286 em 1000 andares, 1 às vezes 2); andar 100 é a Cidade Luar; Torre dos Mestres (100 andares) só entra pela Cidade Luar; Divino nunca dropa (só comprado com 💎 de Heitor); VIP não aumenta dano; ascensão só com a NPC Seraphina, na cidade, a partir do nível 200. Sem poções. Sem pesca (vem depois).
-
-## Rodar local
+## Rodar
 
 ```bash
 npm install
-npm start
+npm start            # porta $PORT (padrão 3000)
 ```
 
-Abra http://localhost:10000
+## Deploy (Render)
 
-Variáveis de ambiente (todas opcionais no desenvolvimento):
+O `render.yaml` cria o serviço web Node `a-torre-dos-mil-andares`.
+Configure `DATABASE_URL` no painel do Render apontando para o Neon.
+Sem `DATABASE_URL` o servidor sobe mesmo assim (JSON local, dados não persistem
+entre deploys — use só para teste).
 
-| Variável | Para quê |
+## Variáveis de ambiente
+
+| Variável | Uso |
 |---|---|
-| `DATABASE_URL` | PostgreSQL (Neon). Sem ela, usa `data/local-db.json`. |
-| `SESSION_SECRET` | Segredo dos tokens de login. |
-| `PIX_QR_IMAGE_URL` | URL da imagem do QR Code Pix manual do Magno. |
-| `PIX_COPY_PASTE` | Código copia e cola do Pix manual do Magno. |
-| `PIX_RECEIVER` | Nome de quem recebe o Pix manual. |
-| `MERCADO_PAGO_ACCESS_TOKEN` | Token do Mercado Pago para o Pix automático. Sem ele, o Pix é manual e `/api/pix/status` retorna `configured: false`. |
+| `PORT` | Porta do servidor (Render define sozinho) |
+| `DATABASE_URL` | PostgreSQL (Neon). Sem ela, fallback JSON local |
+| `PIX_QR_IMAGE_URL` | URL da imagem do QR Code Pix manual do ADM |
+| `PIX_COPY_PASTE` | Código copia-e-cola Pix manual do ADM |
+| `PIX_RECEIVER` | Nome/chave do recebedor Pix (exibido no painel) |
+| `MERCADO_PAGO_ACCESS_TOKEN` | Pix automático. Sem ele, `/api/pix/status` retorna `configured:false` e só o Pix manual funciona |
 
-Nunca coloque chave Pix ou token real no código — só via variável de ambiente.
+**Nunca coloque chave Pix real no código** — só via variáveis de ambiente.
 
-## Publicar no Render (grátis, sem cartão)
+## Regras implementadas (versão antiga)
 
-O repositório já está ligado ao Render, no serviço **a-torre-dos-mil-andares**,
-com auto-deploy a cada push na branch `main`.
+- Registro/login; login `sacola` é o ADM exclusivo. Até 2 heróis por conta,
+  nome de 5 a 16 letras, nomes únicos. Auto-save (o cliente salva a cada 2s;
+  `POST /api/save` e evento socket `save`).
+- 5 classes: Guerreiro, Arqueiro, Mago, Assassino, Guardião.
+- Torre de 1000 andares, desbloqueio andar por andar; boss a cada 5 andares;
+  andar 100 = Cidade Luar (sem monstros; portais Descer → 99 e Subir → último
+  andar aberto acima de 100). Torre dos Mestres: 100 andares, monstros nível
+  200–400+, só pela Cidade Luar.
+- Monstros nível andar+2 a +5, tipos rotando a cada 2 andares (corpo a corpo,
+  arqueiros, magos). Buff andar 50 (+25% dano / +30% def / +20% HP) e andar 101
+  (+80% / +120% / +40%, acumulando). XP de monstro 10%.
+- Baús raros (~287/1000 andares, 1 às vezes 2). Morte com contagem de 4s,
+  respawn com Automático desligado (Cidade Central ou Luar, conforme onde morreu).
+- Divino **nunca** dropa (teto Mítico); só comprado de Heitor na Luar
+  (anel/colar 500 💎, arma 1500, demais 1000). Forja de Heitor a partir de Raro.
+  Runas: boss 0,8%. Slots em drops: 1 slot 1%, 2 slots 0,8%, 3 slots 0,6%,
+  4 slots 0,3%. Drops de todas as classes.
+- Asas: 10 tipos, 7 ascensões para criar/comprar. Míticas Abismo, Firmamento,
+  Eterna e Divina da Torre compradas com 💎 (800 / 1200 / 1500 / 2000 —
+  valores definidos neste backend, Magno não deu preços).
+- VIP Ouro 300 💎 / 15 dias (+15% ouro, +25% XP, +35% drop) e Esmeralda
+  500 💎 / 30 dias (+25% / +45% / +50%). **VIP não aumenta dano.**
+  Renovar soma dias ao tempo restante.
+- Loja de Diamante: pacotes de 💎 por ouro (10 💎 / 1500 até 1000 💎 / 90000)
+  e ferramentas por 10 💎 cada. Pix: pacotes 100/350/750/1500/3000 💎
+  (R$ 9,90 / 29,90 / 59,90 / 109,90 / 199,90); manual por padrão, automático
+  só com `MERCADO_PAGO_ACCESS_TOKEN`.
+- Torre dos Recursos: 2 caminhos × 6 andares por raridade; coleta 1–5 recursos,
+  nó some e volta em 30s; forja de ferramentas (custos da versão antiga);
+  pets de recurso só com 💎 (50/150/400/1000/2500/6000).
+- ADM completo (só `sacola`): dar/tirar ouro, diamantes, XP, level, ascensões,
+  VIP, renomear/mudar classe, criar/dar/remover itens, materiais, asas, pets,
+  runas, zodíaco, andares, banir, resetar servidor.
+- Guildas (criar: nível 50 + 300k ouro). Ranking 4 abas (Poder, Andar, Guilda,
+  Ascensão) só com o nome. Chat Local/Global/Guilda/Privado, limpo após
+  1 minuto fora. Trade com confirmação dos dois lados. Títulos (40).
+  Baú de 30 espaços por cidade. Progressão por ouro em Ataques/Magias/Passivas
+  (sem pontos de atributo ao subir de nível). Fortalecimento +15 só a partir
+  do andar 30; forja de equipamentos só a partir do andar 55. Runas 2
+  ascensões, pet 4, zodíaco 6 (1 ponto por ascensão depois), asas 7.
 
-1. No Neon, crie o projeto e copie a string de conexão.
-2. No Render, no serviço **a-torre-dos-mil-andares**, deixe a variável `DATABASE_URL` com essa string. `SESSION_SECRET` já é gerada pelo `render.yaml`.
-3. Preencha `PIX_QR_IMAGE_URL`, `PIX_COPY_PASTE` e `PIX_RECEIVER` com os dados do Pix manual do Magno (só se quiser o Pix manual na loja). Sem `MERCADO_PAGO_ACCESS_TOKEN`, o Pix fica manual.
-4. Faça push para a branch `main` no GitHub — o Render faz deploy automático.
-5. Se o deploy não começar sozinho, no serviço clique em **Manual Deploy**.
+## Contrato de API
 
-Atenção: o plano Free do Render dorme após 15 minutos sem jogadores; o primeiro jogador espera cerca de 1 minuto para acordar. O Postgres grátis do Render expira em 30 dias — por isso usamos o Neon.
-
-## Atenção sobre o save
-
-O save da versão do Muse **não** vem para o Render e vice-versa. Cada banco
-começa vazio: todo mundo cria conta e herói novos nesta versão.
+Ver `server.js` — REST com Bearer token e Socket.IO, conforme o contrato
+definido para o frontend (mesmos endpoints, eventos e shape do herói).
+`GET /api/version` retorna `{"build":1,"version":"2026-12-20-antiga-v2"}`.
 
 ## Arquivos
 
-- `server.js` — servidor, combate, monstros, chat, ranking, guilda, loja, recursos, asas, Pix, ADM, save
-- `src/game.js` — regras (classes, raridades, XP, andares, títulos, VIP, ferramentas)
-- `public/index.html`, `public/client.js`, `public/style.css` — jogo no navegador (celular e computador)
-- `API-ANTIGA.md` — documentação de todos os endpoints REST da versão antiga
-- `render.yaml` — configuração do Render (serviço `a-torre-dos-mil-andares`)
-- `package.json` — `npm start` roda `node server.js`
+- `server.js` — Express + Socket.IO, todas as rotas e eventos.
+- `src/game.js` — regras puras (classes, monstros, itens, asas, VIP, recursos).
+- `src/store.js` — persistência PostgreSQL / JSON local.
+- `public/` — frontend (outro agente; servido estaticamente, não mexer aqui).
