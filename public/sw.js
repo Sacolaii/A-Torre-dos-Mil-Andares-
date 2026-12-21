@@ -1,5 +1,5 @@
 /* A Torre dos Mil Andares — service worker (versão antiga) */
-const CACHE='torre-antiga-v1';
+const CACHE='torre-antiga-v2';
 const ASSETS=['./','./index.html','./style.css','./client.js','./manifest.json'];
 
 self.addEventListener('install',e=>{
