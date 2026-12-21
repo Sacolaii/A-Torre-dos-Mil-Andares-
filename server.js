@@ -9,6 +9,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const path = require('path');
 
 const game = require('./src/game');
@@ -25,10 +26,19 @@ function hashPassword(password) {
   return `${salt}:${hash}`;
 }
 function checkPassword(password, stored) {
-  const [salt, hash] = String(stored).split(':');
+  const s = String(stored || '');
+  if (!s) return false;
+  // Hash bcrypt da v56 (começa com $2) — conferido com bcryptjs.
+  if (s.startsWith('$2')) {
+    try { return bcrypt.compareSync(password, s); } catch (e) { return false; }
+  }
+  // Formato atual: scrypt `salt:hash`.
+  const [salt, hash] = s.split(':');
   if (!salt || !hash) return false;
   const h = crypto.scryptSync(password, salt, 64).toString('hex');
-  return crypto.timingSafeEqual(Buffer.from(h), Buffer.from(hash));
+  const a = Buffer.from(h), b = Buffer.from(hash);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 // ---------------------------------------------------------------- sessões (memória)
@@ -143,7 +153,14 @@ app.post('/api/login', async (req, res) => {
   try {
     const { username, password } = req.body || {};
     const acc = await store.findAccountByUsername(username);
-    if (!acc || !checkPassword(password, acc.password_hash)) return res.status(401).json({ error: 'Login ou senha inválidos.' });
+    // Conta antiga da v56 guarda a senha em `passhash` (bcrypt);
+    // conta nova guarda em `password_hash` (scrypt).
+    const stored = acc && (acc.password_hash || acc.passhash);
+    if (!acc || !checkPassword(password, stored)) return res.status(401).json({ error: 'Login ou senha inválidos.' });
+    // Migração transparente: senha bcrypt conferida -> regrava em scrypt.
+    if (stored && String(stored).startsWith('$2')) {
+      try { await store.updatePasswordHash(acc.username, hashPassword(password)); } catch (e) { console.error('[login] migração de senha falhou:', e.message); }
+    }
     if (acc.banned) return res.status(403).json({ error: 'Conta banida.' });
     const token = newSession(acc);
     noteReturn(username);

@@ -43,6 +43,15 @@ async function init() {
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+      // Migração do esquema da v56 (Render): a tabela accounts da v56 tem
+      // `passhash` (bcrypt) e não tem `password_hash`; `heroes` em vez de
+      // `characters`; guilds sem `motto`. Não apaga nem altera nenhum dado.
+      await pool.query(`
+        ALTER TABLE accounts ADD COLUMN IF NOT EXISTS password_hash TEXT;
+        ALTER TABLE accounts ADD COLUMN IF NOT EXISTS passhash TEXT;
+        ALTER TABLE accounts ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE guilds ADD COLUMN IF NOT EXISTS motto TEXT NOT NULL DEFAULT '';
+      `);
       usePg = true;
       console.log('[store] PostgreSQL conectado.');
       return 'postgres';
@@ -101,6 +110,17 @@ async function createAccount({ username, passwordHash, email }) {
   db.accounts.push(acc);
   writeJson(db);
   return acc;
+}
+// Migração transparente de senha: regrava o hash no formato atual (scrypt).
+// Usado quando uma conta antiga (bcrypt da v56) entra com a senha certa.
+async function updatePasswordHash(username, passwordHash) {
+  if (usePg) {
+    await pool.query('UPDATE accounts SET password_hash = $2 WHERE username = $1', [username, passwordHash]);
+    return;
+  }
+  const db = readJson();
+  const a = db.accounts.find(x => x.username === username);
+  if (a) { a.password_hash = passwordHash; writeJson(db); }
 }
 async function setBanned(username, banned) {
   if (usePg) {
@@ -260,7 +280,7 @@ function dbKind() { return usePg ? 'postgres' : 'json'; }
 
 module.exports = {
   init, dbKind,
-  findAccountByUsername, findAccountByEmail, createAccount, setBanned, listAccounts,
+  findAccountByUsername, findAccountByEmail, createAccount, updatePasswordHash, setBanned, listAccounts,
   charactersByAccount, findCharacterByHeroName, findCharacterById, createCharacterByAdmin,
   createCharacter, saveCharacter, deleteCharacterByHeroName, allCharacters,
   listGuilds, findGuild, createGuild, updateGuildMotto, deleteGuild,
