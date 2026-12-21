@@ -337,3 +337,45 @@ ao voltar para a cidade. Não bloqueia toque (pointer-events:none). */
 .cfg-btns{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
 .cfg-btns button{width:100%;padding:14px 12px;font-size:17px;font-weight:800;white-space:normal;line-height:1.3}
 .cfg-btns button.sair{background:#dc2626}
+
+/* ===== Versão antiga ===== */
+.topbtns{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+#shopBtn{background:#241a3d;border:2px solid #b8860b;border-radius:9px;padding:1px 7px 2px;color:#fff;font-size:16px;line-height:1;display:flex;flex-direction:column;align-items:center;gap:0}
+#shopBtn span{font-size:10px;font-weight:700}
+#vipRow{display:flex;padding:0 4px 2px;background:#000;flex-shrink:0}
+.vip-badge{padding:2px 10px;font-size:11px;font-weight:800;border-radius:20px;border:2px solid #b8860b;background:#241a3d;color:#f5c542}
+.vip-badge.vip-ouro{border-color:#facc15;color:#facc15;box-shadow:0 0 10px rgba(250,204,21,.5)}
+.vip-badge.vip-esmeralda{border-color:#34d399;color:#34d399;box-shadow:0 0 10px rgba(52,211,153,.5)}
+.vip-name-ouro{color:#facc15!important;animation:vipPulse 1.4s infinite alternate}
+.vip-name-esmeralda{color:#34d399!important;animation:vipPulse 1.4s infinite alternate}
+@keyframes vipPulse{from{text-shadow:0 0 4px currentColor}to{text-shadow:0 0 14px currentColor}}
+.vip-ic{font-size:10px;margin-right:2px}
+.vip-ic.ouro{color:#facc15}.vip-ic.esm{color:#34d399}
+.chat-vip-ouro{color:#facc15;font-weight:800}
+.chat-vip-esmeralda{color:#34d399;font-weight:800}
+#chatTabs{display:flex;gap:4px;margin-bottom:4px}
+#chatTabs button{background:#262640;padding:4px 8px;font-size:11px;border-radius:8px}
+#chatTabs button.on{background:#7c3aed;color:#fff}
+#chatbox{background:rgba(16,16,40,.82)}
+/* Inventário versão antiga: herói inteiro no centro, equipamentos nas laterais */
+.inv-hero-wrap{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:start;margin-top:6px}
+.inv-side{display:flex;flex-direction:column;gap:8px}
+.inv-center{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 62%,rgba(245,197,66,.18),transparent 70%);border:2px solid #b8860b;border-radius:14px;overflow:hidden}
+#invHeroCanvas{width:100%;height:auto;display:block}
+.inv-under{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:220px;margin:8px auto 0}
+.inv-under .inv-cell{min-height:64px}
+.inv-cell .ic.faded{opacity:.28;filter:grayscale(.6)}
+.res-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.res-cell{background:#241a3d;border:2px solid #4a3a75;border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.res-cell .ic{font-size:24px}
+.res-cell b{font-size:13px}
+.res-soon{background:#241a3d;border:2px dashed #4a3a75;border-radius:10px;padding:10px;text-align:center;color:#b8b0d0;font-weight:700;margin:8px 0}
+.tool-row{display:flex;align-items:center;gap:8px;background:#241a3d;border:1px solid #4a3a75;border-radius:10px;padding:8px;margin:6px 0}
+.tool-row .st-bar{flex:1;height:12px;background:#0a0a12;border-radius:6px;overflow:hidden}
+.tool-row .st-bar i{display:block;height:100%;border-radius:6px}
+.char-exist-title{color:#f5c542;font-weight:800;font-size:15px;margin:4px 0 8px;text-align:center}
+.char-exist{display:flex;align-items:center;gap:10px;width:100%;background:#1a1f3d;border:2px solid #5b4a8a;border-radius:12px;padding:10px;color:#fff;text-align:left;margin-bottom:8px}
+.char-exist .ci{width:44px;height:44px;border-radius:50%;background:#2a2f55;border:2px solid #5b4a8a;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.char-exist b{display:block;font-size:16px}
+.char-exist small{color:#b8b0d0;font-size:12px}
+.char-exist-note{color:#b8b0d0;font-size:13px;text-align:center;margin:4px 0 10px}

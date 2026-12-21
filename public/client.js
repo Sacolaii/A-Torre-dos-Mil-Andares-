@@ -15,12 +15,12 @@ function addFloater(x,y,text,color){floaters.push({x,y,text,color,life:1.6})}
 // Sangue do herói quando o monstro bate: partículas vermelhas que caem e somem.
 let blood=[]; let heroHitFlash=0;
 function addBlood(x,y,n){for(let i=0;i<(n||8);i++)blood.push({x:x+(Math.random()*16-8),y:y+(Math.random()*10-8),vx:Math.random()*2-1,vy:Math.random()*1.5-0.5,life:1})}
-let cam={x:0,y:0,zoom:0.72};
+let cam={x:0,y:0,zoom:0.56};
 // ===== IDIOMA (v53): 5 línguas — Português, English, Español, Français, 日本語 =====
 // O seletor 🇧🇷 PT lá em cima troca o jogo TODO: login, botões, painéis e
 // menus mudam de idioma na hora e a escolha fica salva no aparelho.
 const I18N={
-pt:{appSub:'🏰 MMORPG em tempo real',loginTitle:'ACESSO DO HERÓI',login:'LOGIN',password:'SENHA',showPass:'mostrar senha',saveLogin:'Salvar login e senha',enter:'ENTRAR NO JOGO',forgotQ:'Recuperar conta?',forgotLink:'Clique aqui',newHere:'Novo por aqui?',createAcc:'Criar conta',regTitle:'CRIAÇÃO DE CONTA',regUser:'USUÁRIO (LOGIN)',regEmail:'EMAIL',regPass:'SENHA',regPass2:'CONFIRMAR SENHA',createBtn:'CRIAR CONTA',haveAcc:'Já possui uma conta?',loginLink:'Clique aqui para fazer Login',charTitle:'✦ Escolha seu personagem ✦',heroNamePh:'Nome do herói (5 a 16 letras)',createEnter:'Criar e entrar',back:'← Voltar',updates:'Atualizações',updatesSub:'o que mudou no jogo',close:'Fechar',level:'Level',ascension:'Ascensão',attacks:'Ataques',attacksSub:'atributos c/ ouro',magics:'Magias',magicsSub:'habilidades c/ ouro',passives:'Passivas',passivesSub:'bônus c/ ouro',auto:'Automático',autoOn:'LIGADO · caçando',autoOff:'DESLIGADO',autoOnToast:'Automático ligado',autoOffToast:'Automático desligado',city:'Cidade',menu:'Menu',backToCity:'Voltar à Cidade',backToCitySub:'voltar p/ cidade',menuHero:'Herói',menuBackpack:'Mochila',menuMissions:'Missões',menuRanking:'Ranking',menuRunes:'Runas',menuPet:'Pet',menuWings:'Asas',menuForge:'Forja',menuConfig:'Config',language:'Idioma',configTitle:'⚙️ Configurações',cfgIntro:'Ajustes do jogo.',fullscreen:'⛶ Tela cheia',install:'📲 Instalar o jogo',checkUpdate:'↻ Verificar atualização',logout:'🚪 Sair da conta',cfgLogoutNote:'Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.',died:'💀 Você morreu',backCityMsg:'Voltando para a cidade…',tabAttacks:'⚔️ Ataques — atributos com ouro',tabMagics:'✨ Magias — habilidades com ouro',tabPassives:'🛡️ Passivas — bônus com ouro',forgotToast:'Recuperar conta: ainda não há recuperação por email — fale com o ADM (sacola) no jogo.',lockRunes:'Runas liberam com 2 ascensões.',lockPet:'Pet libera com 4 ascensões.',lockWings:'Asas liberam com 7 ascensões.',lockForge:'Forja libera no andar 55.'},
+pt:{appSub:'🏰 MMORPG em tempo real',loginTitle:'ACESSO DO HERÓI',login:'LOGIN',password:'SENHA',showPass:'mostrar senha',saveLogin:'Salvar login e senha',enter:'ENTRAR NO JOGO',forgotQ:'Recuperar conta?',forgotLink:'Clique aqui',newHere:'Novo por aqui?',createAcc:'Criar conta',regTitle:'CRIAÇÃO DE CONTA',regUser:'USUÁRIO (LOGIN)',regEmail:'EMAIL',regPass:'SENHA',regPass2:'CONFIRMAR SENHA',createBtn:'CRIAR CONTA',haveAcc:'Já possui uma conta?',loginLink:'Clique aqui para fazer Login',charTitle:'✦ Escolha seu personagem ✦',heroNamePh:'Nome do herói (5 a 16 letras)',createEnter:'Criar e entrar',back:'← Voltar',updates:'Atualizações',updatesSub:'o que mudou no jogo',close:'Fechar',level:'Level',ascension:'Ascensão',attacks:'Ataques',attacksSub:'atributos c/ ouro',magics:'Magias',magicsSub:'habilidades c/ ouro',passives:'Passivas',passivesSub:'bônus c/ ouro',auto:'Automático',autoOn:'LIGADO · caçando',autoOff:'DESLIGADO',autoOnToast:'Automático ligado',autoOffToast:'Automático desligado',city:'Cidade',menu:'Menu',backToCity:'Voltar à Cidade',backToCitySub:'voltar p/ cidade',menuHero:'Herói',menuBackpack:'Mochila',menuMissions:'Missões',menuRanking:'Ranking',menuRunes:'Runas',menuPet:'Pet',menuWings:'Asas',menuForge:'Forja',menuConfig:'Config',language:'Idioma',configTitle:'⚙️ Configurações',cfgIntro:'Ajustes do jogo.',fullscreen:'⛶ Tela cheia',install:'📲 Instalar o jogo',checkUpdate:'↻ Verificar atualização',logout:'🚪 Sair da conta',cfgLogoutNote:'Sair salva o herói e volta para a tela de login. A conta e o herói continuam salvos — é só entrar de novo.',died:'☠️ Você morreu',backCityMsg:'Voltando para a cidade…',tabAttacks:'⚔️ Ataques — atributos com ouro',tabMagics:'✨ Magias — habilidades com ouro',tabPassives:'🛡️ Passivas — bônus com ouro',forgotToast:'Recuperar conta: ainda não há recuperação por email — fale com o ADM (sacola) no jogo.',lockRunes:'Runas liberam com 2 ascensões.',lockPet:'Pet libera com 4 ascensões.',lockWings:'Asas liberam com 7 ascensões.',lockForge:'Forja libera no andar 55.'},
 en:{appSub:'🏰 Real-time MMORPG',loginTitle:'HERO LOGIN',login:'LOGIN',password:'PASSWORD',showPass:'show password',saveLogin:'Save login and password',enter:'ENTER THE GAME',forgotQ:'Recover account?',forgotLink:'Click here',newHere:'New here?',createAcc:'Create account',regTitle:'CREATE ACCOUNT',regUser:'USERNAME (LOGIN)',regEmail:'EMAIL',regPass:'PASSWORD',regPass2:'CONFIRM PASSWORD',createBtn:'CREATE ACCOUNT',haveAcc:'Already have an account?',loginLink:'Click here to log in',charTitle:'✦ Choose your character ✦',heroNamePh:'Hero name (5 to 16 letters)',createEnter:'Create and enter',back:'← Back',updates:'Updates',updatesSub:'what changed in the game',close:'Close',level:'Level',ascension:'Ascension',attacks:'Attacks',attacksSub:'attributes with gold',magics:'Spells',magicsSub:'skills with gold',passives:'Passives',passivesSub:'bonus with gold',auto:'Automatic',autoOn:'ON · hunting',autoOff:'OFF',autoOnToast:'Automatic on',autoOffToast:'Automatic off',city:'City',menu:'Menu',backToCity:'Back to City',backToCitySub:'back to town',menuHero:'Hero',menuBackpack:'Backpack',menuMissions:'Missions',menuRanking:'Ranking',menuRunes:'Runes',menuPet:'Pet',menuWings:'Wings',menuForge:'Forge',menuConfig:'Settings',language:'Language',configTitle:'⚙️ Settings',cfgIntro:'Game settings.',fullscreen:'⛶ Full screen',install:'📲 Install the game',checkUpdate:'↻ Check for update',logout:'🚪 Log out',cfgLogoutNote:'Logging out saves your hero and returns to the login screen. Your account and hero stay saved — just log in again.',died:'💀 You died',backCityMsg:'Returning to the city…',tabAttacks:'⚔️ Attacks — attributes with gold',tabMagics:'✨ Spells — skills with gold',tabPassives:'🛡️ Passives — bonus with gold',forgotToast:'Account recovery: there is no email recovery yet — talk to the ADM (sacola) in the game.',lockRunes:'Runes unlock with 2 ascensions.',lockPet:'Pet unlocks with 4 ascensions.',lockWings:'Wings unlock with 7 ascensions.',lockForge:'Forge unlocks on floor 55.'},
 es:{appSub:'🏰 MMORPG en tiempo real',loginTitle:'ACCESO DEL HÉROE',login:'LOGIN',password:'CONTRASEÑA',showPass:'mostrar contraseña',saveLogin:'Guardar usuario y contraseña',enter:'ENTRAR AL JUEGO',forgotQ:'¿Recuperar cuenta?',forgotLink:'Haz clic aquí',newHere:'¿Nuevo por aquí?',createAcc:'Crear cuenta',regTitle:'CREACIÓN DE CUENTA',regUser:'USUARIO (LOGIN)',regEmail:'EMAIL',regPass:'CONTRASEÑA',regPass2:'CONFIRMAR CONTRASEÑA',createBtn:'CREAR CUENTA',haveAcc:'¿Ya tienes una cuenta?',loginLink:'Haz clic aquí para entrar',charTitle:'✦ Elige tu personaje ✦',heroNamePh:'Nombre del héroe (5 a 16 letras)',createEnter:'Crear y entrar',back:'← Volver',updates:'Actualizaciones',updatesSub:'qué cambió en el juego',close:'Cerrar',level:'Level',ascension:'Ascensión',attacks:'Ataques',attacksSub:'atributos con oro',magics:'Magias',magicsSub:'habilidades con oro',passives:'Pasivas',passivesSub:'bonos con oro',auto:'Automático',autoOn:'ACTIVADO · cazando',autoOff:'DESACTIVADO',autoOnToast:'Automático activado',autoOffToast:'Automático desactivado',city:'Ciudad',menu:'Menú',backToCity:'Volver a la Ciudad',backToCitySub:'volver a la ciudad',menuHero:'Héroe',menuBackpack:'Mochila',menuMissions:'Misiones',menuRanking:'Ranking',menuRunes:'Runas',menuPet:'Mascota',menuWings:'Alas',menuForge:'Forja',menuConfig:'Ajustes',language:'Idioma',configTitle:'⚙️ Ajustes',cfgIntro:'Ajustes del juego.',fullscreen:'⛶ Pantalla completa',install:'📲 Instalar el juego',checkUpdate:'↻ Buscar actualización',logout:'🚪 Cerrar sesión',cfgLogoutNote:'Salir guarda al héroe y vuelve a la pantalla de login. La cuenta y el héroe quedan guardados — solo entra de nuevo.',died:'💀 Has muerto',backCityMsg:'Volviendo a la ciudad…',tabAttacks:'⚔️ Ataques — atributos con oro',tabMagics:'✨ Magias — habilidades con oro',tabPassives:'🛡️ Pasivas — bonos con oro',forgotToast:'Recuperar cuenta: aún no hay recuperación por email — habla con el ADM (sacola) en el juego.',lockRunes:'Las runas se liberan con 2 ascensiones.',lockPet:'La mascota se libera con 4 ascensiones.',lockWings:'Las alas se liberan con 7 ascensiones.',lockForge:'La forja se libera en el piso 55.'},
 fr:{appSub:'🏰 MMORPG en temps réel',loginTitle:'ACCÈS DU HÉROS',login:'LOGIN',password:'MOT DE PASSE',showPass:'afficher le mot de passe',saveLogin:'Enregistrer identifiant et mot de passe',enter:'ENTRER DANS LE JEU',forgotQ:'Récupérer le compte ?',forgotLink:'Cliquez ici',newHere:'Nouveau ici ?',createAcc:'Créer un compte',regTitle:'CRÉATION DE COMPTE',regUser:'UTILISATEUR (LOGIN)',regEmail:'EMAIL',regPass:'MOT DE PASSE',regPass2:'CONFIRMER LE MOT DE PASSE',createBtn:'CRÉER UN COMPTE',haveAcc:'Vous avez déjà un compte ?',loginLink:'Cliquez ici pour vous connecter',charTitle:'✦ Choisissez votre personnage ✦',heroNamePh:'Nom du héros (5 à 16 lettres)',createEnter:'Créer et entrer',back:'← Retour',updates:'Mises à jour',updatesSub:'ce qui a changé dans le jeu',close:'Fermer',level:'Level',ascension:'Ascension',attacks:'Attaques',attacksSub:'attributs avec or',magics:'Magies',magicsSub:'compétences avec or',passives:'Passifs',passivesSub:'bonus avec or',auto:'Automatique',autoOn:'ACTIVÉ · chasse',autoOff:'DÉSACTIVÉ',autoOnToast:'Automatique activé',autoOffToast:'Automatique désactivé',city:'Ville',menu:'Menu',backToCity:'Retour à la ville',backToCitySub:'retour en ville',menuHero:'Héros',menuBackpack:'Sac',menuMissions:'Missions',menuRanking:'Classement',menuRunes:'Runes',menuPet:'Familier',menuWings:'Ailes',menuForge:'Forge',menuConfig:'Réglages',language:'Langue',configTitle:'⚙️ Réglages',cfgIntro:'Réglages du jeu.',fullscreen:'⛶ Plein écran',install:'📲 Installer le jeu',checkUpdate:'↻ Vérifier la mise à jour',logout:'🚪 Se déconnecter',cfgLogoutNote:'Se déconnecter sauvegarde le héros et revient à l’écran de connexion. Le compte et le héros restent sauvegardés — reconnectez-vous.',died:'💀 Vous êtes mort',backCityMsg:'Retour à la ville…',tabAttacks:'⚔️ Attaques — attributs avec or',tabMagics:'✨ Magies — compétences avec or',tabPassives:'🛡️ Passifs — bonus avec or',forgotToast:'Récupération du compte : pas encore de récupération par email — parlez à l’ADM (sacola) dans le jeu.',lockRunes:'Les runes se débloquent avec 2 ascensions.',lockPet:'Le familier se débloque avec 4 ascensions.',lockWings:'Les ailes se débloquent avec 7 ascensions.',lockForge:'La forge se débloque à l’étage 55.'},
@@ -40,6 +40,7 @@ function applyLang(){
 }
 // ===== Grade de Atualizações (v53): a lista é montada sozinha a partir daqui, no idioma atual =====
 const UPDATES=[
+{v:'v57',pt:'Versão antiga: login sempre ao voltar, até 2 heróis por conta, Loja de Diamante com Pix manual, VIP com painel \'Meu VIP\', ranking em 4 abas, guildas, títulos, Torre dos Recursos e Cidade Luar no andar 100.',en:'Old version: always log in on return, up to 2 heroes per account, Diamond Shop with manual Pix, VIP with \'My VIP\' panel, 4-tab ranking, guilds, titles, Resource Tower and Moon City on floor 100.',es:'Versión antigua: login siempre al volver, hasta 2 héroes por cuenta, Tienda de Diamantes con Pix manual, VIP con panel \'Mi VIP\', ranking en 4 pestañas, gremios, títulos, Torre de Recursos y Ciudad Lunar en el piso 100.',fr:'Ancienne version : connexion à chaque retour, jusqu’à 2 héros par compte, Boutique de Diamants avec Pix manuel, VIP avec panneau « Mon VIP », classement en 4 onglets, guildes, titres, Tour des Ressources et Cité Lunaire à l’étage 100.',ja:'旧バージョン：戻るたびにログイン、1アカウント最大2ヒーロー、手動Pixのダイヤモンドショップ、VIP「マイビップ」パネル、4タブのランキング、ギルド、称号、資源の塔と100階の月の街。'},
 {v:'v56',pt:'Loja do Chaos: painel de Asas refeito igual à foto — um cartão por asa, com o botão Criar na lateral, stats e materiais com o que você tem / o que falta.',en:'Chaos Shop: Wings panel rebuilt like the photo — one card per wing, with the Create button on the side, stats and materials with what you have / what you need.',es:'Tienda del Chaos: panel de Alas rehecho como en la foto — una tarjeta por ala, con el botón Crear al lado, estadísticas y materiales con lo que tienes / lo que falta.',fr:'Boutique du Chaos : panneau des Ailes refait comme sur la photo — une carte par aile, avec le bouton Créer sur le côté, stats et matériaux avec ce que vous avez / ce qu’il manque.',ja:'カオスショップ：翼パネルを写真と同じに作り直し。翼ごとに1枚のカード、横に作成ボタン、ステータスと素材（所持数／必要数）付き。'},
 {v:'v55',pt:'Idioma e bolinha do servidor só na tela de login, somem dentro do jogo. Arqueiro sem pulo: parado usa o frame 1 e o andar só usa frames com a cabeça na mesma altura.',en:'Language and server dot only on the login screen, gone in-game. Archer without jumping: idle uses frame 1 and walking uses only frames with the head at the same height.',es:'Idioma y bolita del servidor solo en el login, fuera del juego. Arquero sin saltar: quieto usa el frame 1 y caminar solo usa frames con la cabeza a la misma altura.',fr:'Langue et point serveur seulement sur l’écran de connexion, absents en jeu. Archer sans sauter : immobile sur la frame 1, marche avec la tête à la même hauteur.',ja:'言語とサーバーの点はログイン画面のみ、ゲーム内では消えます。アーチャーのジャンプなし：静止はフレーム1、歩行は頭の高さが同じフレームのみ。'},
 {v:'v54',pt:'Seletor de idioma saiu de cima da HUD: agora só na tela de login, e dentro do jogo em Configurações.',en:'Language selector off the HUD: now only on the login screen, and in-game inside Settings.',es:'Selector de idioma fuera de la HUD: ahora solo en la pantalla de login, y dentro del juego en Ajustes.',fr:'Sélecteur de langue retiré de la HUD : seulement sur l’écran de connexion, et en jeu dans Réglages.',ja:'言語セレクターをHUDから外しました。ログイン画面のみ、ゲーム内では設定から変更できます。'},
@@ -115,9 +116,9 @@ function mazeHasLineOfSight(walls,x0,y0,x1,y1){
   return true;
 }
 function hasLOS(x0,y0,x1,y1){
-  if(!hero||hero.location==='city')return true; // cidade é aberta, sem paredes
-  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-  return mazeHasLineOfSight(mazeForFloor(fl,hero.location==='ancestral'),x0,y0,x1,y1);
+  if(!hero||hero.location==='city'||hero.location==='luar')return true; // cidade e Luar são abertos, sem paredes
+  const fl=isMestres()?mestresFloor():hero.floor;
+  return mazeHasLineOfSight(mazeForFloor(fl,isMestres()),x0,y0,x1,y1);
 }
 function mazeHitsWall(walls,x,y,r){
   const pts=[[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
@@ -125,9 +126,9 @@ function mazeHitsWall(walls,x,y,r){
   return false;
 }
 function mazeWallAt(tx,ty){
-  if(!hero||hero.location==='city')return false;
-  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-  return !!mazeForFloor(fl,hero.location==='ancestral')[ty][tx];
+  if(!hero||hero.location==='city'||hero.location==='luar')return false;
+  const fl=isMestres()?mestresFloor():hero.floor;
+  return !!mazeForFloor(fl,isMestres())[ty][tx];
 }
 // ---- Asas — mesmo conteúdo de src/game.js ----
 // 10 tipos; liberam com 7 ascensões. Cada asa: nível mínimo, % de sucesso,
@@ -139,10 +140,10 @@ const WINGS=[
  { key: 'asaFenix', shape: 'flame', color2: '#dc2626', name: 'Asa da Fênix', icon: '🔥', rarity: 'Épico', level: 40, chance: 0.45, dmgPct: 0.85, hp: 200, mp: 140, def: 50, spdPct: 0.22, cost: { pena: 25, nucleo: 10, chaos: 5, essencia: 10, joia: 2, artefato: 0, zen: 6000 }, color: '#f97316' }, 
  { key: 'asaDragao', shape: 'dragon', color2: '#166534', name: 'Asa do Dragão', icon: '🐉', rarity: 'Lendário', level: 60, chance: 0.40, dmgPct: 1.10, hp: 280, mp: 190, def: 68, spdPct: 0.26, cost: { pena: 40, nucleo: 16, chaos: 8, essencia: 20, joia: 5, artefato: 1, zen: 10000 }, color: '#22c55e' }, 
  { key: 'asaCelestial', shape: 'celestial', color2: '#fff7cc', name: 'Asa Celestial', icon: '✨', rarity: 'Lendário', level: 80, chance: 0.35, dmgPct: 1.40, hp: 380, mp: 260, def: 90, spdPct: 0.30, cost: { pena: 60, nucleo: 25, chaos: 12, essencia: 35, joia: 10, artefato: 3, zen: 16000 }, color: '#facc15' }, 
- { key: 'asaSombria', shape: 'shadow', color2: '#4c1d95', name: 'Asa Sombria', icon: '🌑', rarity: 'Mítico', level: 110, chance: 1.00, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, diamondPrice: 80, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#a855f7' }, 
- { key: 'asaDivina', shape: 'angel', color2: '#fffbeb', name: 'Asa Divina', icon: '👼', rarity: 'Mítico', level: 150, chance: 1.00, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, diamondPrice: 120, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#ffd700' }, 
- { key: 'asaTrovao', shape: 'storm', color2: '#0ea5e9', name: 'Asa do Trovão', icon: '⚡', rarity: 'Mítico', level: 180, chance: 1.00, dmgPct: 2.60, hp: 900, mp: 650, def: 190, spdPct: 0.45, diamondPrice: 200, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#38bdf8' }, 
- { key: 'asaEterna', shape: 'eternal', color2: '#c026d3', name: 'Asa Eterna', icon: '👑', rarity: 'Mítico', level: 200, chance: 1.00, dmgPct: 3.00, hp: 1100, mp: 800, def: 220, spdPct: 0.50, diamondPrice: 300, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#f0abfc' },
+ { key: 'asaAbismo', shape: 'shadow', color2: '#4c1d95', name: 'Asa do Abismo', icon: '🌑', rarity: 'Mítico', level: 110, chance: 1.00, dmgPct: 1.75, hp: 500, mp: 350, def: 115, spdPct: 0.34, diamondPrice: 80, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#a855f7' }, 
+ { key: 'asaDivinaTorre', shape: 'angel', color2: '#fffbeb', name: 'Asa Divina da Torre', icon: '👼', rarity: 'Mítico', level: 200, chance: 1.00, dmgPct: 3.00, hp: 1100, mp: 800, def: 220, spdPct: 0.50, diamondPrice: 300, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#ffd700' }, 
+ { key: 'asaFirmamento', shape: 'celestial', color2: '#0ea5e9', name: 'Asa do Firmamento', icon: '✨', rarity: 'Mítico', level: 150, chance: 1.00, dmgPct: 2.20, hp: 700, mp: 500, def: 150, spdPct: 0.40, diamondPrice: 120, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#38bdf8' }, 
+ { key: 'asaEterna', shape: 'eternal', color2: '#c026d3', name: 'Asa Eterna', icon: '👑', rarity: 'Mítico', level: 180, chance: 1.00, dmgPct: 2.60, hp: 900, mp: 650, def: 190, spdPct: 0.45, diamondPrice: 200, cost: { pena: 0, nucleo: 0, chaos: 0, essencia: 0, joia: 0, artefato: 0, zen: 0 }, color: '#f0abfc' },
 ];
 const WING_MATS=[['pena','Pena 🪶'],['nucleo','Núcleo 💠'],['chaos','Chaos 🔮'],['essencia','Essência ✨'],['joia','Joia 🔷'],['artefato','Artefato 🏺'],['zen','Zen 🪙']];
 function wingBonusClient(h){const o={dmgPct:0,hp:0,mp:0,def:0,spdPct:0};if(!h||!h.wing)return o;const w=WINGS.find(x=>x.key===h.wing);if(!w)return o;const lvl=(h.wingLevels&&h.wingLevels[h.wing])||1;const m=1+0.05*(lvl-1);o.dmgPct=w.dmgPct*m;o.hp=Math.floor(w.hp*m);o.mp=Math.floor(w.mp*m);o.def=Math.floor(w.def*m);o.spdPct=w.spdPct*m;return o}
@@ -259,14 +260,14 @@ function mazeExitTile(floor,ancestral){
 }
 function stairsPos(){
   if(!hero||hero.location==='city')return null;
-  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-  const [tx,ty]=mazeExitTile(fl,hero.location==='ancestral');
+  const fl=isMestres()?mestresFloor():hero.floor;
+  const [tx,ty]=mazeExitTile(fl,isMestres());
   return {x:tx*40+20,y:ty*40+20,tx,ty};
 }
 function bfsPathTo(tx,ty){
   if(!hero||hero.location==='city')return null;
-  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-  const walls=mazeForFloor(fl,hero.location==='ancestral');
+  const fl=isMestres()?mestresFloor():hero.floor;
+  const walls=mazeForFloor(fl,isMestres());
   const [sx,sy]=tileOf(hero.x,hero.y);
   if(sx===tx&&sy===ty)return [];
   const key=(x,y)=>x+','+y;
@@ -305,9 +306,9 @@ function followAutoPath(destTx,destTy,sp){
 // Se o herói salvo estiver dentro de uma parede (ex.: save antigo em (400,420),
 // que no labirinto novo é parede), volta para a entrada do labirinto.
 function snapHeroToMaze(){
-  if(!hero||hero.location==='city')return;
-  const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-  if(mazeHitsWall(mazeForFloor(fl,hero.location==='ancestral'),hero.x,hero.y,10)){hero.x=MAZE_SPAWN.x;hero.y=MAZE_SPAWN.y}
+  if(!hero||hero.location==='city'||hero.location==='luar')return;
+  const fl=isMestres()?mestresFloor():hero.floor;
+  if(mazeHitsWall(mazeForFloor(fl,isMestres()),hero.x,hero.y,10)){hero.x=MAZE_SPAWN.x;hero.y=MAZE_SPAWN.y}
 }
 // Névoa salva no SERVIDOR (hero.cleared, por andar) + no aparelho.
 // Ao entrar, junta o que o servidor tem com o que o aparelho tem — por isso
@@ -321,10 +322,11 @@ function mergeClearedFromHero(){
   }
   if(changed)localStorage.setItem('torre_cleared',JSON.stringify([...cleared]));
 }
-// Zoom da câmera: FIXO 0.72x em TODOS os lugares (cidade, torre, Ancestral).
+// Zoom da câmera: FIXO 0.56x em TODOS os lugares (cidade, torre, Ancestral).
 // A rua/laje tem o mesmo tamanho em todo lugar — do jeito que é no andar da
 // torre, é na cidade também. Não muda de um lugar para o outro.
-const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const cv=document.getElementById('cv');
+let ctx=cv.getContext('2d');
 const CLASSES={Guerreiro:{c:'#c0392b',e:'🛡️'},Arqueiro:{c:'#27ae60',e:'🏹'},Mago:{c:'#8e44ad',e:'🔮'},Assassino:{c:'#2c3e50',e:'🗡️'},'Guardião':{c:'#f1c40f',e:'✨'}};
 // ADM é a CONTA 'sacola', não o nome do herói: o herói do Magno se
 // chama "SacoLa", mas se o nome do herói mudar, o ADM não pode sumir.
@@ -363,7 +365,7 @@ function tryOpenChest(chestId){if(!socket)return;if(Date.now()-_lastChestOpen<80
 // O servidor manda 'chestLoot' só para quem abriu o baú, com o ouro e o item.
 // Cada carta mostra o emoji do slot (a "imagem" do item), a cor da raridade,
 // a qualidade/raridade, o slot onde equipa e os status (poder, +).
-const SLOT_ICON={Elmo:'🪖',Peito:'👕',Luvas:'🧤',Botas:'👢',Arma:'⚔️',Escudo:'🛡️',Amuleto:'📿',Anel:'💍',Capa:'🧥'};
+const SLOT_ICON={Elmo:'🪖',Peito:'👕','Calça':'👖',Botas:'👢',Luvas:'🧤',Arma:'⚔️',Escudo:'🛡️',Colar:'📿',Anel:'💍',Anel2:'💍'};
 // ===== Armas específicas por classe (igual ao servidor, src/game.js) =====
 // Guerreiro = Espada ⚔️, Arqueiro = Arco 🏹, Mago = Cajado 🪄,
 // Assassino = Adagas 🗡️, Guardião = Maça Sagrada 🔨. Cada herói só usa
@@ -600,6 +602,11 @@ async function authLogin(){
   token=j.token;localStorage.setItem('torre_token',token);
   // Conta nova: ainda não tem herói -> vai para a seleção de personagem
   // (escolher classe + digitar o NOME DO HERÓI, separado do login).
+  // Versão antiga: até 2 heróis por conta — busca a lista de personagens
+  // (GET /api/characters). Se o backend ainda não tem essa rota, cai no
+  // fluxo antigo (um herói por conta, vindo do login).
+  const hasChars=await loadCharacters();
+  if(hasChars){document.getElementById('heroName').value='';showAuthView('charselect');return}
   if(j.needsCharacter||!j.hero){pendingHero={username:u,password:p};document.getElementById('heroName').value='';showAuthView('charselect');return}
   hero=j.hero;startGame();
  }catch(e){
@@ -634,7 +641,16 @@ document.getElementById('btnToChar').onclick=async()=>{
  showAuthView('login');
  toast('Conta criada! Agora entre com login e senha.');
 };
+let _myChars=[];
 function renderCharSelect(){
+ const ex=document.getElementById('charExisting');
+ if(ex){
+  if(_myChars.length){
+   ex.innerHTML=`<div class="char-exist-title">Seus heróis (${_myChars.length}/2) — toque para entrar:</div>`+_myChars.map((c,i)=>{const nm=c.name||c.username||('Herói '+(i+1));return `<button class="char-exist" onclick="selectCharacter(${i})"><span class="ci">${(CLASSES[c.className]||{}).e||'🛡️'}</span><span><b>${nm}</b><small>${c.className||''}${c.level?(' · Nv '+c.level):''}</small></span></button>`}).join('')+(_myChars.length>=2?'<p class="char-exist-note">Você já tem 2 heróis — o máximo por conta.</p>':'');
+  } else ex.innerHTML='';
+ }
+ const bottom=document.querySelector('.char-bottom');
+ if(bottom)bottom.style.display=_myChars.length>=2?'none':'flex';
  const list=document.getElementById('charList');
  list.innerHTML=Object.keys(CLASSES).map(c=>`<button class="char-item${c===selClass?' sel':''}" onclick="selCharClass('${c}')"><span class="ci">${CLASSES[c].e}</span><span><b>${c}</b><small>Novo personagem</small></span></button>`).join('');
  const st=CLASS_STATS[selClass];
@@ -644,6 +660,36 @@ function renderCharSelect(){
   ${[['⚔️ Ataque',st.atk,'#f97316'],['🛡️ Defesa',st.def,'#38bdf8'],['❤️ Vida',st.vida,'#ef4444'],['💧 Mana',st.mana,'#3b82f6'],['⚡ Velocidade',st.vel,'#a855f7'],['⭐ Alcance',st.alc,'#facc15']].map(([n,v,c])=>`<div class="stat-row"><span>${n}</span><span class="st-bar"><i style="width:${v}%;background:${c}"></i></span></div>`).join('')}
   <div class="char-atk"><h4>Ataque básico</h4><div class="atk-line"><span class="atk-ic">🗡️</span><span><b>${st.basic}</b><small>${st.basicDesc}</small></span></div></div>`;
  drawCharPreview();
+ const hn=document.getElementById('heroName');
+ if(hn&&!hn._bound){hn._bound=true;hn.addEventListener('input',checkHeroNameLive)}
+}
+async function loadCharacters(){
+ try{const j=await apiCall('/api/characters');_myChars=j.characters||j.heroes||j.list||[];return true}
+ catch(e){_myChars=[];return false}
+}
+async function selectCharacter(i){
+ const c=_myChars[i];if(!c)return;
+ const err=document.getElementById('charErr');err.textContent='Entrando...';
+ try{
+  const j=await apiCall('/api/select-character',{characterId:c.id||c.name||c.username,heroName:c.name||c.username});
+  if(j.hero){hero=j.hero;startGame();return}
+  err.textContent='Não foi possível entrar com esse herói.';
+ }catch(e){err.textContent=e.message||'Não foi possível entrar com esse herói.'}
+}
+function checkHeroNameLive(){
+ const hn=document.getElementById('heroName');const err=document.getElementById('charErr');if(!hn||!err)return;
+ const n=hn.value.trim();
+ if(n.length>=5&&_myChars.some(c=>String(c.name||c.username||'').toLowerCase()===n.toLowerCase()))err.textContent='Esse nome já existe — é um dos seus heróis.';
+ else if(err.textContent.indexOf('Esse nome já existe')===0)err.textContent='';
+}
+async function switchCharacter(){
+ closeMenu();closePanel();
+ if(chatOpen)toggleChat();
+ auto=false;updateAutoBtn();
+ if(socket){try{socket.disconnect()}catch(e){}socket=null}
+ hero=null;players={};monsters=[];chests=[];
+ await loadCharacters();
+ showAuthView('charselect');
 }
 function selCharClass(c){selClass=c;renderCharSelect()}
 function drawCharPreview(){
@@ -691,12 +737,16 @@ document.getElementById('btnCreateHero').onclick=async()=>{
  const name=document.getElementById('heroName').value.trim();
  const err=document.getElementById('charErr');err.textContent='';
  if(name.length<5||name.length>16){err.textContent='O nome do herói precisa ter de 5 a 16 letras.';return}
- let r,j;
+ let j=null;
  try{
-  r=await fetch('/api/create-hero',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({className:selClass,heroName:name})});
-  j=await r.json();
- }catch(e){err.textContent='Sem conexão com o servidor. Aguarde e toque de novo.';return}
- if(!r.ok){err.textContent=j.error||'Erro ao criar o herói.';return}
+  j=await apiCall('/api/create-character',{className:selClass,heroName:name});
+ }catch(e){
+  if(e.status===404){
+   try{j=await apiCall('/api/create-hero',{className:selClass,heroName:name})}
+   catch(e2){err.textContent=e2.message||'Erro ao criar o herói.';return}
+  }else{err.textContent=e.message||'Erro ao criar o herói.';return}
+ }
+ if(!j||!j.hero){err.textContent=(j&&j.error)||'Erro ao criar o herói.';return}
  pendingHero=null;
  if(j.token){token=j.token;localStorage.setItem('torre_token',token)}
  hero=j.hero;startGame();
@@ -735,7 +785,7 @@ addEventListener('resize',resize);
 function connect(){
  socket=io({auth:{token}});
  socket.on('init',d=>{hideDeathMsg();hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);players={};d.players.forEach(p=>players[p.username]=p);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();toast('Bem-vindo, '+hero.username+'!')});
- socket.on('floor',d=>{hideDeathMsg();hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();const f=hero.location==='city'?'Cidade':(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
+ socket.on('floor',d=>{hideDeathMsg();hero=d.hero;mergeClearedFromHero();snapHeroToMaze();monsters=d.room.monsters;chests=(d.room.chests||[]).filter(c=>!c.opened);resetAutoPath();stairsSent=false;applyAutoPref();renderHero();const f=hero.location==='city'?'Cidade':hero.location==='luar'?'🌙 Cidade Luar':(isMestres()?('Torre dos Mestres '+mestresFloor()+' – '+floorName(mestresFloor())):('Andar '+hero.floor+' – '+floorName(hero.floor)));toast(f)});
  socket.on('hero',h=>{
    // MP gasto na skill em tempo real: se o MP caiu, mostra "-3 MP" azul no herói.
    if(hero&&h&&typeof h.mp==='number'&&typeof hero.mp==='number'&&h.mp<hero.mp&&hero.location!=='city')addFloater(hero.x,hero.y-34,'-'+(hero.mp-h.mp)+' MP','#60a5fa');
@@ -759,14 +809,16 @@ function connect(){
  socket.on('killed',d=>{const m=monsters.find(x=>x.id===d.monsterId);if(m&&d.gold)addFloater(m.x,m.y-30,'+'+fmt(d.gold)+' Ouro','#f5c542');monsters=monsters.filter(x=>x.id!==d.monsterId);if(d.drop)toast('Drop: '+d.drop.name);renderHero()});
  socket.on('chestOpened',d=>{chests=chests.filter(x=>x.id!==d.chestId)});
  socket.on('chestLoot',d=>showChestLoot(d));
- socket.on('chat',m=>{const l=document.getElementById('chatlog');const who=m.isAdmin?`<b class="chat-adm">✦ ADM ${m.from}</b>`:`<b>${m.from}</b>`;l.innerHTML+=`<div>${who}: ${m.text.replace(/</g,'&lt;')}</div>`;l.scrollTop=9999;if(!chatOpen){unread++;updateChatBadge()}});
+ socket.on('chat',m=>{const l=document.getElementById('chatlog');if(!l)return;l.innerHTML+=`<div>${chatNameHtml(m)}: ${escHtml(m.text||'')}</div>`;l.scrollTop=9999;if(!chatOpen){unread++;updateChatBadge()}});
  socket.on('adminResult',d=>{toast(d.msg||'Feito.');if(d.msg)renderHero()});
  socket.on('adminHero',d=>{showAdminItems(d.target,d.hero)});
  socket.on('ranking',r=>{window._ranking=r});
  socket.on('toast',toast);
  socket.on('levelUp',d=>{toast('🎉 Parabéns, '+d.name+'! ⭐ Level up!')});
- socket.on('died',()=>{hideDeathMsg();autoOffAfterDeath();toast('Você morreu e voltou para a cidade. Andar salvo para voltar. Automático desligado.')});
+ socket.on('died',()=>{hideDeathMsg();autoOffAfterDeath();toast('Você renasceu')});
  socket.on('monsterMove',d=>{const m=monsters.find(x=>x.id===d.id);if(m){const dx=d.x-m.x,dy=d.y-m.y;if(dx||dy){m._dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');m._moving=true;m._lastMove=Date.now()}m.x=d.x;m.y=d.y}});
+ socket.on('disconnect',()=>{window._lastDisc=Date.now()});
+ socket.on('connect',()=>{if(window._lastDisc&&Date.now()-window._lastDisc>60000){const l=document.getElementById('chatlog');if(l)l.innerHTML='';window._lastDisc=0}});
  socket.on('connect_error',(e)=>{if(e&&e.message==='no-hero'){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');toast('Essa conta ainda não tem personagem. Escolha o seu.')}else toast('Precisa entrar de novo.')});
  socket.on('needCharacter',()=>{try{socket.disconnect()}catch(err){}socket=null;const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect');toast('Essa conta ainda não tem personagem. Escolha o seu.')});
 }
@@ -786,13 +838,14 @@ function renderHero(){
  document.getElementById('hpText').textContent='HP '+Math.floor(hero.hp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxHp).toLocaleString('pt-BR');
  document.getElementById('mpText').textContent='MP '+Math.floor(hero.mp).toLocaleString('pt-BR')+' / '+Math.floor(hero.maxMp).toLocaleString('pt-BR');
  document.getElementById('xpText').textContent='XP '+xpPct.toFixed(1).replace('.',',')+'%';
- document.getElementById('place').textContent=(hero.location==='city'?T('city'):(hero.location==='ancestral'?('Torre Ancestral '+hero.ancestralFloor+' – '+floorName(hero.ancestralFloor)):('Andar '+hero.floor+' – '+floorName(hero.floor))))+' ▾';
+ document.getElementById('place').textContent=(hero.location==='city'?T('city'):hero.location==='luar'?'🌙 Cidade Luar':(isMestres()?('Torre dos Mestres '+mestresFloor()+' – '+floorName(mestresFloor())):('Andar '+hero.floor+' – '+floorName(hero.floor))))+' ▾';
  // Barra do Boss: NÃO fica no HUD — fica no meio da tela do mapa, um pouco
  // para cima, menor. Só aparece na sala do Boss (torre, nunca na cidade).
  const boss=monsters.find(m=>m.boss&&m.hp>0);
  const bb=document.getElementById('bossbar');
  if(bb)bb.style.display=(boss&&hero.location!=='city')?'block':'none';
  if(boss){const bn=document.getElementById('bossName');if(bn)bn.textContent=boss.name||'Boss';document.getElementById('bossHp').textContent='HP '+Math.floor(boss.hp).toLocaleString('pt-BR')+' / '+Math.floor(boss.maxHp).toLocaleString('pt-BR');document.getElementById('bossHpBar').style.width=(100*boss.hp/boss.maxHp)+'%'}
+ renderVipBadge();
  updateAutoBtn(); refreshUpBtns();
 }
 function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return;b.classList.toggle('on',auto);const s=document.getElementById('autoState');if(s)s.textContent=auto?T('autoOn'):T('autoOff')}
@@ -802,7 +855,7 @@ function updateAutoBtn(){const b=document.getElementById('autoBtn');if(!b)return
 // Na cidade não liga sozinho — lá ele anda até o portal se já estava ligado.
 function applyAutoPref(){if(hero&&hero.location!=='city'&&localStorage.getItem('torre_auto')!=='0'&&!autoManualOff){auto=true;updateAutoBtn()}}
 function closePanel(){window._upTab=null;document.getElementById('panel').style.display='none'}
-function openPanel(t,html){document.getElementById('panelTitle').textContent=t;const g=document.getElementById('panelGold');if(g)g.textContent=hero?('🪙 '+fmt(hero.gold)):'';document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
+function openPanel(t,html,opts){document.getElementById('panelTitle').textContent=t;const g=document.getElementById('panelGold');if(g){if(opts&&opts.hideGold){g.style.display='none'}else{g.style.display='';g.textContent=hero?('🪙 '+fmt(hero.gold)):''}}document.getElementById('panelBody').innerHTML=html;document.getElementById('panel').style.display='block'}
 function fullSetAura(){
  const eq=hero.equipment||{};const vals=Object.values(eq).filter(Boolean);if(vals.length<5)return null;
  const r=vals[0].rarity;return vals.every(v=>v.rarity===r)?r:null;
@@ -862,8 +915,9 @@ function toggleAuto(){auto=!auto;if(auto){autoManualOff=false;localStorage.setIt
 // MENSAGEM DE MORTE: "💀 Você morreu" grande no meio do mapa, do golpe
 // fatal até voltar para a cidade (3 s). Some ao voltar (evento 'floor'
 // da cidade ou 'died'); esconder é seguro em qualquer lugar.
-function showDeathMsg(){const d=document.getElementById('deathMsg');if(d)d.style.display='flex'}
-function hideDeathMsg(){const d=document.getElementById('deathMsg');if(d)d.style.display='none'}
+let _deathTimer=null;
+function showDeathMsg(){const d=document.getElementById('deathMsg');if(!d)return;d.style.display='flex';let n=4;const sub=document.getElementById('deathCount');if(sub)sub.textContent=n;clearInterval(_deathTimer);_deathTimer=setInterval(()=>{n--;if(n<=0){clearInterval(_deathTimer);hideDeathMsg()}else if(sub)sub.textContent=n},1000)}
+function hideDeathMsg(){const d=document.getElementById('deathMsg');if(d)d.style.display='none';if(_deathTimer){clearInterval(_deathTimer);_deathTimer=null}}
 // AUTOMÁTICO DESLIGADO AO MORRER: morrer → cidade com Automático LIGADO
 // faria ele andar sozinho até o portal, entrar na torre, morrer de novo
 // e voltar — loop sem fim. Ao morrer, o Automático desliga de verdade
@@ -885,11 +939,15 @@ function menuItems(){
   {k:'mochila',ic:'🎒',lb:T('menuBackpack')},
   {k:'missoes',ic:'📜',lb:T('menuMissions')},
   {k:'ranking',ic:'🏆',lb:T('menuRanking')},
+  {k:'guilda',ic:'🏰',lb:'Guilda'},
+  {k:'titulos',ic:'🏅',lb:'Títulos'},
+  {k:'recursos',ic:'🪓',lb:'Recursos'},
   {k:'runas',ic:'◆',lb:T('menuRunes'),rune:true,lock:asc<2?2:null,lockIcon:'⭐',lockMsg:T('lockRunes')},
   {k:'pet',ic:'🐾',lb:T('menuPet'),lock:asc<4?4:null,lockIcon:'⭐',lockMsg:T('lockPet')},
   {k:'asas',ic:'🪽',lb:T('menuWings'),lock:asc<7?7:null,lockIcon:'⭐',lockMsg:T('lockWings')},
   {k:'forja',ic:'🔨',lb:T('menuForge'),lock:lockedForge?55:null,lockIcon:'🔒',lockMsg:T('lockForge')},
   {k:'config',ic:'⚙️',lb:T('menuConfig')},
+  {k:'trocar',ic:'🔄',lb:'Trocar'},
   ...(isAdmin()?[{k:'adm',ic:'👑',lb:'ADM'}]:[]),
  ];
 }
@@ -906,6 +964,10 @@ function menuItem(k){
  else if(k==='mochila')showBag();
  else if(k==='missoes')showMissions();
  else if(k==='ranking')showRanking();
+ else if(k==='guilda')showGuild();
+ else if(k==='titulos')showTitles();
+ else if(k==='recursos')showResources();
+ else if(k==='trocar')switchCharacter();
  else if(k==='runas')showRunes();
  else if(k==='pet')showPet();
  else if(k==='asas')showWings();
@@ -924,7 +986,7 @@ function showMissions(){
   {n:'Libere o Pet (4 ascensões)',ok:(hero.ascensions||0)>=4},
   {n:'Libere as Asas (7 ascensões)',ok:(hero.ascensions||0)>=7},
  ];
- openPanel('Missões',ms.map(x=>`<div class="item"><span>${x.ok?'✅':'○'} ${x.n}</span><span>${x.ok?'Feita':'Em aberto'}</span></div>`).join(''));
+ openPanel('Missões',ms.map(x=>`<div class="item"><span>${x.ok?'✅':'○'} ${x.n}</span><span>${x.ok?'Feita':'Em aberto'}</span></div>`).join(''),{hideGold:true});
 }
 const RUNES_LIST=['Runa de Fogo','Runa de Gelo','Runa de Raio','Runa de Terra','Runa de Vento','Runa de Luz','Runa de Sombra','Runa de Vida'];
 function showRunes(){
@@ -934,9 +996,21 @@ function showRunes(){
 }
 function equipRune(r){if(!(hero.runes||[]).includes(r)){hero.runes.push(r);socket.emit('save',{hero});toast('Runa equipada: '+r)}showRunes()}
 const PETS_LIST=['Lobo','Dragãozinho','Fada','Golem','Coruja','Gato'];
+const RESOURCE_PETS=[
+ {kind:'corte',rarity:'Comum',price:50,bonus:2},{kind:'corte',rarity:'Incomum',price:150,bonus:5},{kind:'corte',rarity:'Raro',price:400,bonus:15},{kind:'corte',rarity:'Épico',price:1000,bonus:30},{kind:'corte',rarity:'Lendário',price:2500,bonus:50},{kind:'corte',rarity:'Mítico',price:6000,bonus:80},
+ {kind:'mineracao',rarity:'Comum',price:50,bonus:2},{kind:'mineracao',rarity:'Incomum',price:150,bonus:5},{kind:'mineracao',rarity:'Raro',price:400,bonus:15},{kind:'mineracao',rarity:'Épico',price:1000,bonus:30},{kind:'mineracao',rarity:'Lendário',price:2500,bonus:50},{kind:'mineracao',rarity:'Mítico',price:6000,bonus:80},
+];
 function showPet(){
  if((hero.ascensions||0)<4){openPanel('Pet','Trancado: Pet libera com 4 ascensões.');return}
- openPanel('Pet — 4 ascensões',PETS_LIST.map(p=>`<div class="item"><span>${hero.pet===p?'✅ ':''}${p}</span><button onclick="choosePet('${p}')">Escolher</button></div>`).join(''));
+ const resPets=RESOURCE_PETS.map(rp=>{
+  const owned=(hero.resourcePets||[]).some(x=>x.kind===rp.kind&&x.rarity===rp.rarity);
+  return `<div class="item"><span>${rp.kind==='corte'?'🪓':'⛏️'} Pet de ${rp.kind==='corte'?'Corte':'Mineração'} ${rp.rarity} · +${rp.bonus}% XP da ferramenta</span>${owned?'<span>✅ Adotado</span>':`<button onclick="adoptResourcePet('${rp.kind}','${rp.rarity}')">Adotar — ${fmt(rp.price)} 💎</button>`}</div>`;
+ }).join('');
+ openPanel('Pet — 4 ascensões',PETS_LIST.map(p=>`<div class="item"><span>${hero.pet===p?'✅ ':''}${p}</span><button onclick="choosePet('${p}')">Escolher</button></div>`).join('')+`<h3 class="inv-sec">🐾 Pets de recurso (só com 💎)</h3><p class="panel-intro">Pet de corte só ajuda no corte, pet de mineração só na mineração. Um recurso por pet.</p>`+resPets);
+}
+async function adoptResourcePet(kind,rarity){
+ try{const j=await apiCall('/api/resource/adopt-pet',{path:kind,rarity});if(j.hero)hero=j.hero;renderHero();toast('Pet de recurso adotado!');showPet();}
+ catch(e){toast(e.message||'Não foi possível adotar o pet.')}
 }
 function choosePet(p){hero.pet=p;socket.emit('save',{hero});toast('Pet: '+p);showPet()}
 // ===== Asas (10 tipos, liberam com 7 ascensões) =====
@@ -978,7 +1052,7 @@ function showWings(){
   if(locked)missing.unshift('7 ascensões');
   // Botão na LATERAL do cartão (texto na vertical, como no print).
   // Trancado por level fica cinza/desabilitado, como no print.
-  const btn=locked?`<button class="wing-btn" disabled>🔒 Trancada</button>`:isEq?`<button class="wing-btn" disabled>✅ Equipada</button>`:isOwned?`<button class="wing-btn" onclick="socket.emit('equipWing',{key:'${w.key}'})">Equipar ${w.name}</button>`:isMythic?`<button class="wing-btn" ${lvlLocked?'disabled':''} onclick="socket.emit('createWing',{key:'${w.key}'})">💎 Comprar ${w.name}</button>`:`<button class="wing-btn" ${lvlLocked?'disabled':''} onclick="socket.emit('createWing',{key:'${w.key}'})">Criar ${w.name}</button>`;
+  const btn=locked?`<button class="wing-btn" disabled>🔒 Trancada</button>`:isEq?`<button class="wing-btn" disabled>✅ Equipada</button>`:isOwned?`<button class="wing-btn" onclick="equipWingRest('${w.key}')">Equipar ${w.name}</button>`:isMythic?`<button class="wing-btn" ${lvlLocked?'disabled':''} onclick="createWingRest('${w.key}',true)">💎 Comprar ${w.name}</button>`:`<button class="wing-btn" ${lvlLocked?'disabled':''} onclick="createWingRest('${w.key}',false)">Criar ${w.name}</button>`;
   const rarCol=RAR[w.rarity]||'#fff';
   return `<div class="wing-card${locked?' wing-locked':''} ${isMythic?'glow glow-mitico':''}" style="border-color:${w.color}">
     ${btn}
@@ -996,7 +1070,7 @@ function showWings(){
   </div>`;
  }).join('')||'<p class="panel-intro">Nenhuma asa dessa raridade.</p>';
  const cardsHtml=`<div class="wing-grid">${cards}</div>`;
- openPanel('🪽 Loja do Chaos — Asas',lockLine+matLine+curLine+cardsHtml);
+ openPanel('🪽 Asas',lockLine+matLine+curLine+cardsHtml,{hideGold:true});
 }
 function showSocial(){
  openPanel('Social',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p><p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><div class="tabs"><button onclick="showGuild()">Guilda</button><button onclick="showFriends()">Amigos</button></div><p>Chat: toque no ícone 💬 no canto da tela (Global / Guilda / Privado).</p>`);
@@ -1091,7 +1165,7 @@ function toggleMusic(btn){
 addEventListener('pointerdown',()=>{if(musicOn())startMusic()});
 function gfxScale(){let g='alto';try{g=localStorage.getItem('torre_graphics')||'alto'}catch(e){}return g==='baixo'?1:g==='medio'?Math.min(devicePixelRatio||1,1.5):(devicePixelRatio||1)}
 function setGraphics(g){try{localStorage.setItem('torre_graphics',g)}catch(e){}resize();showConfig();toast('Gráficos: '+g)}
-function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'} · Asas: ${hero.wing?(WINGS.find(w=>w.key===hero.wing)?.name||hero.wing)+' Nv '+((hero.wingLevels||{})[hero.wing]||1):'nenhuma (libera com 7 ascensões)'}</p>`)}
+function showHero(){openPanel('Herói',`<p>${hero.username} — ${hero.className} — ${hero.title}</p><p>Nível ${hero.level} · XP ${(100*hero.xp/(100*Math.pow(hero.level,1.55))).toFixed(1)}% · Ascensões ${hero.ascensions}✦</p><p>Andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}) · Retorno: andar ${hero.returnFloor}</p><p>Título: ${equippedTitleName()||'nenhum'}</p><p>Runas: ${(hero.runes||[]).join(', ')||'nenhuma (libera com 2 ascensões)'} · Pet: ${hero.pet||'nenhum (libera com 4 ascensões)'} · Asas: ${hero.wing?(WINGS.find(w=>w.key===hero.wing)?.name||hero.wing)+' Nv '+((hero.wingLevels||{})[hero.wing]||1):'nenhuma (libera com 7 ascensões)'}</p>`,{hideGold:true})}
 function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
 // ===== Inventário em 3 PARTES, igual aos prints do Magno =====
 // Parte 1 — Equipado: grade de 5 colunas com os 9 slots, ícone, nome,
@@ -1104,7 +1178,7 @@ function cmpScore(it){return it.power*(1+0.1*(it.plus||0))}
 //   selecionados" vende tudo de uma vez. Itens equipados não entram.
 // Ordem das seções no painel (igual aos prints): Equipado, Mochila com o
 // texto de comparação, Venda em massa, e a grade da mochila embaixo.
-const INV_SLOTS=['Elmo','Peito','Luvas','Botas','Arma','Escudo','Amuleto','Anel','Capa'];
+const INV_SLOTS=['Elmo','Peito','Calça','Botas','Luvas','Arma','Escudo','Colar','Anel','Anel2'];
 let _sellSel=new Set();
 function itemValue(it){return Math.floor((it.power||0)*2)}
 function cmpMark(it){const cur=(hero.equipment||{})[it.slot];if(!cur)return '';const a=cmpScore(it),b=cmpScore(cur);return a>b?'▲':a<b?'▼':'='}
@@ -1114,38 +1188,39 @@ function shortItemName(it){return String(it.name||'').replace(/^(Normal|Incomum|
 function rarityGlow(it){return it.rarity!=='Normal'&&it.rarity!=='Incomum'}
 function glowCls(r){return {Raro:'glow glow-raro','Épico':'glow glow-epico','Lendário':'glow glow-lendario','Mítico':'glow glow-mitico',Divino:'glow glow-divino'}[r]||''}
 function showBag(){
- const p=document.getElementById('panel');const st=p?p.scrollTop:0;
+ // Inventário como na foto: personagem INTEIRO no centro num canvas quadrado
+ // sobre plataforma dourada (cabeça, pés, arma e asas visíveis); equipamentos
+ // nas laterais (5 de cada lado: elmo, peitoral, calça, bota, luva / arma,
+ // escudo da classe, colar e DOIS anéis); grids vazios com o desenho desbotado
+ // do equipamento do slot; abaixo do personagem só 2 grids: pet e asa; a
+ // mochila fica abaixo. SEM venda em massa aqui (só na loja da Marta), SEM
+ // descrições, SEM ouro e SEM texto dentro dos grids.
  const eq=hero.equipment||{};const inv=hero.inventory||[];
- // --- Parte 1: Equipado ---
- const eqCells=INV_SLOTS.map(slot=>{
+ const leftSlots=['Elmo','Peito','Calça','Botas','Luvas'];
+ const rightSlots=['Arma','Escudo','Colar','Anel','Anel2'];
+ function slotCell(slot){
   const it=eq[slot];
-  if(!it)return `<div class="inv-cell empty"><span class="ic">${SLOT_ICON[slot]||'📦'}</span><span class="nm">${slot}</span><span class="nm dim">vazio</span></div>`;
+  if(!it)return `<div class="inv-cell empty"><span class="ic faded">${SLOT_ICON[slot]||'📦'}</span></div>`;
   const col=RAR[it.rarity]||'#fff';
-  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${itemIcon(it)}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
- }).join('');
- // --- Parte 3: Venda em massa (caixa dourada) ---
- const rarBtns=Object.keys(RAR).map(r=>{
-  const items=inv.filter(x=>x.rarity===r);const n=items.length;
-  const g=items.reduce((s,x)=>s+itemValue(x),0);const sel=_sellSel.has(r);
-  return `<button class="inv-rar ${sel?'sel':''} ${n===0?'dim':''}" onclick="toggleSellRarity('${r}')"><span class="rr-top"><span class="rr-dot" style="background:${RAR[r]}"></span><span style="color:${RAR[r]}">${sel?'✓ ':''}${r}</span>&nbsp;<span style="color:#fff">×${n}</span></span><span class="rr-gold">🪙 ${fmtBR(g)}</span></button>`;
- }).join('');
- const selItems=inv.filter(x=>_sellSel.has(x.rarity));
- const selGold=selItems.reduce((s,x)=>s+itemValue(x),0);
- const sellStatus=selItems.length?`${selItems.length} ${selItems.length===1?'item selecionado':'itens selecionados'} — 🪙 ${fmtBR(selGold)}`:'Nenhum item selecionado — toque numa raridade acima.';
- const sellBox=`<div class="inv-sell"><h3>💰 Venda em massa — selecione a raridade</h3><p class="inv-note">Toque numa raridade e <b>todos os itens dela</b> na mochila ficam selecionados (✓). Depois é só tocar em <b>Vender selecionados</b> e vende tudo de uma vez. Itens equipados não entram.</p><div class="inv-rar-grid">${rarBtns}</div><p class="inv-status">${sellStatus}</p><button class="inv-sell-btn ${selItems.length?'':'off'}" ${selItems.length?'':'disabled'} onclick="sellSelected()">💰 Vender selecionados (${selItems.length}) · 🪙 ${fmtBR(selGold)}</button><button class="inv-sell-btn2" onclick="selectNormalIncomum()">Selecionar Normais + Incomuns</button></div>`;
- // --- Parte 2: grade da Mochila (5 colunas, slots vazios com pontinho) ---
+  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}',true)"><span class="ic">${itemIcon(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+ }
+ const petCell=hero.pet?`<button class="inv-cell" onclick="showPet()"><span class="ic">🐾</span></button>`:`<div class="inv-cell empty"><span class="ic faded">🐾</span></div>`;
+ const wingCell=hero.wing?`<button class="inv-cell" onclick="showWings()"><span class="ic">🪽</span></button>`:`<div class="inv-cell empty"><span class="ic faded">🪽</span></div>`;
  const bagCells=inv.map(it=>{
-  const col=RAR[it.rarity]||'#fff';const m=cmpMark(it);const sel=_sellSel.has(it.rarity);
-  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''} ${sel?'sel':''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${itemIcon(it)}</span><span class="nm">${shortItemName(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
+  const col=RAR[it.rarity]||'#fff';const m=cmpMark(it);
+  return `<button class="inv-cell ${rarityGlow(it)?glowCls(it.rarity):''}" style="border-color:${col};color:${col}" onclick="showItemDetail('${it.id}')">${m?`<span class="cmp ${cmpCls(m)}">${m}</span>`:''}<span class="ic">${itemIcon(it)}</span>${it.plus?`<span class="plus">+${it.plus}</span>`:''}</button>`;
  }).join('');
  const emptyCells=Array.from({length:Math.max(0,40-inv.length)},()=>`<div class="inv-cell empty"><span class="dot">•</span></div>`).join('');
- openPanel('🎒 Inventário e Equipamentos',
-  `<h3 class="inv-sec">Equipado</h3><div class="inv-grid">${eqCells}</div>`
-  +`<h3 class="inv-sec inv-head">Mochila (${inv.length}/40) · 💎 ${hero.stones||0} pedras de fortalecimento</h3>`
-  +`<p class="inv-cmp">Comparação com o equipado do mesmo slot: <b style="color:#22c55e">▲ verde = melhor</b> · <b style="color:#ef4444">▼ vermelho = pior</b> · <b>= igual</b>. Toque em um item para ver a comparação completa antes de equipar. Itens <b style="color:#3b82f6">Raros</b> em diante brilham na cor da raridade e a arma equipada brilha na cor dela (arma <b style="color:#3b82f6">Rara</b> = brilho <b style="color:#3b82f6">azul</b>). A <b>aura no chão</b> do personagem só acende com <b>todos os equipamentos da mesma raridade</b>: tudo <b style="color:#2ecc71">Incomum</b> = verde, tudo <b style="color:#3b82f6">Raro</b> = azul, tudo <b style="color:#a855f7">Épico</b> = roxo, tudo <b style="color:#f59e0b">Lendário</b> = laranja, tudo <b style="color:#ef4444">Mítico</b> = vermelho.</p>`
-  +sellBox
-  +`<h3 class="inv-sec">Itens da mochila</h3><div class="inv-grid">${bagCells}${emptyCells}</div>`);
- const p2=document.getElementById('panel');if(p2)p2.scrollTop=st;
+ openPanel('🎒 Inventário',
+  `<div class="inv-hero-wrap">
+     <div class="inv-side">${leftSlots.map(slotCell).join('')}</div>
+     <div class="inv-center"><canvas id="invHeroCanvas" width="480" height="480"></canvas></div>
+     <div class="inv-side">${rightSlots.map(slotCell).join('')}</div>
+   </div>
+   <div class="inv-under">${petCell}${wingCell}</div>
+   <h3 class="inv-sec">Mochila (${inv.length}/40)</h3>
+   <div class="inv-grid">${bagCells}${emptyCells}</div>`,{hideGold:true});
+ drawInvHero();
 }
 // Comparação completa de um item (da mochila ou equipado), antes de equipar.
 function showItemDetail(id,equipped){
@@ -1179,7 +1254,7 @@ function showItemDetail(id,equipped){
    ${equipped?`<button onclick="unequip('${it.slot}')">Desequipar</button>`:`<button onclick="equip('${it.id}')">Equipar</button>`}
    ${equipped?'':`<button onclick="sellOne('${it.id}')">Vender (🪙 ${fmtBR(itemValue(it))})</button>`}
   </div>
- </div>`);
+ </div>`,{hideGold:true});
 }
 function equip(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;
  // Arma de outra classe não equipa: um Arco é só de Arqueiro, uma
@@ -1188,24 +1263,124 @@ function equip(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)retur
  const old=(hero.equipment||{})[it.slot];hero.equipment[it.slot]=it;hero.inventory=hero.inventory.filter(x=>x.id!==id);if(old)hero.inventory.push(old);socket.emit('save',{hero});renderHero();showBag()}
 function unequip(slot){const it=(hero.equipment||{})[slot];if(!it)return;if((hero.inventory||[]).length>=40){toast('Mochila cheia (40). Venda algo primeiro.');return}delete hero.equipment[slot];hero.inventory.push(it);socket.emit('save',{hero});renderHero();showBag()}
 function sellOne(id){const it=(hero.inventory||[]).find(x=>x.id===id);if(!it)return;const g=itemValue(it);hero.gold+=g;hero.inventory=hero.inventory.filter(x=>x.id!==id);socket.emit('save',{hero});renderHero();toast('Vendido '+it.name+' por '+fmt(g)+' ouro.');showBag()}
-function toggleSellRarity(r){const n=(hero.inventory||[]).filter(x=>x.rarity===r).length;if(!n){toast('Nada '+r+' na mochila.');return}if(_sellSel.has(r))_sellSel.delete(r);else _sellSel.add(r);showBag()}
-function sellSelected(){const sel=(hero.inventory||[]).filter(x=>_sellSel.has(x.rarity));if(!sel.length){toast('Nenhum item selecionado.');return}let g=0;sel.forEach(x=>g+=itemValue(x));hero.gold+=g;hero.inventory=hero.inventory.filter(x=>!_sellSel.has(x.rarity));_sellSel=new Set();socket.emit('save',{hero});renderHero();toast('Vendidos '+sel.length+' itens por '+fmt(g)+' ouro.');showBag()}
-function selectNormalIncomum(){const inv=hero.inventory||[];const has=r=>inv.some(x=>x.rarity===r);_sellSel=new Set(['Normal','Incomum'].filter(has));if(!_sellSel.size){toast('Nada Normal ou Incomum na mochila.');return}showBag()}
+function toggleSellRarity(r){const n=(hero.inventory||[]).filter(x=>x.rarity===r).length;if(!n){toast('Nada '+r+' na mochila.');return}if(_sellSel.has(r))_sellSel.delete(r);else _sellSel.add(r);showShop()}
+function sellSelected(){const sel=(hero.inventory||[]).filter(x=>_sellSel.has(x.rarity));if(!sel.length){toast('Nenhum item selecionado.');return}let g=0;sel.forEach(x=>g+=itemValue(x));hero.gold+=g;hero.inventory=hero.inventory.filter(x=>!_sellSel.has(x.rarity));_sellSel=new Set();socket.emit('save',{hero});renderHero();toast('Vendidos '+sel.length+' itens por '+fmt(g)+' ouro.');showShop()}
+function selectNormalIncomum(){const inv=hero.inventory||[];const has=r=>inv.some(x=>x.rarity===r);_sellSel=new Set(['Normal','Incomum'].filter(has));if(!_sellSel.size){toast('Nada Normal ou Incomum na mochila.');return}showShop()}
 function showZodiac(){if((hero.ascensions||0)<6){openPanel('Zodíaco','Trancado: precisa de 6 ascensões. Depois, 1 ponto por ascensão.');return}openPanel('Zodíaco — '+hero.zodiacPoints+' pontos',['Áries','Touro','Gêmeos','Câncer','Leão','Virgem','Libra','Escorpião','Sagitário','Capricórnio','Aquário','Peixes'].map(z=>`<div class="item"><span>${z} Nv ${hero.zodiac[z]||0}</span><button onclick="zod('${z}')">+1 ponto</button></div>`).join(''))}
 function zod(z){if(!hero.zodiacPoints)return toast('Sem pontos de zodíaco.');hero.zodiacPoints--;hero.zodiac[z]=(hero.zodiac[z]||0)+1;socket.emit('save',{hero});showZodiac()}
-function showRanking(){const r=window._ranking||[];openPanel('Ranking Mundial',r.map((x,i)=>`<div class="item"><span>${i+1}. ${x.name} — ${x.className}</span><span>Nv ${x.level} · Poder ${fmt(x.power)}</span></div>`).join('')||'<p>Carregando... atualiza a cada 5 segundos.</p>')}
-function showFloors(){let h='';for(let f=1;f<=hero.maxFloor;f++)h+=`<button onclick="goFloor(${f})" style="margin:2px">Andar ${f} – ${floorName(f)}</button>`;openPanel('Andares Liberados',h||'Só o andar 1.')}
-function goFloor(f){socket.emit('changeFloor',{floor:f});closePanel()}
-function showForge(){if(hero.floor<55&&hero.maxFloor<55){openPanel('Forja','Trancada: chegue no andar 55.');return}openPanel('Forja — andar 55',`<p>Escolha um item da mochila para forjar. Custo em ouro + pedras. Itens Raro em diante brilham na cor da raridade.</p><button onclick="forge()">Forjar item aleatório (Comum)</button> <button class="glow glow-raro" onclick="forge()">Forjar Rara (garante Raro+)</button> <button class="glow glow-lendario" onclick="forge()">Forjar Lendária (garante Lendário+)</button>`)}
+let _rankTab='poder';
+const RANK_TABS=[['poder','⚡ Poder'],['andar','🏯 Andar'],['guilda','🏰 Guilda'],['ascensao','✦ Ascensão']];
+async function showRanking(tab){
+ _rankTab=tab||_rankTab;
+ openPanel('🏆 Ranking',`<div class="tabs">${RANK_TABS.map(([k,l])=>`<button onclick="showRanking('${k}')" style="${_rankTab===k?'background:#7c3aed;color:#fff':''}">${l}</button>`).join('')}</div><div id="rankList"><p>Carregando...</p></div>`,{hideGold:true});
+ try{
+  const j=await apiCall('/api/ranking?tab='+_rankTab);
+  renderRankList(j.ranking||j.guilds||j.list||[]);
+ }catch(e){
+  // Fallback: ranking por socket (só Poder).
+  const r=window._ranking||[];
+  renderRankList(r.map(x=>({name:x.name,power:x.power,vipTier:x.vipTier||x.vip})));
+ }
+}
+function renderRankList(list){
+ const el=document.getElementById('rankList');if(!el)return;
+ if(!list||!list.length){el.innerHTML='<p>Ninguém por aqui ainda.</p>';return}
+ el.innerHTML=list.map((x,i)=>{
+  const name=x.name||x.username||x.guild||'?';
+  const tier=x.vipTier||null;
+  const isVip=x.vip===true||!!tier;
+  const isEsm=tier==='esmeralda'||tier==='Esmeralda';
+  const vipIc=isVip?('<span class="vip-ic '+(isEsm?'esm':'ouro')+'">◆</span>'):'';
+  const val=_rankTab==='andar'?('Andar '+(x.floor||x.maxFloor||x.value||'—'))
+    :_rankTab==='ascensao'?(((x.ascensions??x.value??'—'))+' ✦')
+    :('⚡ '+fmt(x.power||x.value||0));
+  const cls=isVip?(isEsm?'vip-name-esmeralda':'vip-name-ouro'):'';
+  return `<div class="item"><span>${i+1}. <span class="${cls}">${vipIc}${name}</span></span><span>${val}</span></div>`;
+ }).join('');
+}
+async function showFloors(){
+ let floors=null;
+ try{const j=await apiCall('/api/tower/floors');floors=j.floors||j.list||null;}catch(e){}
+ let h='';
+ if(floors&&floors.length){h=floors.map(f=>{const n=typeof f==='object'?(f.floor||f.number):f;return `<button onclick="goFloor(${n})" style="margin:2px">Andar ${n} – ${floorName(n)}</button>`}).join('')}
+ else{for(let f=1;f<=(hero.maxFloor||1);f++)h+=`<button onclick="goFloor(${f})" style="margin:2px">Andar ${f} – ${floorName(f)}</button>`}
+ openPanel('Andares Liberados',h||'Só o andar 1.');
+}
+function goFloor(f){closePanel();towerEnter(f)}
+async function towerEnter(f){
+ // Entra no andar pela API nova; se o backend ainda não tem a rota, cai
+ // para o socket (que já funciona). Sem andar, o servidor leva ao 100
+ // primeiro (Cidade Luar) quando liberado, senão ao andar atual.
+ try{
+  const j=await apiCall('/api/tower/enter',f?{floor:f}:{});
+  if(j&&j.hero){hero=j.hero;renderHero()}
+  setTimeout(()=>{if(hero&&hero.location==='city'){if(f)socket.emit('changeFloor',{floor:f});else socket.emit('enterTower',{})}},1500);
+ }catch(e){if(f)socket.emit('changeFloor',{floor:f});else socket.emit('enterTower',{})}
+}
+function showForge(){
+ if(hero.floor<55&&hero.maxFloor<55){openPanel('Forja','Trancada: chegue no andar 55.');return}
+ const order=['Comum','Incomum','Raro','Épico','Lendário','Mítico'];
+ const toolRows=['machado','picareta'].map(tool=>{
+  const t=toolInfo(tool);const idx=t.rarityIdx||0;const cur=order[idx]||'Comum';const next=order[idx+1];
+  return `<div class="item"><span>${tool==='machado'?'🪓 Machado':'⛏️ Picareta'} — ${cur} · Nv ${t.level}</span>${next?`<span style="text-align:right"><small>${TOOL_UPGRADE_COSTS[next]}</small><br><button onclick="upgradeTool('${tool}')">Melhorar p/ ${next}</button></span>`:'<span>★ Máximo</span>'}</div>`;
+ }).join('');
+ openPanel('Forja — andar 55',`<p>Escolha um item da mochila para forjar. Custo em ouro + pedras. Itens Raro em diante brilham na cor da raridade.</p><button onclick="forge()">Forjar item aleatório (Comum)</button> <button class="glow glow-raro" onclick="forge()">Forjar Rara (garante Raro+)</button> <button class="glow glow-lendario" onclick="forge()">Forjar Lendária (garante Lendário+)</button><h3 class="inv-sec">🔨 Forja de Ferramentas</h3><p class="panel-intro">Melhora o machado e a picareta: Comum → Incomum → Raro → Épico → Lendário → Mítico. Ferramenta mais rara colhe mais rápido e pode dar +1 recurso extra.</p>${toolRows}`);
+}
+async function upgradeTool(tool){
+ try{const j=await apiCall('/api/resource/upgrade-tool',{tool});if(j.hero)hero=j.hero;renderHero();toast('Ferramenta melhorada!');showForge();}
+ catch(e){toast(e.message||'Não foi possível melhorar a ferramenta.')}
+}
 function forge(){const r=['Raro','Épico','Lendário'][Math.floor(Math.random()*3)];const w=WEAPON_BY_CLASS[hero.className]||WEAPON_BY_CLASS.Guerreiro;const it={id:'f'+Date.now(),name:r+' '+w.type+' da Forja',slot:'Arma',rarity:r,power:20+hero.floor*2,plus:0,weapon:w.type,weaponClass:hero.className};hero.inventory.push(it);hero.gold=Math.max(0,hero.gold-100);socket.emit('save',{hero});toast('Forja: '+it.name);showForge()}
-function showGuild(){openPanel('Guilda',`<p>Sua guilda: ${hero.guild||'nenhuma'}</p><input id="gname" placeholder="Nome da guilda"><button onclick="mkGuild()">Criar guilda</button><p>Chat da guilda: use o chat com o canal Guilda.</p>`)}
-function mkGuild(){const n=document.getElementById('gname').value.trim();if(!n)return;hero.guild=n;socket.emit('save',{hero});toast('Guilda '+n+' criada!')}
+async function showGuild(){
+ openPanel('🏰 Guilda','<div id="guildBody"><p>Carregando guildas...</p></div>',{hideGold:true});
+ let guilds=[];
+ try{const j=await apiCall('/api/ranking?tab=guilda');guilds=j.ranking||j.guilds||j.list||[];}catch(e){}
+ const my=hero.guild||null;
+ const body=document.getElementById('guildBody');if(!body)return;
+ body.innerHTML=`
+  <p class="panel-intro">Sua guilda: <b>${my||'nenhuma'}</b>${my?` <button onclick="guildLeave()">Sair</button>`:''}</p>
+  ${my?`<p class="panel-intro">Lema: <input id="guildMotto" placeholder="Lema da guilda" value="${(hero.guildMotto||'').replace(/"/g,'&quot;')}"> <button onclick="guildMotto()">Salvar lema</button></p><p class="panel-intro">Expulsar membro: <input id="guildKick" placeholder="Nome do herói"> <button onclick="guildKick()">Expulsar</button></p>`:''}
+  <h3 class="inv-sec">Criar guilda</h3>
+  <p class="panel-intro">Precisa de level 50 e 300 mil de ouro (descontado na hora). Entrar numa guilda é de graça.</p>
+  <div style="display:flex;gap:6px"><input id="gname" placeholder="Nome da guilda"><button onclick="guildCreate()">Criar guilda</button></div>
+  <h3 class="inv-sec">Guildas do servidor</h3>
+  ${guilds.length?guilds.map(g=>{const n=g.name||g.guild||'?';const members=Array.isArray(g.members)?g.members.length:(g.members||'');return `<div class="item"><span>🏰 ${n}${members!==''?` · ${members} membros`:''}</span><span>⚡ ${fmt(g.power||g.value||0)}</span>${!my?`<button onclick="guildJoin('${String(n).replace(/'/g,"\\'")}')">Entrar</button>`:''}</div>`}).join(''):'<p class="panel-intro">Nenhuma guilda criada ainda. Seja a primeira!</p>'}`;
+}
+async function refreshHeroFromServer(){
+ try{const j=await apiCall('/api/hero');if(j&&j.hero){hero=j.hero;renderHero();return true}}catch(e){}
+ return false;
+}
+async function guildCreate(){
+ const n=(document.getElementById('gname')||{}).value||'';
+ if(!n.trim()){toast('Digite o nome da guilda.');return}
+ try{await apiCall('/api/guild/create',{name:n.trim()});await refreshHeroFromServer();toast('Guilda '+n.trim()+' criada!');showGuild();}
+ catch(e){toast(e.message||'Não foi possível criar a guilda.')}
+}
+async function guildJoin(name){
+ try{await apiCall('/api/guild/join',{name});await refreshHeroFromServer();toast('Você entrou na guilda '+name+'!');showGuild();}
+ catch(e){toast(e.message||'Não foi possível entrar na guilda.')}
+}
+async function guildLeave(){
+ try{await apiCall('/api/guild/leave',{});await refreshHeroFromServer();toast('Você saiu da guilda.');showGuild();}
+ catch(e){toast(e.message||'Não foi possível sair da guilda.')}
+}
+async function guildKick(){
+ const m=(document.getElementById('guildKick')||{}).value||'';
+ if(!m.trim()){toast('Digite o nome do herói.');return}
+ try{await apiCall('/api/guild/kick',{member:m.trim()});toast(m.trim()+' expulso da guilda.');showGuild();}
+ catch(e){toast(e.message||'Não foi possível expulsar.')}
+}
+async function guildMotto(){
+ const m=(document.getElementById('guildMotto')||{}).value||'';
+ try{await apiCall('/api/guild/motto',{motto:m});hero.guildMotto=m;toast('Lema salvo!');}
+ catch(e){toast(e.message||'Não foi possível salvar o lema.')}
+}
 function showFriends(){openPanel('Amigos',`<p>Online agora: ${Object.keys(players).join(', ')||'só você'}</p><input id="fname" placeholder="Nome do herói"><button onclick="addFriend()">Adicionar amigo</button><p>Amigos: ${(hero.friends||[]).join(', ')||'nenhum'}</p>`)}
 function addFriend(){const n=document.getElementById('fname').value.trim();if(!n)return;hero.friends.push(n);socket.emit('save',{hero});toast('Pedido enviado para '+n)}
 function showSeraphina(){openPanel('Seraphina ✦ Guardiã da Ascensão',hero.location==='city'?`<p>Para ascender, precisa do nível 200. Você está no nível ${hero.level}.</p><button onclick="ascend()">Ascender agora</button><p>Ascensão reseta o nível e dá pontos de zodíaco a partir da 6ª ascensão.</p>`:'<p>Seraphina só está na cidade. Use o botão 🏰 Cidade.</p>')}
 function ascend(){socket.emit('ascend')}
 
-const ADM_SLOTS=['Elmo','Peito','Luvas','Botas','Arma','Escudo','Amuleto','Anel','Capa'];
+const ADM_SLOTS=['Elmo','Peito','Calça','Botas','Luvas','Arma','Escudo','Colar','Anel','Anel2'];
 function admVal(id){const e=document.getElementById(id);return e?e.value.trim():''}
 function showAdmin(){
  if(!isAdmin()){toast('Só o ADM (sacola) entra aqui.');return}
@@ -1277,15 +1452,15 @@ function showConfig(){
  <div class="item"><span>🔊 Volume</span><span><input type="range" min="0" max="100" value="${vol}" style="width:130px;vertical-align:middle" oninput="setVolume(this.value)"><b id="volVal"> ${vol}%</b></span></div>
  <div class="item"><span>🎵 Música</span><button onclick="toggleMusic(this)">${mus?'✅ Ligada':'○ Desligada'}</button></div>
  <div class="item"><span>🎨 Gráficos</span><span><button class="${gfx==='baixo'?'':'ghost'}" onclick="setGraphics('baixo')">Baixo</button> <button class="${gfx==='medio'?'':'ghost'}" onclick="setGraphics('medio')">Médio</button> <button class="${gfx==='alto'?'':'ghost'}" onclick="setGraphics('alto')">Alto</button></span></div>
- <div class="cfg-btns"><button onclick="toggleFullscreen()">${T('fullscreen')}</button><button onclick="installApp()">${T('install')}</button><button onclick="checkAppVersion();toast(T('checkUpdate'))">${T('checkUpdate')}</button><button onclick="logout()" class="sair">${T('logout')}</button></div>
- <p style="font-size:12px;color:#aaa">${T('cfgLogoutNote')}</p>`)}
+ <div class="cfg-btns"><button onclick="toggleFullscreen()">${T('fullscreen')}</button><button onclick="installApp()">${T('install')}</button><button onclick="checkAppVersion();toast(T('checkUpdate'))">${T('checkUpdate')}</button><button onclick="switchCharacter()">🔄 Trocar personagem</button><button onclick="logout()" class="sair">${T('logout')}</button></div>
+ <p style="font-size:12px;color:#aaa">${T('cfgLogoutNote')}</p>`,{hideGold:true})}
 document.getElementById('chatSend').onclick=sendChat;
 document.getElementById('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 // ===== Chat: só o ícone 💬 na tela. Tocar abre o painel; mensagem nova com ele fechado soma no selo. =====
 let chatOpen=false, unread=0;
 function updateChatBadge(){const b=document.getElementById('chatBadge');if(!b)return;b.style.display=unread>0?'flex':'none';b.textContent=unread>99?'99+':String(unread)}
 function toggleChat(){chatOpen=!chatOpen;document.getElementById('chatbox').style.display=chatOpen?'block':'none';if(chatOpen){unread=0;updateChatBadge();const l=document.getElementById('chatlog');l.scrollTop=9999;document.getElementById('chatIn').focus()}}
-function sendChat(){const t=document.getElementById('chatIn').value.trim();if(!t||!socket)return;socket.emit('chat',{text:t,channel:document.getElementById('chatCh').value});document.getElementById('chatIn').value=''}
+function sendChat(){const t=document.getElementById('chatIn').value.trim();if(!t||!socket)return;let to=null;if(chatChannel==='privado'){to=prompt('Mensagem privada para quem? (nome do herói)');if(!to||!to.trim()){toast('Digite o nome do herói para mandar privado.');return}to=to.trim()}socket.emit('chat',{text:t,channel:chatChannel,to});document.getElementById('chatIn').value=''}
 // ===== Interagir: portal da torre e NPCs =====
 // Quando o herói encosta no portal ou num NPC, aparece o botão de interagir
 // (não precisa adivinhar: o botão diz o que vai acontecer).
@@ -1298,59 +1473,98 @@ function setInteract(item){
 }
 function updateInteract(){
   if(!hero||!socket){nearInteract=null;setInteract(null);return}
+  // 🌙 Cidade Luar: portais Descer/Subir + NPCs do Luar.
+  if(hero.location==='luar'){
+    if(Math.hypot(300-hero.x,640-hero.y)<70){nearInteract={type:'luar-down',label:'⬇ Descer andar'};setInteract(nearInteract);return}
+    if(Math.hypot(900-hero.x,640-hero.y)<70){nearInteract={type:'luar-up',label:'⬆ Subir andar'};setInteract(nearInteract);return}
+    let best=null,bd=75;
+    for(const n of LUAR_NPCS){const d=Math.hypot(hero.x-n.x,hero.y-n.y);if(d<bd){bd=d;best=n}}
+    if(best){nearInteract={type:'npc',npc:best,label:'💬 Falar com '+best.name};setInteract(nearInteract)}
+    else{nearInteract=null;setInteract(null)}
+    return;
+  }
   // Na torre: a ESCADA "Subir" no topo do labirinto é a saída do andar.
   // Perto dela aparece o botão Subir (só funciona com o andar limpo).
   if(hero.location!=='city'){
     const st=stairsPos();
     if(st&&Math.hypot(st.x-hero.x,st.y-hero.y)<70){
       const alive=monsters.filter(m=>m.hp>0).length;
-      const nf=hero.location==='ancestral'?hero.ancestralFloor+1:hero.floor+1;
+      const nf=isMestres()?mestresFloor()+1:hero.floor+1;
       nearInteract={type:'stairs',label:alive===0?('⬆️ Subir — Andar '+nf):('🔒 Subir — faltam '+alive+' monstros')};
       setInteract(nearInteract);return;
     }
     nearInteract=null;setInteract(null);return;
   }
   const px=hero.x, py=hero.y;
-  if(Math.hypot(px-600,py-62)<70){nearInteract={type:'portal',label:'⛩ Entrar na Torre'};setInteract(nearInteract);return}
+  // Torre dos Mil Andares no centro da cidade.
+  if(Math.hypot(px-600,py-300)<95){nearInteract={type:'portal',label:'🗼 Entrar na Torre'};setInteract(nearInteract);return}
+  // Torre dos Recursos no oeste da praça.
+  if(Math.hypot(px-300,py-360)<70){nearInteract={type:'recurso',label:'🪓⛏️ Torre dos Recursos'};setInteract(nearInteract);return}
+  // Baú da cidade na praça.
+  if(Math.hypot(px-600,py-500)<60){nearInteract={type:'bau',label:'📦 Baú da Cidade'};setInteract(nearInteract);return}
   let best=null,bd=75;
   const all=[...NPCS.map(n=>({x:n.x,y:n.y,name:n.name,role:n.role,kind:'npc'})),...CITIZENS.map(c=>({x:c.x,y:c.y,name:c.name,role:c.kind,kind:'citizen'}))];
   for(const n of all){const d=Math.hypot(px-n.x,py-n.y);if(d<bd){bd=d;best=n}}
   if(best){nearInteract={type:'npc',npc:best,label:'💬 Falar com '+best.name};setInteract(nearInteract)}
   else{nearInteract=null;setInteract(null)}
 }
+function isMestres(){return hero&&(hero.location==='mestres'||hero.location==='ancestral')}
+function mestresFloor(){return Math.max(1,Math.min(100,hero.mestresFloor||hero.ancestralFloor||1))}
+async function advanceMestres(){const f=Math.min(100,mestresFloor()+1);try{const j=await apiCall('/api/tower/enter',{tower:'mestres',floor:f});if(j&&j.hero){hero=j.hero;renderHero()}}catch(e){if(socket)socket.emit('enterMestres',{floor:f})}}
 function doInteract(){
   if(!nearInteract)return;
   if(nearInteract.type==='portal'){enterTower();return}
+  if(nearInteract.type==='recurso'){showResources();return}
+  if(nearInteract.type==='bau'){showStorage();return}
+  if(nearInteract.type==='luar-down'){socket.emit('luarPortal',{dir:'down'});return}
+  if(nearInteract.type==='luar-up'){socket.emit('luarPortal',{dir:'up'});return}
   if(nearInteract.type==='stairs'){
     const alive=monsters.filter(m=>m.hp>0).length;
     if(alive>0){toast('Derrote todos os monstros deste andar para subir — ainda faltam '+alive+'.');return}
-    if(hero.location==='ancestral')socket.emit('changeFloor',{floor:Math.min(100,hero.ancestralFloor+1),ancestral:true});
+    if(isMestres())advanceMestres();
     else socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)});
     return;
   }
   const n=nearInteract.npc;
   if(n.name.startsWith('Seraphina'))showSeraphina();
+  else if(n.name==='Mestre das Feras')showPet();
   else if(n.name.startsWith('Mestre'))showMaster();
   else if(n.name==='Marta')showShop();
   else if(n.name==='Borin')showForge();
+  else if(n.name==='Luna')showWings();
+  else if(n.name==='Heitor')showForge();
+  else if(n.name==='Safira')showSafira();
   else showTalk(n);
 }
 function enterTower(){
-  const f=Math.max(1,Math.min(hero.maxFloor||1,hero.returnFloor||hero.floor||1));
-  closePanel(); socket.emit('changeFloor',{floor:f});
+  // Entrar na torre pela cidade: sempre vai primeiro ao andar 100
+  // (Cidade Luar) quando liberado — de lá o jogador escolhe o andar.
+  closePanel(); towerEnter();
 }
-function enterAncestral(){
-  if((hero.ascensions||0)<15){toast('Torre Ancestral precisa de 15 ascensões.');return}
-  const f=Math.max(1,Math.min(100,hero.ancestralFloor||1));
-  closePanel(); socket.emit('changeFloor',{floor:f,ancestral:true});
+async function enterAncestral(){
+  // Torre dos Mestres: só se entra pela 🌙 Cidade Luar, sem exigir ascensão.
+  const f=Math.max(1,Math.min(100,hero.mestresFloor||1));
+  closePanel();
+  try{const j=await apiCall('/api/tower/enter',{tower:'mestres',floor:f});if(j&&j.hero){hero=j.hero;renderHero()}}
+  catch(e){if(socket)socket.emit('enterMestres',{floor:f})}
 }
 function showMaster(){
-  const asc=hero.ascensions||0;
-  openPanel('Mestre das Torres',`<p>A Torre tem 1000 andares. Você está no andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}).</p><button onclick="enterTower()">⛩ Entrar na Torre — andar ${hero.returnFloor||hero.floor} – ${floorName(hero.returnFloor||hero.floor)}</button><p style="margin-top:10px">Torre Ancestral: 100 andares, monstros muito mais fortes. ${asc>=15?'Liberada!':'Precisa de 15 ascensões (você tem '+asc+').'}</p><button onclick="enterAncestral()">Torre Ancestral</button>`);
+  openPanel('Mestre das Torres',`<p>A Torre tem 1000 andares. Você está no andar ${hero.floor} — ${floorName(hero.floor)} (máx. ${hero.maxFloor}).</p><button onclick="enterTower()">⛩ Entrar na Torre</button><p style="margin-top:10px">Torre dos Mestres: 100 andares, monstros muito mais fortes (nível 200+). Só se entra por aqui, na 🌙 Cidade Luar.</p><button onclick="enterAncestral()">Torre dos Mestres</button>`);
 }
 const SHOP_ITEMS=[['Normal',100],['Incomum',300],['Raro',800],['Épico',2500],['Lendário',8000],['Mítico',20000],['Divino',50000]];
 function showShop(){
-  openPanel('Loja da Marta',SHOP_ITEMS.map(([r,c])=>`<div class="item ${glowCls(r)}" style="border-color:${RAR[r]}"><span style="color:${RAR[r]}">${r} — ${fmt(c)} 🪙</span><button onclick="buyShop('${r}')">Comprar</button></div>`).join('')+`<p>Você tem ${fmt(hero.gold)} de ouro.</p>`);
+ // Loja da Marta: comprar itens + VENDA EM MASSA (só aqui — saiu do inventário).
+ const inv=hero.inventory||[];
+ const rarBtns=Object.keys(RAR).map(r=>{
+  const items=inv.filter(x=>x.rarity===r);const n=items.length;
+  const g=items.reduce((s,x)=>s+itemValue(x),0);const sel=_sellSel.has(r);
+  return `<button class="inv-rar ${sel?'sel':''} ${n===0?'dim':''}" onclick="toggleSellRarity('${r}')"><span class="rr-top"><span class="rr-dot" style="background:${RAR[r]}"></span><span style="color:${RAR[r]}">${sel?'✓ ':''}${r}</span>&nbsp;<span style="color:#fff">×${n}</span></span><span class="rr-gold">🪙 ${fmtBR(g)}</span></button>`;
+ }).join('');
+ const selItems=inv.filter(x=>_sellSel.has(x.rarity));
+ const selGold=selItems.reduce((s,x)=>s+itemValue(x),0);
+ const sellStatus=selItems.length?`${selItems.length} ${selItems.length===1?'item selecionado':'itens selecionados'} — 🪙 ${fmtBR(selGold)}`:'Nenhum item selecionado — toque numa raridade acima.';
+ const sellBox=`<div class="inv-sell"><h3>💰 Venda em massa — selecione a raridade</h3><p class="inv-note">Toque numa raridade e <b>todos os itens dela</b> na mochila ficam selecionados (✓). Depois é só tocar em <b>Vender selecionados</b> e vende tudo de uma vez. Itens equipados não entram.</p><div class="inv-rar-grid">${rarBtns}</div><p class="inv-status">${sellStatus}</p><button class="inv-sell-btn ${selItems.length?'':'off'}" ${selItems.length?'':'disabled'} onclick="sellSelected()">💰 Vender selecionados (${selItems.length}) · 🪙 ${fmtBR(selGold)}</button><button class="inv-sell-btn2" onclick="selectNormalIncomum()">Selecionar Normais + Incomuns</button></div>`;
+ openPanel('Loja da Marta',SHOP_ITEMS.map(([r,c])=>`<div class="item ${glowCls(r)}" style="border-color:${RAR[r]}"><span style="color:${RAR[r]}">${r} — ${fmt(c)} 🪙</span><button onclick="buyShop('${r}')">Comprar</button></div>`).join('')+`<p>Você tem ${fmt(hero.gold)} de ouro.</p>`+sellBox);
 }
 function buyShop(rarity){socket.emit('buyShop',{rarity})}
 const NPC_TALK={
@@ -1363,7 +1577,7 @@ const NPC_TALK={
 function showTalk(n){
   openPanel(n.name,`<p>${NPC_TALK[n.name]||('Olá, '+hero.username+'!')}</p>${n.name==='Mercador'?'<button onclick="showShop()">Ver a Loja da Marta</button>':''}`);
 }
-// Movimento: toque/arrastar + WASD, zoom fixo 0.72x em todo lugar
+// Movimento: toque/arrastar + WASD, zoom fixo 0.56x em todo lugar
 let target=null;
 cv.addEventListener('pointerdown',e=>{closeMenu();const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
 cv.addEventListener('pointermove',e=>{if(!target)return;const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/cam.zoom+cam.x,y:(e.clientY-r.top)/cam.zoom+cam.y}});
@@ -1386,9 +1600,15 @@ function loop(){
      // Na cidade não há monstros: anda até o portal e entra na torre.
      // Só manda entrar UMA vez por chegada (autoPortalSent): antes mandava
      // o pedido a cada quadro até o servidor responder.
-     const d=Math.hypot(600-hero.x,62-hero.y);
+     const d=Math.hypot(600-hero.x,340-hero.y);
      if(d<70){if(!autoPortalSent){autoPortalSent=true;portalSentAt=Date.now();enterTower()}else if(Date.now()-portalSentAt>3000){autoPortalSent=false}}
-     else{dx=(600-hero.x)/d*sp;dy=(62-hero.y)/d*sp}
+     else{dx=(600-hero.x)/d*sp;dy=(340-hero.y)/d*sp}
+   } else if(hero.location==='luar'){
+     // Na Cidade Luar não há monstros: anda até o portal Subir e volta
+     // para o último andar aberto acima de 100.
+     const d=Math.hypot(900-hero.x,640-hero.y);
+     if(d<70){if(!autoPortalSent){autoPortalSent=true;portalSentAt=Date.now();socket.emit('luarPortal',{dir:'up'})}else if(Date.now()-portalSentAt>3000){autoPortalSent=false}}
+     else{dx=(900-hero.x)/d*sp;dy=(640-hero.y)/d*sp}
    } else {
      const alive=monsters.filter(x=>x.hp>0);
      const m=alive.sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0];
@@ -1423,13 +1643,13 @@ function loop(){
      else if(!autoPortalSent){
        // Andar limpo: anda até o portal de saída (laje mais longe da entrada)
        // e só então troca de andar. Sem teleporte direto.
-       const fl=hero.location==='ancestral'?hero.ancestralFloor:hero.floor;
-       const [ex,ey]=mazeExitTile(fl,hero.location==='ancestral');
+       const fl=isMestres()?mestresFloor():hero.floor;
+       const [ex,ey]=mazeExitTile(fl,isMestres());
        const px=ex*40+20, py=ey*40+20;
        const d=Math.hypot(px-hero.x,py-hero.y);
        if(d<30){
          autoPortalSent=true; stairsSent=true; resetAutoPath();
-         if(hero.location==='ancestral')socket.emit('changeFloor',{floor:Math.min(100,hero.ancestralFloor+1),ancestral:true});
+         if(isMestres())advanceMestres();
          else socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)});
        } else {
          const mv=followAutoPath(ex,ey,sp);dx=mv.dx;dy=mv.dy;
@@ -1451,7 +1671,7 @@ function loop(){
    const ox=hero.x, oy=hero.y;
    if(hero.location==='city'){hero.x=Math.max(20,Math.min(CITY_W-20,hero.x+dx));hero.y=Math.max(20,Math.min(CITY_H-20,hero.y+dy))}
    else{
-     const mz=mazeForFloor(hero.location==='ancestral'?hero.ancestralFloor:hero.floor,hero.location==='ancestral');
+     const mz=mazeForFloor(isMestres()?mestresFloor():hero.floor,isMestres());
      const nx=Math.max(20,Math.min(780,hero.x+dx));
      // Raio de colisão 10 (antes 13): corredor mais largo para andar.
      if(!mazeHitsWall(mz,nx,hero.y,10))hero.x=nx;
@@ -1463,14 +1683,14 @@ function loop(){
  updateInteract();
  // Andar na escada "Subir" (modo manual): com o andar limpo, subir de andar
  // é só encostar na escada. O servidor bloqueia se ainda houver monstros.
- if(!auto&&hero.hp>0&&!heroDeadStart&&hero.location!=='city'){
+ if(!auto&&hero.hp>0&&!heroDeadStart&&hero.location!=='city'&&hero.location!=='luar'){
    const st=stairsPos();
    if(st){
      const sd=Math.hypot(st.x-hero.x,st.y-hero.y);
      if(sd>70)stairsSent=false;
      else if(sd<32&&!stairsSent&&monsters.filter(m=>m.hp>0).length===0){
        stairsSent=true;
-       if(hero.location==='ancestral')socket.emit('changeFloor',{floor:Math.min(100,hero.ancestralFloor+1),ancestral:true});
+       if(isMestres())advanceMestres();
        else socket.emit('changeFloor',{floor:Math.min(1000,hero.floor+1)});
      }
    }
@@ -1488,10 +1708,10 @@ function loop(){
  // clarear mapa para sempre (só na torre — a cidade nunca tem névoa).
  // Marca TODAS as lajes num raio de ~120px do herói, não só a laje onde ele está,
  // para o mapa ir clareando aos poucos enquanto ele anda. A chave é por andar
- // (tower:N ou ancestral:N), então sair do andar, voltar à cidade ou recarregar
+ // (tower:N ou mestres:N), então sair do andar, voltar à cidade ou recarregar
  // a página nunca apaga o que já foi clareado.
- if(hero.location!=='city'){
-   const floorKey=hero.location+':'+(hero.location==='ancestral'?hero.ancestralFloor:hero.floor)+':';
+ if(hero.location!=='city'&&hero.location!=='luar'){
+   const floorKey=hero.location+':'+(isMestres()?mestresFloor():hero.floor)+':';
    let changed=false;
    const tx0=Math.max(0,Math.floor((hero.x-120)/40)),tx1=Math.min(19,Math.floor((hero.x+120)/40));
    const ty0=Math.max(0,Math.floor((hero.y-120)/40)),ty1=Math.min(11,Math.floor((hero.y+120)/40));
@@ -1507,7 +1727,7 @@ function loop(){
      // aberto nunca fecha de novo — nem saindo e voltando, nem em outro
      // aparelho, nem apagando o save local.
      if(!hero.cleared)hero.cleared={};
-     const fk=hero.location+':'+(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
+     const fk=hero.location+':'+(isMestres()?mestresFloor():hero.floor);
      hero.cleared[fk]=[...cleared].filter(k=>k.startsWith(fk+':')).map(k=>k.slice(fk.length+1));
    }
  }
@@ -1519,9 +1739,16 @@ function hash2(a,b){let h=(a*374761393+b*668265263)^(a*2246822519);h=(h^(h>>13))
 function tileShade(tx,ty,fl){const h=hash2(tx*7+fl*13,ty*11+fl*3);return h}
 const NPCS=[
  {x:720,y:300,name:'Seraphina ✦',role:'Guardiã da Ascensão',robe:'#f8f4ff',trim:'#ffd700',hair:'#fff7cc'},
- {x:500,y:150,name:'Mestre das Torres',role:'Torre Ancestral · 15 ascensões',robe:'#1e3a8a',trim:'#60a5fa',hair:'#e5e7eb'},
  {x:170,y:520,name:'Marta',role:'Loja',robe:'#7c2d12',trim:'#f59e0b',hair:'#78350f'},
  {x:1030,y:520,name:'Borin',role:'Ferreiro · Forja',robe:'#3f3f46',trim:'#f97316',hair:'#111827'},
+];
+// NPCs da 🌙 Cidade Luar (andar 100): Luna, Heitor, Safira, Mestre das Feras e Mestre das Torres.
+const LUAR_NPCS=[
+ {x:420,y:300,name:'Luna',role:'Criação de Asas',robe:'#e0e7ff',trim:'#a855f7',hair:'#f5f3ff'},
+ {x:600,y:200,name:'Heitor',role:'Forja Mítica',robe:'#3f3f46',trim:'#f97316',hair:'#111827'},
+ {x:780,y:300,name:'Safira',role:'Engaste de Joias',robe:'#0e7490',trim:'#22d3ee',hair:'#164e63'},
+ {x:420,y:480,name:'Mestre das Feras',role:'Evolução de Pets',robe:'#14532d',trim:'#4ade80',hair:'#78350f'},
+ {x:780,y:480,name:'Mestre das Torres',role:'Torre dos Mestres',robe:'#1e3a8a',trim:'#60a5fa',hair:'#e5e7eb'},
 ];
 function weaponGlowColor(){
   const w=hero&&hero.equipment&&hero.equipment.Arma;
@@ -1530,7 +1757,7 @@ function weaponGlowColor(){
 // ===== Tamanho padrão dos personagens =====
 // Herói, monstros e NPCs têm TODOS o mesmo tamanho padrão (CHAR_SCALE),
 // maior que antes, para ninguém ficar maior que o outro. Só o Boss é
-// maior que todos (BOSS_SCALE). O zoom fixo 0.72x não muda.
+// maior que todos (BOSS_SCALE). O zoom fixo 0.56x não muda.
 const CHAR_SCALE=1.15, BOSS_SCALE=1.85, HERO_SCALE=0.88; // herói SÓ ele ainda menor (1,05x → 0,88x); monstros, NPCs e Boss não mudam
 // ===== Nome fixo acima da cabeça =====
 // O nome NÃO pode ficar em cima da cabeça: o topo do sprite (célula
@@ -2387,18 +2614,18 @@ function draw(){
  ctx.imageSmoothingEnabled=false; // sprites nítidos, sem borrar
  const W=cv.clientWidth,H=cv.clientHeight, t=Date.now()/1000;
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
- const fl=hero.location==='city'?0:(hero.location==='ancestral'?hero.ancestralFloor:hero.floor);
- // Zoom FIXO 0.72x em todos os lugares (cidade, torre e Ancestral): a rua e as
+ const fl=hero.location==='city'?0:(isMestres()?mestresFloor():hero.floor);
+ // Zoom FIXO 0.56x em todos os lugares (cidade, torre e Ancestral): a rua e as
  // lajes têm o mesmo tamanho em todo lugar, como no andar da torre. Não muda
  // de zoom ao trocar de mapa.
  // CIDADE: o mapa preenche a tela toda — sem faixa preta em cima nem embaixo.
  // O mundo da cidade tem 1200x720, mas a tela do celular em pé é muito mais alta:
  // por isso o chão de grama continua além do mundo (campo aberto) e a câmera
  // centraliza no herói, em vez de travar no canto e deixar o resto preto.
- const ZOOM=0.72;
+ const ZOOM=0.56;
  cam.zoom=ZOOM;
  const VW=W/cam.zoom, VH=H/cam.zoom;
- if(hero.location==='city'){
+ if(hero.location==='city'||hero.location==='luar'){
    let nx=hero.x-VW/2, ny=hero.y-VH/2;
    if(VW>=CITY_W)nx=(CITY_W-VW)/2; else nx=Math.max(-120,Math.min(CITY_W-VW+120,nx));
    if(VH>=CITY_H)ny=(CITY_H-VH)/2; else ny=Math.max(-120,Math.min(CITY_H-VH+120,ny));
@@ -2413,10 +2640,10 @@ function draw(){
  // Chão de pedra azul-acinzentada, como no print da torre do Muse (Andar 43):
  // lajes de pedra fria, juntas escuras, cristais e tochas com luz.
  const palettes=[['#3a4756','#414e5e','#333d4a','#485665'],['#37424f','#3e4a58','#2f3844','#435061'],['#3d4a5a','#455263','#35404d','#4b5a6b'],['#323e4c','#39465a','#2b3440','#404e5e']];
- const pal=hero.location==='ancestral'?['#2e1a3a','#351f42','#3d2348','#422a52']:hero.location==='city'?['#3a7d44','#41874a','#35703d','#4a8f52']:palettes[band];
+ const pal=isMestres()?['#2e1a3a','#351f42','#3d2348','#422a52']:hero.location==='city'?['#3a7d44','#41874a','#35703d','#4a8f52']:palettes[band];
  // Na cidade, o chão cobre também a área visível fora do mundo 1200x720
  // (campo aberto), para a tela do celular em pé não ficar com faixa preta.
- const cityMode=hero.location==='city';
+ const cityMode=hero.location==='city'||hero.location==='luar';
  const tx0=cityMode?Math.max(-8,Math.floor(cam.x/40)):0;
  const tx1=cityMode?Math.min(38,Math.ceil((cam.x+W/cam.zoom)/40)):20;
  const ty0=cityMode?Math.max(-10,Math.floor(cam.y/40)):0;
@@ -2437,6 +2664,12 @@ function draw(){
      // Base escura no chão: o bloco LEVANTADO da parede é desenhado depois,
      // na ordenação por Y, para poder esconder o herói quando ele passa atrás.
      ctx.fillStyle='#141a21';ctx.fillRect(tx*40,ty*40,40,40);
+     continue;
+   }
+   if(hero.location==='luar'){
+     // Cidade Luar: céu azul com nuvens — chão claro de céu, sem grama.
+     ctx.fillStyle=((tx+ty)%2)?'#8fc0f0':'#7fb2e8';ctx.fillRect(tx*40,ty*40,40,40);
+     if(hash2(tx*13+fl,ty*17)>.8){ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(tx*40+20,ty*40+20,12,6,0,0,7);ctx.fill()}
      continue;
    }
    if(hero.location==='city'){
@@ -2460,10 +2693,10 @@ function draw(){
    // runa brilhante rara no chão (1 em ~40 lajes)
    if(hash2(tx*41+fl*3,ty*37)>.965){ctx.save();ctx.shadowColor='#c084fc';ctx.shadowBlur=10;ctx.strokeStyle='#e9d5ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(tx*40+20,ty*40+10);ctx.lineTo(tx*40+28,ty*40+30);ctx.lineTo(tx*40+12,ty*40+30);ctx.closePath();ctx.stroke();ctx.restore()}
    // decorações do mapa: cristal brilhante e cogumelo na torre; flores e arbusto na cidade
-   if(hero.location!=='city'){
+   if(hero.location!=='city'&&hero.location!=='luar'){
      if(hash2(tx*53+fl,ty*47)>.93){ctx.save();ctx.shadowColor='#22d3ee';ctx.shadowBlur=10;ctx.fillStyle='#67e8f9';ctx.beginPath();ctx.moveTo(tx*40+20,ty*40+8);ctx.lineTo(tx*40+28,ty*40+26);ctx.lineTo(tx*40+12,ty*40+26);ctx.closePath();ctx.fill();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.moveTo(tx*40+20,ty*40+12);ctx.lineTo(tx*40+24,ty*40+24);ctx.lineTo(tx*40+16,ty*40+24);ctx.closePath();ctx.fill();ctx.restore()}
      else if(hash2(tx*59,ty*61+fl)>.92){ctx.fillStyle='#e5e7eb';ctx.fillRect(tx*40+18,ty*40+24,4,10);ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(tx*40+20,ty*40+24,9,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx*40+16,ty*40+20,2,0,7);ctx.arc(tx*40+24,ty*40+22,1.6,0,7);ctx.fill()}
-   } else {
+   } else if(hero.location==='city') {
      if(hash2(tx*37+fl,ty*41)>.82){const fx=tx*40+12,fy=ty*40+14;ctx.fillStyle='#f472b6';ctx.beginPath();ctx.arc(fx,fy,2.4,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(fx+12,fy+8,2.4,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx+22,fy+2,2.2,0,7);ctx.fill();ctx.strokeStyle='#16a34a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(fx,fy+2);ctx.lineTo(fx,fy+8);ctx.moveTo(fx+12,fy+10);ctx.lineTo(fx+12,fy+16);ctx.stroke()}
      else if(hash2(tx*43,ty*47+fl)>.93){ctx.fillStyle='#15803d';ctx.beginPath();ctx.arc(tx*40+14,ty*40+26,9,0,7);ctx.arc(tx*40+26,ty*40+28,8,0,7);ctx.fill();ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(tx*40+18,ty*40+22,6,0,7);ctx.arc(tx*40+28,ty*40+24,5,0,7);ctx.fill()}
    }
@@ -2482,7 +2715,7 @@ function draw(){
  }
  // --- bordas do mapa: laterais e topo no chão; a borda de BAIXO entra na
  // ordenação por Y (parede na frente do herói quando ele está atrás dela). ---
- if(hero.location!=='city'){
+ if(hero.location!=='city'&&hero.location!=='luar'){
  ctx.fillStyle='#2e3844';ctx.fillRect(0,0,800,16);ctx.fillRect(0,0,16,480);ctx.fillRect(784,0,16,480);
  ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,8)}
  ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,0,24,2)}
@@ -2493,20 +2726,31 @@ function draw(){
  for(const [cx,cy] of [[8,8],[792,8],[8,472],[792,472]]){ctx.fillStyle='#3d2f66';ctx.beginPath();ctx.arc(cx,cy,13,0,7);ctx.fill();ctx.fillStyle='#5b4a8a';ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();ctx.fillStyle='#2a2145';ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill()}
  ctx.strokeStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.moveTo(0,16.5);ctx.lineTo(800,16.5);ctx.stroke();
  addL(480,()=>{ctx.fillStyle='#2e3844';ctx.fillRect(0,464,800,16);ctx.fillStyle='#4a5866';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,472,24,8)}ctx.fillStyle='#6b7a8c';for(let x=0;x<800;x+=40){ctx.fillRect(x+4,472,24,2)}ctx.strokeStyle='#120b26';ctx.lineWidth=1;for(let x=0;x<800;x+=28){ctx.strokeRect(x+14.5,464.5,27,15)}ctx.fillStyle='#556471';for(let x=0;x<800;x+=28){ctx.fillRect(x+15,467,25,3)}});
- } else {
+ } else if(hero.location==='city') {
    // cidade: só uma cerquinha baixa de pedra na borda — sem parede de labirinto
    ctx.fillStyle='#5d4a2f';ctx.fillRect(0,0,CITY_W,10);ctx.fillRect(0,CITY_H-10,CITY_W,10);ctx.fillRect(0,0,10,CITY_H);ctx.fillRect(CITY_W-10,0,10,CITY_H);
    ctx.fillStyle='#8a6d43';for(let x=0;x<CITY_W;x+=40){ctx.fillRect(x+4,0,20,4);ctx.fillRect(x+4,CITY_H-4,20,4)}
  }
  // --- cidade MMORPG top-down: tudo que é alto entra na ordenação por Y ---
  if(hero.location==='city'){
+   // Rio entrando na cidade pelo oeste, lago no canto e pássaros voando.
+   ctx.fillStyle='#3b82f6';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(46,0);ctx.lineTo(60,300);ctx.lineTo(120,520);ctx.lineTo(180,600);ctx.lineTo(120,640);ctx.lineTo(40,560);ctx.lineTo(20,300);ctx.closePath();ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(46,0);ctx.lineTo(52,0);ctx.lineTo(66,300);ctx.lineTo(126,520);ctx.lineTo(186,600);ctx.lineTo(180,606);ctx.lineTo(120,526);ctx.lineTo(60,306);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#3b82f6';ctx.beginPath();ctx.ellipse(880,650,90,32,0,0,7);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.ellipse(880,644,70,20,0,0,7);ctx.fill();
+   ctx.strokeStyle='#16a34a';ctx.lineWidth=2;for(const [rx,ry] of [[800,622],[960,626],[820,676]]){ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx,ry-14);ctx.moveTo(rx+5,ry);ctx.lineTo(rx+5,ry-11);ctx.stroke()}
+   for(let bi=0;bi<3;bi++){const bx=((t*26+bi*430)%1350)-80, by=80+bi*46+Math.sin(t*2+bi*2)*10;ctx.strokeStyle='#1f2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx-9,by);ctx.quadraticCurveTo(bx-3,by-6,bx,by);ctx.quadraticCurveTo(bx+3,by-6,bx+9,by);ctx.stroke()}
    // placas das lojas (texto no chão, não precisa de profundidade)
    ctx.fillStyle='#f5c542';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
    ctx.fillText('🛍 Loja da Marta',170,470);ctx.fillText('🔨 Forja do Borin',1030,470);
-   // TELETRANSPORTADOR PEQUENO no topo, no meio da cidade — antes era um
-   // portal GRANDE que amontoava tudo; agora é uma escadinha de pedra com
-   // um anel brilhante, bem menor. Encostar nele entra na torre.
-   addL(72,()=>{ctx.fillStyle='#6b7280';ctx.beginPath();ctx.ellipse(600,64,30,10,0,0,7);ctx.fill();ctx.fillStyle='#9ca3af';ctx.beginPath();ctx.ellipse(600,62,26,8,0,0,7);ctx.fill();ctx.fillStyle='#d6c9a8';ctx.fillRect(578,62,44,6);ctx.save();ctx.shadowColor='#a855f7';ctx.shadowBlur=16;ctx.fillStyle='#c084fc';ctx.beginPath();ctx.ellipse(600,50,13,17,0,0,7);ctx.fill();ctx.restore();ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.ellipse(600,50,7,11,0,0,7);ctx.fill();ctx.fillStyle='#facc15';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('⛩ Torre',600,88)});
+   // TORRE DOS MIL ANDARES no centro da cidade: torre real, alta e larga,
+   // com o nome "Torre" grande no meio, pulsando e brilhante. Encostar nela
+   // abre o painel de andares.
+   addL(332,()=>drawCityTower());
+   // Torre dos Recursos no oeste da praça (fim da rua da praça).
+   addL(400,()=>drawResourceTower());
+   // Baú da cidade na praça (guardar itens, 30 espaços).
+   addL(512,()=>drawStorageChest());
    // (A fonte da praça central foi removida a pedido do Magno — o centro
    // da cidade fica livre, só grama.)
    // casas com telhado, porta e janela acesa — 6 casas espalhadas pela cidade grande, sem fechar caminho
@@ -2531,6 +2775,15 @@ function draw(){
    for(const n of NPCS)addL(n.y+14,()=>drawNPC(n));
    for(const c of CITIZENS)addL(c.y+12,()=>drawCitizen(c));
  }
+ // --- 🌙 Cidade Luar (andar 100): céu azul com nuvens, sem monstros, sem bordas escuras ---
+ if(hero.location==='luar'){
+   // nuvens flutuando no céu
+   for(let i=0;i<7;i++){const cx=((t*12+i*173)%1400)-100, cy=60+((i*97)%420);ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(cx,cy,46,16,0,0,7);ctx.ellipse(cx+30,cy+6,30,11,0,0,7);ctx.ellipse(cx-32,cy+6,28,10,0,0,7);ctx.fill()}
+   for(const n of LUAR_NPCS)addL(n.y+14,()=>drawNPC(n));
+   // portais: Descer (oeste) e Subir (leste)
+   addL(652,()=>drawLuarPortal(300,640,'⬇ Descer andar'));
+   addL(652,()=>drawLuarPortal(900,640,'⬆ Subir andar'));
+ }
  // --- tochas com chama tremeluzente + brasas subindo ---
  // Na cidade grande as tochas ficam espalhadas (3 colunas x 3 linhas); na torre, nas bordas do labirinto.
  for(const tx of (hero.location==='city'?[60,600,1140]:[60,740]))for(const ty of (hero.location==='city'?[80,360,640]:[60,240,420]))addL((Math.floor(ty/40)+1)*40+1,()=>{
@@ -2547,7 +2800,7 @@ function draw(){
    for(let e=0;e<3;e++){const ey=ty-10-((t*18+e*13+tx)%26);ctx.fillStyle='rgba(251,191,36,'+(0.9-(ty-10-ey)/26)+')';ctx.fillRect(tx-4+e*4,ey,1.8,1.8)}
  });
  // --- escada, paredes, baús, monstros, pet, jogadores e herói entram na ordenação por Y ---
- if(hero.location!=='city'){
+ if(hero.location!=='city'&&hero.location!=='luar'){
    const st=stairsPos();
    if(st)addL(st.y+14,()=>drawStairs(st));
    // paredes do labirinto: base (pé) em (ty+1)*40 — a parede esconde quem
@@ -2566,16 +2819,21 @@ function draw(){
  const heroScale=HERO_SCALE, heroLabelY=hero.y+heroLabelOffsetY(hero.className,heroScale); // nome fixo acima da cabeça: Arqueiro y-66, Guerreiro y-52, canvas y-44 — a cabeça nunca toca no nome
  addL(hero.y+13,()=>{drawHeroSprite(hero.x,hero.y,hero.className,heroScale,true,{dir:heroDir,moving:heroMoving,atkStart:heroAtkStart,deadStart:heroDeadStart,wing:hero.wing});
  // Flash vermelho quando o monstro acerta o herói (300 ms).
- if(Date.now()-heroHitFlash<350){ctx.save();ctx.globalAlpha=0.45*(1-(Date.now()-heroHitFlash)/350);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(hero.x,hero.y,26,0,7);ctx.fill();ctx.restore()}ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle='#f5c542';ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
+ if(Date.now()-heroHitFlash<350){ctx.save();ctx.globalAlpha=0.45*(1-(Date.now()-heroHitFlash)/350);ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(hero.x,hero.y,26,0,7);ctx.fill();ctx.restore()}ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.9)';ctx.lineWidth=3;
+ const _vt=vipTierName(vipInfo().tier);
+ const _nc=_vt==='Ouro'?'#facc15':_vt==='Esmeralda'?'#34d399':'#f5c542';
+ const _tt=equippedTitleName();
+ if(_tt){ctx.save();ctx.globalAlpha=.7+.3*Math.sin(Date.now()/300);ctx.font='bold 11px sans-serif';ctx.strokeText('✦ '+_tt+' ✦',hero.x,heroLabelY-16);ctx.fillStyle='#fde68a';ctx.fillText('✦ '+_tt+' ✦',hero.x,heroLabelY-16);ctx.restore()}
+ ctx.strokeText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY);ctx.fillStyle=_nc;ctx.fillText(hero.username+' · Nv '+hero.level,hero.x,heroLabelY)});
  // Desenha tudo na ordem da profundidade: quem está mais ao sul por cima.
  layers.sort((a,b)=>a.y-b.y);
  for(const L of layers)L.fn();
  // --- névoa preta SÓ na torre: cada laje só clareia para sempre onde o herói passou ---
  // A cidade NUNCA tem névoa: fica sempre aberta e clara, normal.
  // Na torre, a laje clareada nunca escurece de novo: a chave é por andar
- // (tower:N / ancestral:N) e fica salva em localStorage para sempre, mesmo
+ // (tower:N / mestres:N) e fica salva em localStorage para sempre, mesmo
  // saindo do andar, voltando à cidade ou recarregando a página.
- if(hero.location!=='city'){
+ if(hero.location!=='city'&&hero.location!=='luar'){
  const locKey=hero.location+':'+fl+':';
  for(let ty=0;ty<12;ty++)for(let tx=0;tx<20;tx++){
    const key=locKey+tx+','+ty;
@@ -2585,7 +2843,7 @@ function draw(){
  }
  }
  // luz tremeluzente ao redor do herói (só na torre, onde há névoa)
- if(hero.location!=='city'){
+ if(hero.location!=='city'&&hero.location!=='luar'){
  const lg=ctx.createRadialGradient(hero.x,hero.y,20,hero.x,hero.y,120+Math.sin(t*3)*6);
  lg.addColorStop(0,'rgba(255,220,130,0.14)');lg.addColorStop(1,'rgba(255,220,130,0)');
  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(hero.x,hero.y,126,0,7);ctx.fill();
@@ -2598,18 +2856,275 @@ function draw(){
  ctx.restore();
 }
 
+
+// ===== API REST da versão antiga =====
+async function apiCall(path, body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
+  let j={}; try{j=await r.json()}catch(e){}
+  if(!r.ok){const err=new Error(j.error||('Erro '+r.status));err.status=r.status;throw err}
+  return j;
+}
+function escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+// ===== VIP =====
+function vipInfo(){
+  const v=hero&&hero.vip;
+  if(v&&typeof v==='object')return {tier:v.tier||v.type||null,expires:v.expiresAt||v.expires||v.until||null,days:(v.daysLeft!=null?v.daysLeft:null)};
+  if(hero&&(hero.vipTier||hero.vipType))return {tier:hero.vipTier||hero.vipType,expires:hero.vipExpiresAt||hero.vipExpires||null,days:null};
+  return {tier:null,expires:null,days:null};
+}
+function vipTierName(t){return (t==='ouro'||t==='Ouro')?'Ouro':(t==='esmeralda'||t==='Esmeralda')?'Esmeralda':null}
+function renderVipBadge(){
+  const b=document.getElementById('vipBadge');if(!b)return;
+  const v=vipInfo();const tier=vipTierName(v.tier);
+  b.style.display='flex';
+  if(tier==='Ouro'){b.className='vip-badge vip-ouro';b.innerHTML='👑 VIP Ouro'}
+  else if(tier==='Esmeralda'){b.className='vip-badge vip-esmeralda';b.innerHTML='👑 VIP Esmeralda'}
+  else{b.className='vip-badge vip-none';b.innerHTML='👑 VIP'}
+  const n=document.getElementById('hName');
+  if(n){n.classList.remove('vip-name-ouro','vip-name-esmeralda');if(tier==='Ouro')n.classList.add('vip-name-ouro');else if(tier==='Esmeralda')n.classList.add('vip-name-esmeralda')}
+}
+function showMyVip(){
+  const v=vipInfo();const tier=vipTierName(v.tier);
+  const bonus=tier==='Ouro'?'+15% ouro · +25% XP · +35% drop':tier==='Esmeralda'?'+25% ouro · +45% XP · +50% drop':'Sem VIP ativo';
+  const left=v.expires?('Expira em: '+new Date(v.expires).toLocaleDateString('pt-BR')):(v.days!=null?('Restam '+v.days+' dias'):'');
+  openPanel('Meu VIP',`
+   <div style="text-align:center;font-size:44px">👑</div>
+   <p class="panel-intro" style="text-align:center"><b>${tier?'VIP '+tier:'Sem VIP'}</b><br>${bonus}<br>${left}</p>
+   <button style="width:100%" onclick="openDiamondShop()">Ativar VIP no Shopping</button>`,{hideGold:true});
+}
+// ===== Loja de Diamante =====
+const DIAMOND_PACKS=[{id:'d10',d:10,g:1500},{id:'d50',d:50,g:7000},{id:'d100',d:100,g:13000},{id:'d250',d:250,g:30000},{id:'d500',d:500,g:55000},{id:'d1000',d:1000,g:90000}];
+const PIX_PACKS=[{id:'p100',d:100,brl:'R$ 9,90'},{id:'p350',d:350,brl:'R$ 29,90',tag:'Combo +16%'},{id:'p750',d:750,brl:'R$ 59,90'},{id:'p1500',d:1500,brl:'R$ 109,90'},{id:'p3000',d:3000,brl:'R$ 199,90'}];
+function openDiamondShop(){
+  const v=vipInfo();
+  openPanel('Loja de Diamante',`
+  <p class="panel-intro">Compre 💎 com ouro do jogo ou com Pix. Os diamantes compram as asas Míticas, o VIP e as ferramentas da Torre dos Recursos.</p>
+  <h3 class="inv-sec">💎 Pacotes com ouro</h3>
+  ${DIAMOND_PACKS.map(p=>`<div class="item"><span>💎 ${fmt(p.d)} diamantes</span><span>🪙 ${fmt(p.g)}</span><button onclick="buyDiamonds('${p.id}')">Comprar</button></div>`).join('')}
+  <h3 class="inv-sec">👑 VIP</h3>
+  <div class="item"><span>👑 VIP Ouro · 15 dias<br><small>+15% ouro · +25% XP · +35% drop</small></span><span>300 💎</span><button onclick="buyVip('ouro')">Comprar</button></div>
+  <div class="item"><span>👑 VIP Esmeralda · 30 dias<br><small>+25% ouro · +45% XP · +50% drop</small></span><span>500 💎</span><button onclick="buyVip('esmeralda')">Comprar</button></div>
+  <h3 class="inv-sec">🪓 Ferramentas</h3>
+  <div class="item"><span>🪓 Machado Comum</span><span>10 💎</span><button onclick="buyTool('machado')">Comprar</button></div>
+  <div class="item"><span>⛏️ Picareta Comum</span><span>10 💎</span><button onclick="buyTool('picareta')">Comprar</button></div>
+  <h3 class="inv-sec">💎 Pacotes com Pix</h3>
+  ${PIX_PACKS.map(p=>`<div class="item"><span>💎 ${fmt(p.d)} diamantes${p.tag?` <small>(${p.tag})</small>`:''}</span><span>${p.brl}</span><button onclick="openPixPayment('${p.id}',${p.d},'${p.brl}')">Comprar</button></div>`).join('')}
+  <p class="panel-intro">Seu VIP atual: <b>${vipTierName(v.tier)?'VIP '+vipTierName(v.tier):'nenhum'}</b> — toque no ícone 👑 abaixo do HUD para ver o "Meu VIP".</p>`,{hideGold:true});
+}
+async function buyDiamonds(id){
+  const p=DIAMOND_PACKS.find(x=>x.id===id);if(!p)return;
+  try{const j=await apiCall('/api/shop/buy-diamonds',{packId:id});if(j.hero)hero=j.hero;renderHero();toast('💎 '+p.d+' diamantes comprados!');openDiamondShop();}
+  catch(e){toast(e.message||'Não foi possível comprar.')}
+}
+async function buyVip(tier){
+  try{const j=await apiCall('/api/shop/buy-vip',{tier});if(j.hero)hero=j.hero;renderHero();toast('VIP '+(tier==='ouro'?'Ouro':'Esmeralda')+' ativado!');showMyVip();}
+  catch(e){toast(e.message||'Não foi possível ativar o VIP.')}
+}
+async function buyTool(tool){
+  try{const j=await apiCall('/api/shop/buy-tool',{tool});if(j.hero)hero=j.hero;renderHero();toast((tool==='machado'?'Machado':'Picareta')+' Comum comprado!');showResources();}
+  catch(e){toast(e.message||'Não foi possível comprar a ferramenta.')}
+}
+async function openPixPayment(id,d,brl){
+  openPanel('💎 Pagamento Pix',`<p class="panel-intro">Pacote de <b>${fmt(d)} 💎 por ${brl}</b>. Pague o valor exato e toque em "Já paguei".</p><div id="pixBody"><p>Gerando o pagamento...</p></div>`,{hideGold:true});
+  let j=null;
+  try{j=await apiCall('/api/pix/create',{packId:id});}catch(e){j=null}
+  const body=document.getElementById('pixBody');if(!body)return;
+  window._pixId=(j&&j.id)||null;
+  const paidBtn=`<button style="width:100%;margin-top:10px" onclick="sendPaidNotice(${d},'${brl}')">Já paguei — avisar o ADM no chat</button>`;
+  if(j&&j.configured&&(j.qrCodeBase64||j.qrCode)){
+    body.innerHTML=`${j.qrCodeBase64?`<div style="text-align:center"><img src="data:image/png;base64,${j.qrCodeBase64}" alt="QR Pix" style="width:200px;height:200px;background:#fff;border-radius:10px;padding:6px"></div>`:''}
+    ${j.qrCode?`<p class="panel-intro">Copia e cola:</p><div style="display:flex;gap:6px"><input id="pixCode" readonly value="${String(j.qrCode).replace(/"/g,'&quot;')}"><button onclick="copyPixCode()">Copiar</button></div>`:''}
+    ${j.expiresAt?`<p class="panel-intro">Válido até ${new Date(j.expiresAt).toLocaleString('pt-BR')}. Os diamantes entram sozinhos quando o pagamento aprovar.</p>`:''}${paidBtn}`;
+  } else if(j&&j.manual&&(j.manual.qrImageUrl||j.manual.copyPaste)){
+    body.innerHTML=`${j.manual.qrImageUrl?`<div style="text-align:center"><img src="${j.manual.qrImageUrl}" alt="QR Pix" style="width:200px;height:200px;background:#fff;border-radius:10px;padding:6px"></div>`:''}
+    ${j.manual.receiver?`<p class="panel-intro">Recebedor: <b>${escHtml(j.manual.receiver)}</b></p>`:''}
+    ${j.manual.copyPaste?`<p class="panel-intro">Copia e cola:</p><div style="display:flex;gap:6px"><input id="pixCode" readonly value="${String(j.manual.copyPaste).replace(/"/g,'&quot;')}"><button onclick="copyPixCode()">Copiar</button></div>`:''}${paidBtn}`;
+  } else {
+    body.innerHTML=`<p class="panel-intro">O Pix ainda não está configurado. Pague pelo Pix do ADM e toque em "Já paguei" — o ADM entrega os diamantes depois de confirmar o pagamento.</p>${paidBtn}`;
+  }
+}
+function copyPixCode(){const i=document.getElementById('pixCode');if(!i)return;i.select();try{document.execCommand('copy')}catch(e){}toast('Código copiado.')}
+async function sendPaidNotice(d,brl){
+  try{if(window._pixId)await apiCall('/api/pix/paid-notify',{id:window._pixId});}
+  catch(e){if(socket)socket.emit('chat',{text:'Já paguei o pacote de '+d+' 💎 ('+brl+') no Pix. Aguardo os diamantes!',channel:'global'})}
+  window._pixId=null;
+  closePanel();toast('Aviso enviado ao ADM. Ele entrega os diamantes depois de confirmar o pagamento.');
+}
+// ===== Asas via REST (fallback socket se a rota ainda não existir) =====
+async function createWingRest(key,isMythic){
+  try{
+    const j=await apiCall(isMythic?'/api/wings/buy':'/api/wings/create',{key});
+    if(j.hero)hero=j.hero;renderHero();
+    toast(j.message||(isMythic?'Asa comprada!':'Asa criada!'));
+    showWings();
+  }catch(e){
+    if(e.status===404&&socket){socket.emit('createWing',{key});return}
+    toast(e.message||'Não foi possível criar a asa.');
+  }
+}
+async function equipWingRest(key){
+  try{const j=await apiCall('/api/wings/equip',{key});if(j.hero)hero=j.hero;renderHero();toast('Asa equipada!');showWings();}
+  catch(e){if(e.status===404&&socket){socket.emit('equipWing',{key});return}toast(e.message||'Não foi possível equipar a asa.')}
+}
+// ===== Títulos =====
+const TITLES_LIST=[[1,'Aprendiz da Torre'],[26,'Andarilho'],[51,'Explorador'],[76,'Caçador de Andares'],[101,'Guardião da Lua'],[126,'Sentinela da Torre'],[151,'Mestre de Espadas'],[176,'Arqueiro da Lua'],[201,'Mago do Abismo'],[226,'Lâmina Sombria'],[251,'Guardião Ancestral'],[276,'Senhor dos Andares'],[301,'Lenda Viva'],[326,'Herói da Torre'],[351,'Conquistador'],[376,'Desbravador'],[401,'Campeão da Lua'],[426,'Mestre da Torre'],[451,'Caçador de Dragões'],[476,'Lorde da Torre'],[501,'Semideus da Torre'],[526,'Protetor do Reino'],[551,'Mestre dos Runas'],[576,'Senhor da Forja'],[601,'Guardião do Zodíaco'],[626,'Mestre dos Pets'],[651,'Lenda da Lua'],[676,'Herói Ancestral'],[701,'Conquistador de Mundos'],[726,'Mestre Supremo'],[751,'Guardião Eterno'],[776,'Lorde Supremo'],[801,'Semideus Supremo'],[826,'Mestre dos Mestres'],[851,'Lenda Eterna'],[876,'Herói Supremo'],[901,'Deus da Torre'],[926,'Senhor dos Céus'],[951,'Mestre do Infinito'],[976,'Lenda dos Mil Andares']];
+function equippedTitleName(){
+  const c=hero.titleChoice||hero.equippedTitle;
+  if(c==='none')return null;
+  if(c&&c!=='auto')return c;
+  return hero.title||null;
+}
+function showTitles(){
+  const cur=equippedTitleName();
+  const earned=TITLES_LIST.filter(([f])=>(hero.maxFloor||1)>=f);
+  const locked=TITLES_LIST.filter(([f])=>(hero.maxFloor||1)<f);
+  openPanel('🏅 Títulos',`
+   <p class="panel-intro">Título atual: <b>${cur||'nenhum'}</b> — só o título brilha acima da sua cabeça, acima do nome.</p>
+   <div class="tabs"><button onclick="equipTitle('auto')">Automático (sempre o maior)</button><button onclick="equipTitle('none')">Sem título</button></div>
+   <h3 class="inv-sec">Conquistados</h3>
+   ${earned.map(([f,t])=>`<div class="item"><span>✦ ${t} <small>(andar ${f})</small></span><button onclick="equipTitle('${t}')">Equipar</button></div>`).join('')||'<p class="panel-intro">Nenhum título ainda.</p>'}
+   <h3 class="inv-sec">A conquistar</h3>
+   ${locked.map(([f,t])=>`<div class="item"><span>🔒 ${t}</span><span>falta o andar ${f}</span></div>`).join('')}`,{hideGold:true});
+}
+async function equipTitle(t){
+  try{const j=await apiCall('/api/titles/equip',{title:t});if(j.hero)hero=j.hero;else hero.titleChoice=t;renderHero();toast(t==='auto'?'Título automático.':t==='none'?'Sem título.':'Título equipado: '+t);showTitles();}
+  catch(e){toast(e.message||'Não foi possível equipar o título.')}
+}
+// ===== Torre dos Recursos =====
+const RES_ICONS={Madeira:'🪵',Pedra:'🪨',Ferro:'⛏️',Ouro:'🪙',Tronco:'🪵','Minério':'⛏️',Carvão:'⬛',Cristal:'💠',Diamante:'💎'};
+function resIcon(n){return RES_ICONS[n]||'📦'}
+function toolInfo(kind){const t=(hero.tools||{})[kind];const order=['Comum','Incomum','Raro','Épico','Lendário','Mítico'];if(!t)return{level:1,xp:0,nextXp:10,rarityIdx:0,owned:false,rarity:'Comum'};const level=Math.min(25,Math.floor((t.xp||0)/10)+1);return{level,xp:t.xp||0,nextXp:level*10,rarityIdx:Math.max(0,order.indexOf(t.rarity||'Comum')),owned:!!t.owned,rarity:t.rarity||'Comum'}}
+function showResources(){
+  const m=toolInfo('machado'), p=toolInfo('picareta');
+  const res=hero.resources||{};
+  const resRows=[];
+  for(const [key,icon,label] of [['madeira','🪵','Madeira'],['minerio','⛏️','Minério']]){
+    const r=res[key]||{};
+    for(const rar of ['Comum','Incomum','Raro','Épico','Lendário','Mítico']){const q=r[rar]||0;if(q>0)resRows.push(`<div class="res-cell"><span class="ic">${icon}</span><b>${label} ${rar} ${fmt(q)}</b></div>`)}
+  }
+  const resHtml=resRows.length?resRows.join(''):'<p class="panel-intro">Nenhum recurso ainda — corte árvores e minere pedras na Torre dos Recursos.</p>';
+  const hasAxe=!!(hero.tools&&hero.tools.machado&&hero.tools.machado.owned);
+  const hasPick=!!(hero.tools&&hero.tools.picareta&&hero.tools.picareta.owned);
+  openPanel('🪓 Recursos',`
+   <p class="panel-intro">Corte árvores 🪓 e minere pedras ⛏️ na Torre dos Recursos, no oeste da praça. Cada corte/mineração dá 1 recurso + 1 XP da ferramenta. A porta do próximo andar só abre quando a ferramenta chega no nível certo.</p>
+   <div class="tool-row"><span>🪓 Machado ${hasAxe?'':'🔒'}</span><span>Nv ${m.level}</span><span class="st-bar"><i style="width:${Math.min(100,100*(m.xp||0)/(m.nextXp||100))}%;background:#22c55e"></i></span>${!hasAxe?`<button onclick="buyTool('machado')">Comprar por 10 💎</button>`:''}</div>
+   <div class="tool-row"><span>⛏️ Picareta ${hasPick?'':'🔒'}</span><span>Nv ${p.level}</span><span class="st-bar"><i style="width:${Math.min(100,100*(p.xp||0)/(p.nextXp||100))}%;background:#38bdf8"></i></span>${!hasPick?`<button onclick="buyTool('picareta')">Comprar por 10 💎</button>`:''}</div>
+   <h3 class="inv-sec">Recursos</h3>
+   <div class="res-grid">${resHtml}</div>
+   <div class="res-soon">🎣 Pesca · Em breve</div>`,{hideGold:true});
+}
+// ===== Baú da cidade (30 espaços) =====
+function storageCity(){return hero.location==='luar'?'luar':'central'}
+function storageList(){return hero[storageCity()==='luar'?'storageLuar':'storageCentral']||[]}
+function storageSet(list){if(storageCity()==='luar')hero.storageLuar=list;else hero.storageCentral=list}
+async function showStorage(){
+  const stored=storageList();
+  const inv=hero.inventory||[];
+  openPanel('📦 Baú da Cidade',`
+   <p class="panel-intro">Baú da praça: 30 espaços, salvo no servidor. Guarde aqui o que não cabe na mochila.</p>
+   <h3 class="inv-sec">Guardado (${stored.length}/30)</h3>
+   ${stored.length?stored.map(it=>`<div class="item"><span>${itemIcon(it)} ${it.name} · ${it.rarity}</span><button onclick="withdrawItem('${it.id}')">Retirar</button></div>`).join(''):'<p class="panel-intro">Baú vazio.</p>'}
+   <h3 class="inv-sec">Mochila — guardar</h3>
+   ${inv.length?inv.map(it=>`<div class="item"><span>${itemIcon(it)} ${it.name} · ${it.rarity}</span><button onclick="depositItem('${it.id}')">Guardar</button></div>`).join(''):'<p class="panel-intro">Mochila vazia.</p>'}`,{hideGold:true});
+}
+async function depositItem(id){
+  try{const j=await apiCall('/api/storage/deposit',{itemId:id,city:storageCity()});if(j.hero)hero=j.hero;if(j.storage)storageSet(j.storage);else{const it=(hero.inventory||[]).find(x=>x.id===id);if(it){hero.inventory=hero.inventory.filter(x=>x.id!==id);storageSet(storageList().concat([it]))}}renderHero();showStorage();}
+  catch(e){toast(e.message||'Não foi possível guardar.')}
+}
+async function withdrawItem(id){
+  try{const j=await apiCall('/api/storage/withdraw',{itemId:id,city:storageCity()});if(j.hero)hero=j.hero;if(j.storage)storageSet(j.storage);else{const it=storageList().find(x=>x.id===id);if(it){storageSet(storageList().filter(x=>x.id!==id));hero.inventory=hero.inventory||[];hero.inventory.push(it)}}renderHero();showStorage();}
+  catch(e){toast(e.message||'Não foi possível retirar.')}
+}
+// ===== Chat: só o nome do herói, íconezinho VIP, ADM em vermelho =====
+let chatChannel='global';
+function setChatChannel(ch){chatChannel=ch;document.querySelectorAll('#chatTabs button').forEach(b=>b.classList.toggle('on',b.dataset.ch===ch));fetchChatHistory()}
+async function fetchChatHistory(){
+  try{const j=await apiCall('/api/chat/history?channel='+chatChannel);const msgs=j.messages||j.history||[];if(msgs.length){const l=document.getElementById('chatlog');l.innerHTML=msgs.map(m=>`<div>${chatNameHtml(m)}: ${escHtml(m.text||'')}</div>`).join('');l.scrollTop=9999;}}catch(e){}
+}
+function chatNameHtml(m){
+  const from=m.from||m.name||'?';
+  const vip=m.vipTier||m.vip||null;
+  if(m.isAdmin)return `<b class="chat-adm">👑 ADM ${escHtml(from)}</b>`;
+  if(vip==='ouro'||vip==='Ouro')return `<b class="chat-vip-ouro">◆ ${escHtml(from)}</b>`;
+  if(vip==='esmeralda'||vip==='Esmeralda')return `<b class="chat-vip-esmeralda">◆ ${escHtml(from)}</b>`;
+  return `<b>${escHtml(from)}</b>`;
+}
+function showSafira(){
+  const jewels=(hero.materials&&hero.materials.joia)||0;
+  openPanel('Safira 💠 Engaste de Joias',`<p class="panel-intro">Safira engasta joias nos seus itens. Suas joias: <b>🔷 ${jewels}</b>.</p><p class="panel-intro">Joias caem de monstros e Boss a partir do andar 70. O engaste é feito aqui com a Safira.</p>`,{hideGold:true});
+}
+// ===== Inventário: herói inteiro no canvas quadrado =====
+function drawInvHero(){
+  const cvs=document.getElementById('invHeroCanvas');if(!cvs||!hero)return;
+  const c2=cvs.getContext('2d');
+  c2.clearRect(0,0,480,480);
+  c2.imageSmoothingEnabled=false;
+  // plataforma dourada
+  c2.save();c2.strokeStyle='rgba(245,197,66,.95)';c2.lineWidth=6;c2.shadowColor='#f5c542';c2.shadowBlur=26;
+  c2.beginPath();c2.ellipse(240,352,150,26,0,0,7);c2.stroke();c2.restore();
+  c2.fillStyle='rgba(245,197,66,.12)';c2.beginPath();c2.ellipse(240,352,150,26,0,0,7);c2.fill();
+  const oldCtx=ctx;ctx=c2;
+  try{
+    // Enquadre com folga: escala 3.0 cabe o herói inteiro + asa gigante no quadrado 480.
+    drawHeroSprite(240,300,hero.className,3.0,true,{dir:'down',moving:false,atkStart:0,deadStart:0,wing:hero.wing});
+  }catch(e){}
+  ctx=oldCtx;
+}
+// ===== Cidade: torre, recursos, baú, portais do Luar =====
+function drawCityTower(){
+  const pulse=0.75+0.25*Math.sin(Date.now()/350);
+  const tx=600;
+  const g=ctx.createRadialGradient(tx,240,10,tx,240,150);
+  g.addColorStop(0,'rgba(250,204,21,'+(0.25*pulse)+')');g.addColorStop(1,'rgba(250,204,21,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(tx,240,150,0,7);ctx.fill();
+  ctx.fillStyle='#4a5866';ctx.fillRect(tx-55,150,110,180);
+  ctx.fillStyle='#5b6b7d';ctx.fillRect(tx-55,150,110,26);
+  ctx.fillStyle='#39465a';ctx.fillRect(tx-55,300,110,30);
+  ctx.strokeStyle='#1e2733';ctx.lineWidth=2;
+  for(let r=0;r<6;r++){ctx.beginPath();ctx.moveTo(tx-55,176+r*26);ctx.lineTo(tx+55,176+r*26);ctx.stroke()}
+  for(let c=-1;c<=1;c++){ctx.beginPath();ctx.moveTo(tx+c*36,150);ctx.lineTo(tx+c*36,330);ctx.stroke()}
+  ctx.fillStyle='#4a5866';for(let i=0;i<5;i++)ctx.fillRect(tx-55+i*22,132,16,20);
+  ctx.fillStyle='#2a1c10';ctx.beginPath();ctx.arc(tx,330,16,Math.PI,0);ctx.fill();ctx.fillRect(tx-16,312,32,18);
+  ctx.save();ctx.shadowColor='#facc15';ctx.shadowBlur=10;ctx.fillStyle='#fde68a';
+  for(const wy of [200,240,280]){ctx.fillRect(tx-40,wy,10,14);ctx.fillRect(tx+30,wy,10,14)}
+  ctx.restore();
+  ctx.save();ctx.globalAlpha=0.65+0.35*pulse;ctx.shadowColor='#facc15';ctx.shadowBlur=18*pulse;
+  ctx.font='900 34px Georgia,serif';ctx.textAlign='center';
+  ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=5;ctx.strokeText('Torre',tx,258);
+  ctx.fillStyle='#fff7cc';ctx.fillText('Torre',tx,258);ctx.restore();
+}
+function drawResourceTower(){
+  const tx=300, ty=360;
+  ctx.fillStyle='#5b4636';ctx.fillRect(tx-45,ty-10,90,50);
+  ctx.fillStyle='#7c5a3a';ctx.fillRect(tx-45,ty-10,90,10);
+  ctx.fillStyle='#92400e';ctx.beginPath();ctx.moveTo(tx-52,ty-8);ctx.lineTo(tx,ty-40);ctx.lineTo(tx+52,ty-8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(tx-10,ty+18,20,22);
+  ctx.fillStyle='#facc15';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('🪓⛏️',tx,ty-46);
+  ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.fillText('Recursos',tx,ty+52);
+}
+function drawStorageChest(){
+  const tx=600, ty=500;
+  ctx.save();ctx.translate(tx,ty);
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(0,10,16,4,0,0,7);ctx.fill();
+  ctx.fillStyle='#92400e';rr(-15,-8,30,18,3);ctx.fill();
+  ctx.fillStyle='#b45309';rr(-15,-8,30,8,3);ctx.fill();
+  ctx.fillStyle='#facc15';ctx.fillRect(-2,-8,4,18);ctx.fillRect(-15,-1,30,3);
+  ctx.fillStyle='#78350f';ctx.fillRect(-4,-2,8,6);
+  ctx.fillStyle='#fde68a';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('Baú',0,22);
+  ctx.restore();
+}
+function drawLuarPortal(x,y,label){
+  const pulse=0.7+0.3*Math.sin(Date.now()/300);
+  ctx.save();ctx.shadowColor='#60a5fa';ctx.shadowBlur=16*pulse;
+  ctx.fillStyle='#93c5fd';ctx.beginPath();ctx.ellipse(x,y,26,34,0,0,7);ctx.fill();ctx.restore();
+  ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.ellipse(x,y,16,24,0,0,7);ctx.fill();
+  ctx.font='bold 13px sans-serif';ctx.textAlign='center';
+  ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=3;ctx.strokeText(label,x,y+52);
+  ctx.fillStyle='#fff';ctx.fillText(label,x,y+52);
+}
+
 function tokenUser(){try{let b=token.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return decodeURIComponent(escape(atob(b)))||null}catch(e){return null}}
-// Login automático com o token salvo: se o token expirou / ficou inválido
-// (ex.: segredo do servidor mudou), apaga ele e fica na tela de login
-// para digitar login e senha de novo — em vez de ficar parado sem erro.
-// Só apaga o token com 401/403 (não autorizado): com erro de rede ou 500
-// o token fica guardado, senão um tropeço do servidor deslogava o jogador.
-// E NUNCA entra sozinho com outra conta: se o login salvo ("Salvar login
-// e senha", ex.: sacola) é diferente do dono do token guardado (ex.: a
-// conta normal), NÃO entra automático — fica na tela de login para o
-// jogador entrar com a conta certa. Antes, o jogo entrava sozinho com a
-// conta do token velho e mostrava o personagem da outra conta.
-if(token){let savedUser=null;try{const s=JSON.parse(localStorage.getItem('torre_saved_login')||'null');savedUser=s&&s.user?String(s.user).toLowerCase():null}catch(e){}
-const tokUser=tokenUser();
-if(savedUser&&tokUser&&savedUser!==String(tokUser).toLowerCase()){token='';localStorage.removeItem('torre_token')}
-else fetch('/api/hero',{headers:{Authorization:'Bearer '+token}}).then(r=>{if(r.status===401||r.status===403){token='';localStorage.removeItem('torre_token');return null}if(!r.ok)return null;return r.json()}).then(j=>{if(j&&j.hero){hero=j.hero;startGame()}else if(j){const u=tokenUser();if(u)pendingHero={username:u};showAuthView('charselect')}}).catch(()=>{})}
+// SEMPRE LOGIN AO VOLTAR (versão antiga): o jogo nunca entra direto —
+// toda vez que abre, cai na tela de login. O login/senha salvos
+// ("Salvar login e senha") já vêm pré-preenchidos (loadSavedLogin).
+showAuthView('login');

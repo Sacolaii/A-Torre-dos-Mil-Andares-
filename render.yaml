@@ -13,3 +13,11 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      - key: PIX_QR_IMAGE_URL
+        sync: false
+      - key: PIX_COPY_PASTE
+        sync: false
+      - key: PIX_RECEIVER
+        sync: false
+      - key: MERCADO_PAGO_ACCESS_TOKEN
+        sync: false

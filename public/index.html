@@ -35,6 +35,7 @@
 
 <div id="charselect" class="char-panel" style="display:none">
 <div class="char-title" data-i18n="charTitle">✦ Escolha seu personagem ✦</div>
+<div id="charExisting"></div>
 <div class="char-wrap">
 <div class="char-list" id="charList"></div>
 <div class="char-preview"><canvas id="charCanvas" width="360" height="360"></canvas><div class="char-platform"></div></div>
@@ -69,15 +70,19 @@
 <div id="topright">
 <button id="place" onclick="showFloors()">Andar 1 ▾</button>
 <button id="fsBtn" onclick="toggleFullscreen()" title="Tela cheia">⛶</button>
+<div class="topbtns">
 <button id="menuBtn" onclick="toggleMenu()">☰<span data-i18n="menu">Menu</span></button>
+<button id="shopBtn" onclick="openDiamondShop()">🛒<span>Loja</span></button>
 </div>
 </div>
+</div>
+<div id="vipRow"><button id="vipBadge" class="vip-badge vip-none" onclick="showMyVip()">👑 VIP</button></div>
 <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div>
-<div id="deathMsg" style="display:none"><div class="death-big" data-i18n="died">💀 Você morreu</div><div class="death-sub" data-i18n="backCityMsg">Voltando para a cidade…</div></div>
+<div id="deathMsg" style="display:none"><div class="death-big">☠️ Você morreu</div><div class="death-sub"><span id="deathCount">3</span></div></div>
 <div id="bossbar"><b>👹 <span id="bossName">Boss</span></b> <span id="bossHp"></span><div class="bar boss"><i class="hp" id="bossHpBar" style="width:100%"></i></div></div>
 <button id="chatFab" onclick="toggleChat()" title="Chat">💬<span id="chatBadge" style="display:none">0</span></button>
 <button id="interactBtn" style="display:none" onclick="doInteract()">💬 Falar</button>
-<div id="chatbox" style="display:none"><div class="chat-head"><b>💬 Chat</b><button class="ghost" onclick="toggleChat()">✕</button></div><div id="chatlog"></div><div style="display:flex;gap:4px"><select id="chatCh" style="width:90px"><option value="global">Global</option><option value="guild">Guilda</option><option value="private">Privado</option></select><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
+<div id="chatbox" style="display:none"><div class="chat-head"><b>💬 Chat</b><button class="ghost" onclick="toggleChat()">✕</button></div><div id="chatTabs"><button data-ch="local" onclick="setChatChannel('local')">Local</button><button data-ch="global" class="on" onclick="setChatChannel('global')">Global</button><button data-ch="guilda" onclick="setChatChannel('guilda')">Guilda</button><button data-ch="privado" onclick="setChatChannel('privado')">Privado</button></div><div id="chatlog"></div><div style="display:flex;gap:4px"><input id="chatIn" placeholder="Chat..."><button id="chatSend">➤</button></div></div>
 <div class="panel" id="panel"><div class="panel-head"><h2 id="panelTitle"></h2><span id="panelGold" class="panel-gold"></span><button class="panel-x" onclick="closePanel()" title="Fechar">✕</button></div><div id="panelBody"></div></div>
 <div id="menuPanel" class="menu-panel" style="display:none"></div></div>
 <div id="bottombar">
